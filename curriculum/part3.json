@@ -23,7 +23,7 @@
     "kind": "read",
     "title": "Why each tinygrad UOp exists only once (tinygrad notes)",
     "url": "https://mesozoic-egg.github.io/tinygrad-notes/20250119_uop_singleton.html",
-    "detail": "`UOpMetaClass` keeps a cache keyed by `(op, dtype, src, arg)`, so building the same triple twice returns the same object. Then read `UOpMetaClass` at the pinned commit: https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L181. The note is from Jan 2025 and the code has moved since, so trust the source.",
+    "detail": "`UOpMetaClass` keeps a cache keyed by `(op, dtype, src, arg)`, so building the same triple twice returns the same object. Then read `UOpMetaClass` at the pinned commit: [UOpMetaClass in ops.py](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L181). The note is from Jan 2025 and the code has moved since, so trust the source.",
     "bot_block": false
    },
    {
@@ -51,7 +51,7 @@
     "kind": "read",
     "title": "How tinygrad tracks each value's min and max (UOp._min_max)",
     "url": "https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L1058",
-    "detail": "Read `_min_max` after drafting your own and note how each op derives bounds from source bounds. Then skim the tests in https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/test/null/test_uop_vmin_vmax.py.",
+    "detail": "Read `_min_max` after drafting your own and note how each op derives bounds from source bounds. Then skim the tests in [tinygrad's vmin/vmax tests](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/test/null/test_uop_vmin_vmax.py).",
     "bot_block": true
    },
    {
@@ -79,21 +79,21 @@
     "kind": "read",
     "title": "How tinygrad's pattern matcher works, then its source code",
     "url": "https://mesozoic-egg.github.io/tinygrad-notes/20241112_pm.html",
-    "detail": "Read the note (written against an older tinygrad), then the pinned source: `UPat` (https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L1429), `PatternMatcher` (https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L1572) and `graph_rewrite` (https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L1877).",
+    "detail": "Read the note (written against an older tinygrad), then the pinned source: `UPat` ([source](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L1429)), `PatternMatcher` ([source](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L1572)) and `graph_rewrite` ([source](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L1877)).",
     "bot_block": false
    },
    {
     "kind": "implement",
     "title": "UPat + PatternMatcher + graph_rewrite to fixed point",
     "url": "",
-    "detail": "A matcher over (op, src patterns, named captures) and a bottom-up rewrite loop that stops when nothing changes. Port 5 cases from https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/test/null/test_pattern_matcher.py as your own unit tests.",
+    "detail": "A matcher over (op, src patterns, named captures) and a bottom-up rewrite loop that stops when nothing changes. Port 5 cases from [tinygrad's pattern-matcher tests](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/test/null/test_pattern_matcher.py) as your own unit tests.",
     "bot_block": false
    },
    {
     "kind": "implement",
     "title": "Constant folding and identities",
     "url": "",
-    "detail": "Rules: fold all-constant ALU through your evaluator, `x+0`, `x*1`, `x*0`, `x^x`, `max(x,x)`, `where(true,a,b)`. Every `MATCH` test must fold to `assert c c`. Compare with `symbolic_simple`: https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/symbolic.py#L123.",
+    "detail": "Rules: fold all-constant ALU through your evaluator, `x+0`, `x*1`, `x*0`, `x^x`, `max(x,x)`, `where(true,a,b)`. Every `MATCH` test must fold to `assert c c`. Compare with `symbolic_simple`: [symbolic_simple in symbolic.py](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/symbolic.py#L123).",
     "bot_block": false
    },
    {
@@ -385,7 +385,7 @@
     "kind": "read",
     "title": "How tinygrad turns a graph into an ordered list (linearize)",
     "url": "https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/codegen/late/linearizer.py#L8",
-    "detail": "Read `linearize()` and `UOp.toposort` (https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L281) to see a graph turned into a straight-line list.",
+    "detail": "Read `linearize()` and `UOp.toposort` ([source](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/uop/ops.py#L281)) to see a graph turned into a straight-line list.",
     "bot_block": false
    },
    {
@@ -1982,14 +1982,14 @@
     "kind": "implement",
     "title": "CUDA renderer + NVRTC via cuda-python",
     "url": "",
-    "detail": "Map `GLOBAL` to `blockIdx`, `LOCAL` to `threadIdx`, `addrspace=LOCAL` to `__shared__`, barrier to `__syncthreads()`. Use https://nvidia.github.io/cuda-python/ for NVRTC and launch.",
+    "detail": "Map `GLOBAL` to `blockIdx`, `LOCAL` to `threadIdx`, `addrspace=LOCAL` to `__shared__`, barrier to `__syncthreads()`. Use [NVIDIA's cuda-python](https://nvidia.github.io/cuda-python/) for NVRTC and launch.",
     "bot_block": false
    },
    {
     "kind": "read",
     "title": "How tinygrad prints CUDA code and picks grid sizes",
     "url": "https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/renderer/cstyle.py#L423",
-    "detail": "`CUDARenderer`, then `group_gpudims` (https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/codegen/gpudims.py#L44) for folding ranges into grid dims.",
+    "detail": "`CUDARenderer`, then `group_gpudims` ([source](https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/codegen/gpudims.py#L44)) for folding ranges into grid dims.",
     "bot_block": false
    },
    {
@@ -2295,7 +2295,7 @@
     "kind": "read",
     "title": "FlashAttention paper, Algorithm 1, then FlashAttention-2 sections 3.1 and 3.2",
     "url": "https://arxiv.org/abs/2205.14135",
-    "detail": "Online softmax tiling (FA1 Alg. 1), then FA2's loop reordering and fewer non-matmul FLOPs (https://arxiv.org/abs/2307.08691).",
+    "detail": "Online softmax tiling (FA1 Alg. 1), then FA2's loop reordering and fewer non-matmul FLOPs ([FlashAttention-2 paper](https://arxiv.org/abs/2307.08691)).",
     "bot_block": false
    },
    {
@@ -3205,7 +3205,7 @@
     "kind": "read",
     "title": "Idea A, kernel search: read tinygrad's beam search",
     "url": "https://github.com/tinygrad/tinygrad/blob/b91fe2773cbc1a33c38c90b55c835e26be42a335/tinygrad/codegen/opt/search.py#L104",
-    "detail": "`beam_search()` in `tinygrad/codegen/opt/search.py` tries kernel optimizations and keeps the fastest timed candidates. Project idea: replace your hand heuristics with the same kind of search over your schedule space. Related: Ansor (https://arxiv.org/abs/2006.06762).",
+    "detail": "`beam_search()` in `tinygrad/codegen/opt/search.py` tries kernel optimizations and keeps the fastest timed candidates. Project idea: replace your hand heuristics with the same kind of search over your schedule space. Related: Ansor ([Ansor paper](https://arxiv.org/abs/2006.06762)).",
     "bot_block": false
    },
    {
@@ -3664,7 +3664,7 @@
     "note": "A compact iterate-and-measure worklog on a decode megakernel; study how they find the bottleneck (tail effects, launch overhead) and fix it step by step."
    }
   ],
-  "stretch": "Submit your optimized kernel to a GPU MODE leaderboard (https://www.gpumode.com) and place in the top 10 for its problem, or show a reproducible speedup over the current top entry. Document every submission in the lab notebook with its measured time."
+  "stretch": "Submit your optimized kernel to a GPU MODE leaderboard ([GPU MODE leaderboard](https://www.gpumode.com)) and place in the top 10 for its problem, or show a reproducible speedup over the current top entry. Document every submission in the lab notebook with its measured time."
  },
  {
   "id": 32,

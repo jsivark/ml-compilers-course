@@ -111,8 +111,14 @@
    "You can explain grouped program ordering and why it raises L2 hit rate"
   ],
   "extra": [
-   "https://github.com/triton-lang/triton",
-   "https://github.com/gpu-mode/lectures"
+   {
+    "title": "Triton source code on GitHub",
+    "url": "https://github.com/triton-lang/triton"
+   },
+   {
+    "title": "GPU MODE lecture notebooks and slides",
+    "url": "https://github.com/gpu-mode/lectures"
+   }
   ],
   "effort": "55–75 h",
   "difficulty": 4,
@@ -397,8 +403,14 @@
    "Nsight Compute report shows tensor-core utilization per version"
   ],
   "extra": [
-   "https://github.com/NVIDIA/cutlass",
-   "https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html"
+   {
+    "title": "CUTLASS source code and examples",
+    "url": "https://github.com/NVIDIA/cutlass"
+   },
+   {
+    "title": "CUDA C++ Programming Guide",
+    "url": "https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html"
+   }
   ],
   "effort": "55–85 h",
   "difficulty": 5,
@@ -703,8 +715,14 @@
    "You can dump Inductor's generated Triton for a two-layer MLP (`TORCH_LOGS=output_code`) and point to each fused kernel"
   ],
   "extra": [
-   "https://mlir.llvm.org/docs/Tutorials/Toy/",
-   "https://openxla.org/stablehlo"
+   {
+    "title": "MLIR Toy tutorial",
+    "url": "https://mlir.llvm.org/docs/Tutorials/Toy/"
+   },
+   {
+    "title": "StableHLO documentation",
+    "url": "https://openxla.org/stablehlo"
+   }
   ],
   "effort": "50–75 h",
   "difficulty": 4,
@@ -950,8 +968,14 @@
    "A one-page comparison of the Halide 2019 autoscheduler, Ansor and Pluto: search space, cost model, legality handling"
   ],
   "extra": [
-   "https://github.com/tlc-pack/tenset",
-   "https://pluto-compiler.sourceforge.net/"
+   {
+    "title": "TenSet: a dataset for learned cost models",
+    "url": "https://github.com/tlc-pack/tenset"
+   },
+   {
+    "title": "Pluto polyhedral compiler",
+    "url": "https://pluto-compiler.sourceforge.net/"
+   }
   ],
   "effort": "45–65 h",
   "difficulty": 5,
@@ -1236,7 +1260,10 @@
    "You can explain why E4M3 has no infinity and what that means for scale selection"
   ],
   "extra": [
-   "https://pytorch.org/blog/accelerating-generative-ai-2/"
+   {
+    "title": "PyTorch blog: accelerating generative AI with gpt-fast",
+    "url": "https://pytorch.org/blog/accelerating-generative-ai-2/"
+   }
   ],
   "effort": "48–70 h",
   "difficulty": 4,
@@ -1417,7 +1444,7 @@
     "title": "MIT EfficientML.ai course: all lectures, slides and labs",
     "by": "Song Han (MIT 6.5940)",
     "url": "https://efficientml.ai/",
-    "note": "The full course behind the lecture and lab steps above. Fall 2026 playlist: https://www.youtube.com/playlist?list=PLH7PIPKvCm38"
+    "note": "The full course behind the lecture and lab steps above. Fall 2026 playlist: [Fall 2026 playlist on YouTube](https://www.youtube.com/playlist?list=PLH7PIPKvCm38)"
    },
    {
     "kind": "lecture",
@@ -1520,8 +1547,14 @@
    "You can explain from the TPU papers why TPUs use large systolic arrays and bf16"
   ],
   "extra": [
-   "https://arxiv.org/abs/1703.09039",
-   "https://github.com/ucb-bar/gemmini"
+   {
+    "title": "Sze et al., Efficient Processing of Deep Neural Networks (survey)",
+    "url": "https://arxiv.org/abs/1703.09039"
+   },
+   {
+    "title": "Gemmini: Berkeley's systolic-array accelerator generator",
+    "url": "https://github.com/ucb-bar/gemmini"
+   }
   ],
   "effort": "40–60 h",
   "difficulty": 4,
@@ -1786,9 +1819,18 @@
    "You report MFU and the pipeline bubble fraction (p-1)/m for each run"
   ],
   "extra": [
-   "https://arxiv.org/abs/1811.06965",
-   "https://arxiv.org/abs/2101.03961",
-   "https://github.com/vllm-project/vllm"
+   {
+    "title": "GPipe paper (pipeline parallelism)",
+    "url": "https://arxiv.org/abs/1811.06965"
+   },
+   {
+    "title": "Switch Transformers paper (mixture of experts)",
+    "url": "https://arxiv.org/abs/2101.03961"
+   },
+   {
+    "title": "vLLM source code",
+    "url": "https://github.com/vllm-project/vllm"
+   }
   ],
   "effort": "60–85 h",
   "difficulty": 5,
@@ -2061,8 +2103,14 @@
    "In a timed mock interview you derive roofline numbers and write a correct tiled kernel"
   ],
   "extra": [
-   "https://github.com/vllm-project/vllm",
-   "https://github.com/gpu-mode/lectures"
+   {
+    "title": "vLLM source code",
+    "url": "https://github.com/vllm-project/vllm"
+   },
+   {
+    "title": "GPU MODE lecture notebooks and slides",
+    "url": "https://github.com/gpu-mode/lectures"
+   }
   ],
   "effort": "60–120 h (spread over weeks)",
   "difficulty": 5,

@@ -1985,7 +1985,7 @@
     "kind": "watch",
     "title": "Stanford CS336 lecture 5: how GPUs work and how fusion and tiling make kernels fast",
     "url": "https://www.youtube.com/watch?v=6OBtO9niT00",
-    "detail": "Watch the full lecture (about 75 minutes) by Tatsu Hashimoto. It ties the roofline model, operator fusion, recomputation, coalescing and tiling to ML workloads, then builds FlashAttention from those tricks. Keep the slides open (https://github.com/stanford-cs336/spring2025-lectures/blob/main/nonexecutable/2025%20Lecture%205%20-%20GPUs.pdf) and note which tricks your fused-kernel generator in the next step will use.",
+    "detail": "Watch the full lecture (about 75 minutes) by Tatsu Hashimoto. It ties the roofline model, operator fusion, recomputation, coalescing and tiling to ML workloads, then builds FlashAttention from those tricks. Keep the slides open ([lecture 5 slides (PDF)](https://github.com/stanford-cs336/spring2025-lectures/blob/main/nonexecutable/2025%20Lecture%205%20-%20GPUs.pdf)) and note which tricks your fused-kernel generator in the next step will use.",
     "bot_block": false
    },
    {

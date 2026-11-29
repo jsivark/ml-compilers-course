@@ -57,7 +57,7 @@
     "kind": "do",
     "title": "Learn to use a debugger (LLDB on Mac, GDB on Linux)",
     "url": "https://lldb.llvm.org/use/tutorial.html",
-    "detail": "Make sure clang (or gcc) and make work. Compile a buggy program with `-g -O0 -fsanitize=address`, then set a breakpoint, step, print a variable and get a backtrace. Use lldb on macOS (it ships with the Command Line Tools) and gdb on Linux or WSL (https://www.gnu.org/software/gdb/documentation/); the commands map almost one to one.",
+    "detail": "Make sure clang (or gcc) and make work. Compile a buggy program with `-g -O0 -fsanitize=address`, then set a breakpoint, step, print a variable and get a backtrace. Use lldb on macOS (it ships with the Command Line Tools) and gdb on Linux or WSL ([GDB documentation](https://www.gnu.org/software/gdb/documentation/)); the commands map almost one to one.",
     "bot_block": false
    },
    {
@@ -78,7 +78,7 @@
     "kind": "read",
     "title": "Python argparse tutorial: give your script command-line options",
     "url": "https://docs.python.org/3/howto/argparse.html",
-    "detail": "Read up to 'Short options'. kbench needs `-n`, `--warmup` and everything after `--` as the command (`nargs=argparse.REMAINDER`). For running that command and capturing its output, read the `subprocess.run` section of https://docs.python.org/3/library/subprocess.html.",
+    "detail": "Read up to 'Short options'. kbench needs `-n`, `--warmup` and everything after `--` as the command (`nargs=argparse.REMAINDER`). For running that command and capturing its output, read the `subprocess.run` section of [Python subprocess docs](https://docs.python.org/3/library/subprocess.html).",
     "bot_block": false
    },
    {
@@ -127,14 +127,14 @@
     "kind": "read",
     "title": "GitHub Actions quickstart: run checks on every push",
     "url": "https://docs.github.com/en/actions/writing-workflows/quickstart",
-    "detail": "Make the demo workflow run once, then write your own `ci.yml`. To install uv and run pytest in CI, follow https://docs.astral.sh/uv/guides/integration/github/.",
+    "detail": "Make the demo workflow run once, then write your own `ci.yml`. To install uv and run pytest in CI, follow [uv's GitHub Actions guide](https://docs.astral.sh/uv/guides/integration/github/).",
     "bot_block": false
    },
    {
     "kind": "do",
     "title": "Start a learning log (Julia Evans, write a brag document)",
     "url": "https://jvns.ca/blog/brag-documents/",
-    "detail": "Keep `LOG.md` in kiln with one dated entry per session: what you did, what confused you, what you will do next. This is your only log; write one short public post per module from it. The easiest place to publish is GitHub Pages (quickstart: https://docs.github.com/en/pages/quickstart).",
+    "detail": "Keep `LOG.md` in kiln with one dated entry per session: what you did, what confused you, what you will do next. This is your only log; write one short public post per module from it. The easiest place to publish is GitHub Pages ([GitHub Pages quickstart](https://docs.github.com/en/pages/quickstart)).",
     "bot_block": false
    }
   ],
@@ -2486,7 +2486,7 @@
     "title": "Stanford CS312 prediction quiz: guess how training changes after a small code change",
     "by": "Stanford CS312 (Hashimoto, Kotha)",
     "url": "https://deep-learning-alchemy.github.io/quiz-basics.html",
-    "note": "Optional, about 40 minutes, runs in the browser with no GPU. Answer the 8 questions cold, then read the answer slides: https://deep-learning-alchemy.github.io/assets/quizzes/basics_answer_slides.pdf"
+    "note": "Optional, about 40 minutes, runs in the browser with no GPU. Answer the 8 questions cold, then read the answer slides: [answer slides (PDF)](https://deep-learning-alchemy.github.io/assets/quizzes/basics_answer_slides.pdf)"
    },
    {
     "kind": "course",
@@ -2500,14 +2500,14 @@
     "title": "Stanford CS312 assignment 1: learn what normal training looks like on a small language model",
     "by": "Stanford CS312 (Hashimoto, Kotha)",
     "url": "https://github.com/deep-learning-alchemy/assignments/tree/a1_release",
-    "note": "Optional and heavy: about 170 short runs on an H100 (30+ GPU-hours). If you do it, problems 5-6 (loss-curve shape, activation and gradient RMS across layers) help you spot a broken implementation. Handout: https://deep-learning-alchemy.github.io/assets/assignments/a1_basics.pdf"
+    "note": "Optional and heavy: about 170 short runs on an H100 (30+ GPU-hours). If you do it, problems 5-6 (loss-curve shape, activation and gradient RMS across layers) help you spot a broken implementation. Handout: [Assignment 1 handout (PDF)](https://deep-learning-alchemy.github.io/assets/assignments/a1_basics.pdf)"
    },
    {
     "kind": "assignment",
     "title": "Stanford CS312 assignment 2: how learning rate and weight decay should change as you train on more data",
     "by": "Stanford CS312 (Hashimoto, Kotha)",
     "url": "https://github.com/deep-learning-alchemy/assignments/tree/a2_release",
-    "note": "Optional and heavy. Part (a) of each problem uses the provided sweeps; the full assignment adds about 166 H100 runs. Pairs with the Muon readings above. Handout: https://deep-learning-alchemy.github.io/assets/assignments/a2_hyperparameter_scaling.pdf"
+    "note": "Optional and heavy. Part (a) of each problem uses the provided sweeps; the full assignment adds about 166 H100 runs. Pairs with the Muon readings above. Handout: [Assignment 2 handout (PDF)](https://deep-learning-alchemy.github.io/assets/assignments/a2_hyperparameter_scaling.pdf)"
    },
    {
     "kind": "repo",
@@ -2804,7 +2804,7 @@
     "title": "Stanford CS336: Language Modeling from Scratch (course page)",
     "by": "Percy Liang, Tatsunori Hashimoto",
     "url": "https://stanford-cs336.github.io/spring2025/",
-    "note": "Hub for lectures, lecture traces and handouts. Videos: https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_. Assignment 2 (systems) has you write a Triton FlashAttention; lectures on GPUs and kernels follow this module."
+    "note": "Hub for lectures, lecture traces and handouts. Videos: [CS336 lecture videos on YouTube](https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_). Assignment 2 (systems) has you write a Triton FlashAttention; lectures on GPUs and kernels follow this module."
    },
    {
     "kind": "blog",
@@ -2839,7 +2839,7 @@
     "title": "Stanford CS312 assignment 4, problem 1: remove pre-norm, QK-norm, RoPE or residuals and see what breaks",
     "by": "Stanford CS312 (Hashimoto, Kotha)",
     "url": "https://github.com/deep-learning-alchemy/assignments/tree/a4_release",
-    "note": "Optional. Uses supplied training runs, so no GPU training is needed. You measure activation and gradient RMS across depth for nine ablations, which shows why each op a compiler must fuse is there. Handout: https://deep-learning-alchemy.github.io/assets/assignments/a4_architecture1.pdf"
+    "note": "Optional. Uses supplied training runs, so no GPU training is needed. You measure activation and gradient RMS across depth for nine ablations, which shows why each op a compiler must fuse is there. Handout: [Assignment 4 handout (PDF)](https://deep-learning-alchemy.github.io/assets/assignments/a4_architecture1.pdf)"
    },
    {
     "kind": "assignment",

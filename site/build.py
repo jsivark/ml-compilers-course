@@ -96,6 +96,15 @@ def linkify(htm):
       out.append(tok); continue
     if inside: out.append(tok); continue
     if "http" not in tok: out.append(codeify(tok)); continue
+    if "](http" in tok:  # [label](url) written in course text
+      parts = re.split(r"\[([^\]]+)\]\((https?://[^)\s<>\"']+)\)", tok)
+      if len(parts) > 1:
+        buf = []
+        for j in range(0, len(parts), 3):
+          buf.append(linkify(parts[j]) if "http" in parts[j] else codeify(parts[j]))
+          if j + 2 < len(parts):
+            buf.append(f'<a href="{E(html.unescape(parts[j+2]))}" target="_blank" rel="noopener">{parts[j+1]}</a>')
+        out.append("".join(buf)); continue
     def rep(m):
       u = m.group(0); tail = ""
       while u and u[-1] in ".,;:)]": tail = u[-1] + tail; u = u[:-1]
@@ -219,7 +228,7 @@ def index(mods):
 <ul class="how">
 <li><b>Go in order.</b> Each module assumes the ones before it. If you already know a topic, do its <i>Build</i> step anyway. If it's easy, skip ahead.</li>
 <li><b>No deadlines.</b> Move on when the build works and you can answer every “ready to move on when” question without notes.</li>
-<li><b>Get the code.</b> The assignments, tests and this site's source are on GitHub: <a href="https://github.com/jsivark/ml-compilers-course">github.com/jsivark/ml-compilers-course</a>.</li>
+<li><b>Get the code.</b> The assignments, tests and this site's source are in the <a href="https://github.com/jsivark/ml-compilers-course">course repository on GitHub</a>.</li>
 
 <li><b>Build one system, plus focused projects.</b> Your main project, kiln, grows from a C tensor core in Module 1 to a compiler that trains a GPT on your GPU in Module 39. Each version works on its own. Skill projects along the way teach what kiln does not cover. See the <a href="portfolio.html">portfolio</a>.</li>
 <li><b>Effort estimates are honest, not deadlines.</b> Hard modules take longer. Being stuck is normal, and every module has an “if you get stuck” section.</li>
