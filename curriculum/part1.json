@@ -140,12 +140,16 @@
   ],
   "build": "The kiln repo described in the project below: README, `LOG.md`, a Makefile, a sanitized C test and a pytest, green in GitHub Actions, plus `bench/kbench.py` and the environment-size experiment.",
   "check": [
-   "Write a one-line shell pipeline that prints the 5 largest files under a directory.",
-   "Explain the difference between a commit, a branch and a tag in git's data model.",
-   "Use gdb or lldb to find the line of a segfault in a 20-line C program without adding printfs.",
-   "Recreate your Python environment from scratch from your lockfile alone.",
-   "Explain why you report the median of many runs instead of a single run or the mean, and what warmup runs are for.",
-   "Name two things outside your code that can change its measured speed, and how you controlled or recorded each."
+   "My `kiln` repo is public, and GitHub Actions is green on my latest push.",
+   "On a fresh clone, `uv sync`, `make test` (with sanitizers) and `uv run pytest` all pass.",
+   "kbench's median for `./sum` agrees with hyperfine's within a few percent.",
+   "`labs/00-setup/` has `env_size.png` and my one-page write-up comparing the effect with the noise.",
+   "`LOG.md` has at least 3 dated entries, and my post is published and linked from the README.",
+   "Without notes, I can write a one-line shell pipeline that prints the 5 largest files under a directory.",
+   "Without notes, I can explain the difference between a commit, a branch and a tag in git's data model.",
+   "I can find the line of a segfault in a 20-line C program with gdb or lldb, without adding printfs.",
+   "I can explain why I report the median of many runs (not one run, not the mean) and what warmup runs are for.",
+   "I can name two things outside my code that change its measured speed, and how I controlled or recorded each."
   ],
   "extra": [],
   "effort": "12–18 h",
@@ -158,12 +162,18 @@
    "Benchmark a program with warmup, repeated runs and a recorded environment, and report a median with its spread."
   ],
   "stuck": [
-   "WSL slow or files missing: keep the repo under `~/` in Linux, not `/mnt/c`; open it with `code .` from WSL.",
-   "macOS 'gdb' won't run: use lldb, which ships with the Xcode Command Line Tools; the commands map almost one to one (lldb's GDB-to-LLDB command map helps).",
-   "git 'detached HEAD' or a messy merge: run `git status` and `git log --oneline --graph --all` before anything else; `git reflog` can recover almost anything.",
-   "Limit tooling setup (dotfiles, themes) to two evenings, then start Module 1.",
-   "Pip and conda in the same env cause mysterious import errors: pick one tool (uv recommended) and one env per project.",
-   "Timings jump around between runs: close other apps, plug in the laptop, run more repetitions and report the spread. On macOS you cannot pin cores or fix the frequency; record that in the README instead of hiding it."
+   "Setup is eating days: cap tooling (dotfiles, themes, editor plugins) at two evenings, then move on. You will improve it as you go.",
+   "Windows: WSL is slow or files go missing. Keep the repo under `~/` inside Linux, not `/mnt/c`, and open it with `code .` from the WSL terminal.",
+   "macOS: `gdb` will not run. Use `lldb`, which comes with the Command Line Tools; the commands map almost one to one (`b`, `r`, `n`, `p x`, `bt`).",
+   "`make: *** missing separator`: recipe lines in a Makefile must start with a Tab, not spaces. Turn off \"insert spaces\" for Makefiles in your editor.",
+   "`ModuleNotFoundError: numpy` (or pytest): you are using the system Python. Run through uv: `uv run python bench/kbench.py ...` and `uv run pytest`.",
+   "Strange import errors after installing things: never mix pip, conda and uv in one environment. Delete `.venv` and run `uv sync` to rebuild it from the lockfile.",
+   "AddressSanitizer or UBSan prints a report: it found a real bug. Read the first `#0` line of the stack for the file and line, then open it in the debugger.",
+   "Git says \"detached HEAD\" or a merge went wrong: run `git status` and `git log --oneline --graph --all` before anything else. `git reflog` can bring back almost any lost commit.",
+   "CI is red but it works on your machine: open the failed step's log on GitHub. Usual causes: a missing install step (uv, a compiler), or file names that differ only in case (Linux cares, macOS does not).",
+   "kbench and hyperfine disagree by more than a few percent: check you timed the same `./sum` with the same warmup, and that `./sum` runs at least 0.1 s, so process start-up time does not dominate.",
+   "Timings jump around from run to run: close other apps, plug in the laptop, use more runs and report the spread. macOS cannot pin cores or fix the CPU frequency; say so in your write-up.",
+   "Still stuck after 30 minutes: write down what you tried, the exact error and the smallest command that reproduces it (Julia Evans' guide in Go deeper), then ask in GPU MODE or another community."
   ],
   "project": {
    "title": "kiln v0.0: the repo and a benchmark tool you will use all course",

@@ -144,6 +144,19 @@
   });
   paintProgress();
 
+  // ---------- "Ready to move on" checkboxes ----------
+  var ready = store.get("ready", {});
+  var boxes = document.querySelectorAll("input.rd");
+  function paintReady() {
+    var all = boxes.length && Array.prototype.every.call(boxes, function (x) { return x.checked; });
+    var note = document.querySelector(".rd-all"); if (note) note.hidden = !all;
+  }
+  boxes.forEach(function (x) {
+    x.checked = !!ready[x.dataset.k];
+    x.addEventListener("change", function () { if (x.checked) ready[x.dataset.k] = true; else delete ready[x.dataset.k]; store.set("ready", ready); paintReady(); });
+  });
+  paintReady();
+
   // ---------- light/dark toggle ----------
   document.addEventListener("click", function (e) {
     if (!e.target.closest(".theme")) return;

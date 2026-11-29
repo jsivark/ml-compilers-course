@@ -148,7 +148,7 @@ def module_page(m, mods):
     d = "<p>" + E(s["detail"]) + "</p>" if s.get("detail") else ""
     return f'<li><span class="k">{k}</span><div><p class="st">{link(s["title"], s.get("url"))}</p>{d}</div></li>'
   steps = "".join(step(s) for s in m["steps"])
-  check = "".join(f"<li>{E(c)}</li>" for c in m.get("check", []))
+  check = "".join(f'<li><label><input type="checkbox" class="rd" data-k="{i}:{j}"><span>{E(c)}</span></label></li>' for j, c in enumerate(m.get("check", [])))
   ex = lambda x: f"<li>{E(x)}</li>" if isinstance(x, str) else f'<li>{link(x["title"], x.get("url"))}{" — " + E(x["note"]) if x.get("note") else ""}</li>'
   extra = "".join(ex(x) for x in m.get("extra", []))
   sol = "".join(f'<li>{link(x["title"], x.get("url"))}{" <span class=n>(" + E(x["for"]) + ")</span>" if x.get("for") else ""}{"<br><span class=n>" + E(x["note"]) + "</span>" if x.get("note") else ""}</li>' for x in m.get("solutions", []))
@@ -204,7 +204,7 @@ def module_page(m, mods):
 {proj}
 <h2 id="help">Help</h2>
 {f'<div class="callout stuck"><h3>If you get stuck</h3><ul class="check">{stuck}</ul></div>' if stuck else ''}
-{f'<div class="callout ready"><h3>Ready to move on when</h3><ul class="check">{check}</ul></div>' if check else ''}
+{f'<div class="callout ready" id="ready"><h3>Ready to move on when</h3><p class="hint">Tick each one when it is true. Your ticks are saved in this browser.</p><ul class="check">{check}</ul><p class="rd-all" hidden>All ticked. Mark the module done at the top of the page and start the next one.</p></div>' if check else ''}
 {f'<details><summary>Reference implementations ({len(m.get("solutions", []))})</summary><p class="hint">Make a real attempt first. When you are stuck, or after you finish, compare your work with these.</p><ul class="extra">{sol}</ul></details>' if sol else ''}
 {'<h2 id="deeper">Go deeper <span class="n">(optional)</span></h2>' if (deeper or extra or m.get("stretch")) else ''}
 {f'<details><summary>Talks, papers, code and writing ({len(m.get("deeper", [])) + len(m.get("extra", []))})</summary>{deeper}' + (f'<h3>More reading</h3><ul class="extra">{extra}</ul>' if extra else '') + '</details>' if (deeper or extra) else ''}

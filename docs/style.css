@@ -190,8 +190,15 @@ kbd{font-family:var(--ui);font-size:11px;border:1px solid var(--line);border-rad
 .callout.stuck{background:color-mix(in srgb,#d99a2b 11%,var(--bg));border-left:3px solid #c98a1e}
 .callout.ready{background:var(--soft);border-left:3px solid var(--pc,var(--accent))}
 .callout.ready ul{list-style:none;padding-left:0}
-.callout.ready li{padding-left:26px;position:relative}
-.callout.ready li::before{content:"";position:absolute;left:2px;top:.42em;width:12px;height:12px;border:1.5px solid var(--muted);border-radius:3px}
+.callout.ready li{margin:7px 0}
+.callout.ready label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.callout.ready input{appearance:none;-webkit-appearance:none;margin:.36em 0 0;width:17px;height:17px;flex:none;border:1.5px solid var(--muted);border-radius:4px;background:var(--bg);cursor:pointer;display:grid;place-content:center}
+.callout.ready input::after{content:"";width:9px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.callout.ready input:checked{background:var(--pc,var(--accent));border-color:var(--pc,var(--accent))}
+.callout.ready input:checked::after{opacity:1}
+.callout.ready input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.callout.ready input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.rd-all{font-weight:600;margin-top:10px}
 
 /* outline row stays inline under the title in this layout */
 .toc{position:static!important;flex-direction:row!important;width:auto!important;border-left:0!important;padding:10px 0!important;border-block:1px solid var(--line)!important;margin:16px 0 0!important}
