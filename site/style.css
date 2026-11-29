@@ -86,6 +86,9 @@ details[open] summary{margin-bottom:8px}
 code{white-space:nowrap;background:var(--soft);padding:0 3px;border-radius:3px}
 pre code{background:none;padding:0;white-space:pre}
 .proj code{background:var(--bg)}
+.proj li code{white-space:normal;overflow-wrap:anywhere}
+.proj li pre{margin:8px 0;background:var(--bg)}
+.proj li pre code{white-space:pre;overflow-wrap:normal}
 .wrap{overflow-wrap:break-word}
 ol.steps>li>div,.proj,.build,li{min-width:0}
 @media (max-width:640px){code{white-space:normal;overflow-wrap:anywhere}.toc{top:0;position:static}.pn.top a{max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
@@ -277,3 +280,24 @@ body[data-part] .crumb a:hover{color:var(--accent)}
 body[data-part] .proj{border-top:1px solid var(--line)}
 body[data-part] h1 .num{color:var(--muted);text-transform:uppercase;font-family:var(--ui,var(--head));font-size:.36em;letter-spacing:.14em}
 @media (max-width:640px){#modules section{padding-left:0;border-left:0}}
+
+pre.has-copy{position:relative;padding-right:64px}
+pre .copy{position:absolute;top:6px;right:6px;font:12px var(--sans,inherit);padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--muted);cursor:pointer;opacity:.75}
+pre .copy:hover,pre .copy:focus-visible{opacity:1;color:var(--fg)}
+.pv{position:absolute;z-index:20;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 32px rgba(0,0,0,.18);overflow:hidden;font-size:13.5px;line-height:1.45;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;pointer-events:none;visibility:hidden}
+.pv.on{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.pv-k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.pv-t{font-weight:600}
+.pv-b{color:var(--muted);margin-top:2px}
+.pv-n{margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.pv{transition:none}}
+.pv-body{padding:12px 14px}
+.pv-img{aspect-ratio:1.91/1;background:var(--soft);border-bottom:1px solid var(--line)}
+.pv-img img{width:100%;height:100%;object-fit:cover;display:block}
+.pv-k{display:flex;align-items:center;gap:6px}
+.pv-ic{width:14px;height:14px;border-radius:3px}
+.pv-d{margin:6px 0 0}
+.pv-n{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.pv-n b{font-weight:600;color:var(--fg)}
+.pv.compact .pv-img{aspect-ratio:auto;height:96px}
+.pv.compact .pv-n{display:none}

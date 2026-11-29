@@ -36,6 +36,82 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
 
+  // ---------- copy buttons on code blocks ----------
+  document.querySelectorAll("pre").forEach(function (pre) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "copy"; b.textContent = "Copy"; b.setAttribute("aria-label", "Copy code");
+    b.addEventListener("click", function () {
+      var txt = (pre.querySelector("code") || pre).innerText;
+      var ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, function () {});
+      else { var ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); ok(); } catch (e) {} ta.remove(); }
+    });
+    pre.classList.add("has-copy"); pre.appendChild(b);
+  });
+
+  // ---------- link previews (hover cards, like Wikipedia) ----------
+  (function () {
+    if (!window.matchMedia || !matchMedia("(hover: hover) and (pointer: fine)").matches) return; // mouse only
+    var data = null, card = null, timer = null, cur = null;
+    function load() {
+      if (data) return Promise.resolve(data);
+      return fetch(base + "previews.json").then(function (r) { return r.json(); }).then(function (d) { return (data = d); });
+    }
+    function key(a) {
+      var h = a.getAttribute("href") || "";
+      if (/^https?:\/\//.test(h)) return h;
+      if (a.origin !== location.origin) return null;
+      var m = a.pathname.match(/(modules\/\d\d\.html|[a-z]+\.html)$/) || (/\/$/.test(a.pathname) ? [0, "index.html"] : null);
+      return m ? m[1] : null;
+    }
+    function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+    function show(a, p, k) {
+      if (!card) { card = document.createElement("div"); card.className = "pv"; card.setAttribute("role", "tooltip");
+        card.addEventListener("mouseleave", hide); document.body.appendChild(card); }
+      var ext = /^https?:/.test(k), site = p.s || (ext ? host(k) : "");
+      card.innerHTML =
+        (p.i ? '<div class="pv-img"><img alt="" referrerpolicy="no-referrer" src="' + esc(p.i) + '"></div>' : "") +
+        '<div class="pv-body"><div class="pv-k">' + (p.ic ? '<img class="pv-ic" alt="" referrerpolicy="no-referrer" src="' + esc(p.ic) + '">' : "") +
+        esc([site, p.ty].filter(Boolean).join(" · ") || p.k || "") + "</div>" +
+        '<div class="pv-t">' + esc(p.st || p.t) + "</div>" +
+        (p.d ? '<p class="pv-d">' + esc(p.d) + "</p>" : "") +
+        (p.n ? '<p class="pv-n"><b>' + esc(p.k ? p.k + " in this course" : "In this course") + ":</b> " + esc(p.n) + (p.n.length >= 320 ? "…" : "") + "</p>" : "") +
+        "</div>";
+      card.querySelectorAll("img").forEach(function (im) {
+        im.addEventListener("error", function () { (im.closest(".pv-img") || im).remove(); });
+        im.addEventListener("load", function () { place(a); });
+      });
+      card.classList.add("on"); place(a);
+    }
+    function place(a) {
+      if (!card || cur !== a) return;
+      var r = a.getBoundingClientRect(), w = Math.min(380, innerWidth - 32);
+      card.style.width = w + "px";
+      card.style.left = Math.max(16, Math.min(r.left + scrollX, scrollX + innerWidth - w - 16)) + "px";
+      var hdr = 64, spaceBelow = innerHeight - r.bottom - 8, spaceAbove = r.top - hdr - 8;
+      card.classList.remove("compact");
+      if (card.offsetHeight > Math.max(spaceBelow, spaceAbove)) card.classList.add("compact"); // shorter image if it would not fit
+      var h = card.offsetHeight;
+      var top = (h <= spaceBelow || spaceBelow >= spaceAbove) ? r.bottom + 8 : r.top - h - 8;
+      top = Math.max(hdr, Math.min(top, innerHeight - h - 8)); // keep it on screen, below the header
+      card.style.top = top + scrollY + "px";
+    }
+    function hide() { clearTimeout(timer); cur = null; if (card) card.classList.remove("on"); }
+    document.addEventListener("mouseover", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]:not(header.top a):not(.pv a):not(.search a)"); if (!a || a === cur) return;
+      var k = key(a); if (!k) return;
+      cur = a; clearTimeout(timer);
+      timer = setTimeout(function () { load().then(function (d) { if (cur === a && d[k]) show(a, d[k], k); }); }, 450);
+    });
+    document.addEventListener("mouseout", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]:not(header.top a):not(.pv a):not(.search a)");
+      var to = e.relatedTarget;
+      if (a && a === cur && !(to && (a.contains(to) || (card && card.contains(to))))) hide(); // moving within the link or onto the card keeps it open
+    });
+    addEventListener("scroll", hide, { passive: true });
+  })();
+
   // ---------- progress ----------
   var done = store.get("done", {});
   // Module 2 (C++) was inserted in Nov 2026: shift progress saved under the old numbering once.

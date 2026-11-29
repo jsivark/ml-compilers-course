@@ -3,7 +3,7 @@
 
   python3 site/build.py
 """
-import base64, hashlib, html, json, os, re, shutil
+import base64, hashlib, html, json, os, re, shutil, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "curriculum")
@@ -171,7 +171,9 @@ def module_page(m, mods):
               + (f' · next: <a href="{after[0]:02d}.html">{E(KILN[after[0]])}</a>' if after else ""))
     tagh = f'<p class="hint">{tag}</p>' if tag else ""
     dl = "".join(f"<li>{E(d)}</li>" for d in pr.get("deliverables", []))
-    ps = "".join(f"<li>{E(d)}</li>" for d in pr.get("steps", []))
+    ps = "".join(f"<li>{E(d)}</li>" if isinstance(d, str) else
+                 f'<li>{E(d["text"])}<pre><code>{E(d["code"])}</code></pre>{E(d.get("after", ""))}</li>'
+                 for d in pr.get("steps", []))
     rb = pr.get("rubric", {})
     refs = ", ".join(link(r["title"], r.get("url")) for r in pr.get("references", []))
     proj = (f'<section class="proj" id="project"><h2>Portfolio project: {E(pr.get("title"))}</h2>{tagh}<p>{E(pr.get("brief"))}</p>'
@@ -352,6 +354,43 @@ def main():
         raise ValueError(f"search.json: bad url {r['u']!r} in {r['m']!r}")
       if r["k"] not in kinds: raise ValueError(f"search.json: bad kind {r['k']!r} in {r['m']!r}")
     w("search.json", json.dumps(idx, ensure_ascii=False))
+    # link previews (hover cards): url -> {t,b,k,n}, from the course's own data
+    pv = {}
+    def add(u, t, by="", k="", n=""):
+      if not u or not re.fullmatch(r"https?://[^\s<>\"'`]+", u): return
+      cur = pv.get(u)
+      if cur and len(cur.get("n", "")) >= len(n or ""): return
+      pv[u] = {k2: v for k2, v in (("t", t), ("b", by), ("k", KIND.get(k) or KN.get(k) or k), ("n", (n or "").replace("`", "")[:320])) if v}
+    for i, m in mods.items():
+      pv[f"modules/{i:02d}.html"] = {"t": f"Module {i:02d} · {m['title']}", "k": "Module", "n": m.get("why", "").replace("`", "")[:320]}
+      for st in m.get("steps", []): add(st.get("url"), st["title"], "", st.get("kind", ""), st.get("detail", ""))
+      for x in m.get("deeper", []) + m.get("solutions", []) + [e for e in m.get("extra", []) if isinstance(e, dict)]:
+        add(x.get("url"), x.get("title", ""), x.get("by", ""), x.get("kind", ""), x.get("note", "") or x.get("detail", ""))
+      for r in (m.get("project") or {}).get("references", []): add(r.get("url"), r.get("title", ""), "", "", "")
+    lp_path = os.path.join(ROOT, "site", "link_previews.json")
+    lp = json.load(open(lp_path)) if os.path.exists(lp_path) else {}
+    safe = lambda v: v if isinstance(v, str) and re.fullmatch(r"https://[^\s<>\"'`]+", v) else ""
+    for u, r in lp.items():
+      if u in pv and "error" not in r:
+        pv[u].update({k2: v for k2, v in (("s", r.get("site", "")), ("st", r.get("title", "")), ("d", r.get("desc", "")),
+                      ("i", safe(r.get("img"))), ("ic", safe(r.get("icon"))), ("ty", r.get("type", ""))) if v})
+    for u, r in lp.items():  # links that appear only in page text, the library or the footer
+      if u not in pv and "error" not in r and r.get("title"):
+        pv[u] = {k2: v for k2, v in (("t", r.get("title", "")), ("s", r.get("site", "")), ("d", r.get("desc", "")),
+                 ("i", safe(r.get("img"))), ("ic", safe(r.get("icon"))), ("ty", r.get("type", ""))) if v}
+      elif u not in pv and "error" not in r:  # page gave no title (e.g. a consent wall): label from the URL
+        pu = urllib.parse.urlparse(u); path = urllib.parse.unquote(pu.path).strip("/")
+        lab = ("YouTube channel " + path) if "youtube.com" in pu.netloc and path.startswith("@") else \
+              ("YouTube playlist" if "youtube.com" in pu.netloc and "list=" in pu.query else (path.split("/")[-1] or pu.netloc))
+        pv[u] = {k2: v for k2, v in (("t", lab), ("s", r.get("site", "")), ("ic", safe(r.get("icon"))), ("ty", r.get("type", ""))) if v}
+    for pg, (t, d) in {"index.html": ("ML Compilers From Zero", HOME_D),
+                       "assignments.html": ("Assignments", "The compiler assignments for Modules 19-29: the ./compile contract, the test folders and how to run them."),
+                       "portfolio.html": ("Portfolio", "Every module's portfolio project in one place: kiln versions, skill projects and the capstone."),
+                       "projects.html": ("Capstone", "The capstone project: proposal, baseline, ablations and a public technical report."),
+                       "library.html": ("Library", "Books, courses, channels and blogs worth keeping beyond the module pages."),
+                       "about.html": ("About", "Who the course is for, how it is modelled on CMU 10-411, the license and how to contribute.")}.items():
+      pv[pg] = {"t": t, "k": "Page", "n": d[:320]}
+    w("previews.json", json.dumps(pv, ensure_ascii=False))
   w(".nojekyll", "")
   w("index.html", index(mods))
   w("assignments.html", assignments())
