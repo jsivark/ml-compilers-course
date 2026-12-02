@@ -2,34 +2,41 @@
  {
   "id": 0,
   "title": "Orientation and toolkit",
-  "why": "Every later module assumes you can use a terminal, version your work with git, debug C, rebuild a Python environment, read papers and, above all, measure performance honestly. From Module 4 to the end, almost every project ends in a speed claim, so this module has you build the small benchmark tool you will use for all of them. The repo you create here, `kiln`, holds every module's work.",
+  "why": "Every later module assumes you can work in a terminal on your own machine and on a remote Linux box, version your work with git, debug C, rebuild a Python environment, read papers and, above all, measure performance honestly. From Module 4 on, almost every project ends in a speed claim, so here you build `kbench`, the timing tool you will use for all of them, and test it on a published result: you write a prediction first, shuffle and repeat the runs, give a confidence interval and report what happened, even if nothing did. The repo you create, `kiln`, holds every module's work.",
   "steps": [
    {
-    "kind": "watch",
-    "title": "Missing Semester: get comfortable in the shell",
-    "url": "https://missing.csail.mit.edu/2026/course-shell/",
-    "detail": "Use the terminal on macOS or Linux. On Windows, set up WSL2 first (next step) and work inside it. Do the exercises at the bottom of the page.",
+    "kind": "read",
+    "title": "Where this course goes: what an ML compiler does, and your study plan",
+    "url": "https://huyenchip.com/2021/09/07/a-friendly-introduction-to-machine-learning-compilers-and-optimizers.html",
+    "detail": "Read Chip Huyen's introduction once for the big picture (about 25 minutes; written in 2021, before torch.compile and Triton became the default tools). Later modules teach every term in it, so do not stop on details. Then spend 10 minutes on the [course portfolio page](https://jsivark.github.io/ml-compilers-course/portfolio.html): after this module come 40 modules in four parts and one repo, kiln, that grows from a C tensor core (v0.1, Module 1) to the backend of your own course compiler (v1.0, Module 19) and beyond. Create a `kiln` folder now and start `LOG.md` in it, the habit from Julia Evans' [brag document](https://jvns.ca/blog/brag-documents/): one dated entry per study session with what you did, what confused you and what you will do next. Make your plan the first entry: hours per week, fixed study days and the date you expect to finish Module 4. Readiness check: if you cannot yet write a C function that mallocs an array, fills it and frees it, add two weeks to your plan for Module 1, which teaches C from the start. If you cannot write a Python script that reads a CSV into a list of dicts with `csv.DictReader`, first work through chapters 3-9 of the [official Python tutorial](https://docs.python.org/3/tutorial/) and the [csv module docs](https://docs.python.org/3/library/csv.html), because no later module teaches Python.",
+    "bot_block": false
+   },
+   {
+    "kind": "read",
+    "title": "Course rules for AI assistants (Anthropic study, 2026)",
+    "url": "https://www.anthropic.com/research/AI-assistance-coding-skills",
+    "detail": "A randomized trial from January 2026 (about 15 minutes with the second reading): developers learning a new Python library with an AI assistant scored 50% on a quiz about the code they had just written, against 67% for those without one. The largest gap was in debugging, and the AI group was not significantly faster. Those who only asked the AI conceptual questions and wrote and fixed the code themselves scored about as well as the group without AI; those who handed the work over scored lowest. Read it with the [What to watch out for](https://missing.csail.mit.edu/2026/agentic-coding/#what-to-watch-out-for) section of Missing Semester's Agentic Coding lecture. The kiln rules for the whole course: (1) write every project deliverable yourself, starting with kbench; (2) ask AI to explain concepts, error messages and code, then close it and write the code; (3) once you have a debugger and sanitizers (steps 9-10), spend 30 minutes with them before asking AI about a bug; (4) add one line to that session's `LOG.md` entry for each AI use. You put the four rules in kiln's README in project step 1.",
     "bot_block": false
    },
    {
     "kind": "do",
-    "title": "Set up a Unix-like environment (macOS, Linux or Windows)",
+    "title": "Set up a Unix-like environment and install the toolkit",
     "url": "https://learn.microsoft.com/en-us/windows/wsl/install",
-    "detail": "macOS: run `xcode-select --install` for clang, make, git and lldb, then install Homebrew for everything else. Linux: install the build tools with your package manager, e.g. `sudo apt install build-essential clang gdb git` (Debian/Ubuntu) or `sudo dnf install gcc clang gdb git make` (Fedora). Windows: run `wsl --install` (this page), then follow the Linux line inside WSL and keep your course files under `~/` in the Linux filesystem, not `/mnt/c`, or builds will be slow.",
+    "detail": "Do this before any exercise; the shell lecture comes next. macOS: run `xcode-select --install` (clang, make, git, lldb), install [Homebrew](https://brew.sh/), then `brew install uv hyperfine shellcheck gh tmux`. Linux (Ubuntu 24.04+ or Debian 12+): `sudo apt install build-essential clang gdb git curl tmux hyperfine shellcheck gh`; Fedora: `sudo dnf install gcc clang gdb git make tmux hyperfine ShellCheck gh`. Then install uv with `curl -LsSf https://astral.sh/uv/install.sh | sh` ([uv installation page](https://docs.astral.sh/uv/getting-started/installation/)). Older distributions ship versions too old for this module: if `hyperfine --version` is below 1.13 (no `-N`), or `gh --version` is below 2.45 (Ubuntu 22.04 has 2.4, which lacks `gh codespace ssh --config`), install gh from [GitHub's apt repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md) and hyperfine from the `.deb` on its [releases page](https://github.com/sharkdp/hyperfine/releases). Windows: run `wsl --install` (this page), follow the Linux line inside WSL, and keep course files under `~/` in the Linux filesystem, not `/mnt/c`, or builds will be slow. Done when `cc --version`, `make --version`, `git --version`, `uv --version`, `hyperfine --version`, `shellcheck --version`, `gh --version` and `tmux -V` all print a version and `uv python install` succeeds. Run every Python command in this course as `uv run python ...`: stock macOS and Ubuntu have no `python` command. Keep your editor and add its C extension (clangd) and a Python language server. clangd needs your compile flags; project step 1 gives kiln a `compile_flags.txt` for that ([clangd project setup](https://clangd.llvm.org/installation#project-setup)).",
     "bot_block": false
    },
    {
     "kind": "watch",
-    "title": "Missing Semester: the command-line environment",
+    "title": "Missing Semester: get comfortable in the shell",
+    "url": "https://missing.csail.mit.edu/2026/course-shell/",
+    "detail": "Use the terminal from step 3 (inside WSL on Windows). Do the exercises at the bottom of the page.",
+    "bot_block": false
+   },
+   {
+    "kind": "watch",
+    "title": "Missing Semester: the command-line environment, tmux and ssh",
     "url": "https://missing.csail.mit.edu/2026/command-line-environment/",
-    "detail": "Pipes, environment variables, job control and dotfiles. Pay attention to environment variables: the project's experiment changes nothing but the environment and measures the effect.",
-    "bot_block": false
-   },
-   {
-    "kind": "watch",
-    "title": "Missing Semester: set up your editor and tools",
-    "url": "https://missing.csail.mit.edu/2026/development-environment/",
-    "detail": "You do not need to switch editors. Set up your main editor with clangd (C) and a Python language server, and learn enough Vim to edit a file over ssh.",
+    "detail": "Read The Command Line Interface (arguments, streams, environment variables, return codes, signals), Remote Machines and Terminal Multiplexers; skim the rest. Pay attention to environment variables: the project's experiment changes nothing but the environment, and later modules steer tools the same way (`TRITON_INTERPRET=1` in Module 33, `TORCH_LOGS=output_code` in Module 35). Do the Environment Variables and the Signals and Job Control exercises now. Skip the Remote Machines (SSH) and Terminal Multiplexers exercises; step 8 replaces them with a drill on a real Linux machine.",
     "bot_block": false
    },
    {
@@ -43,169 +50,187 @@
     "kind": "do",
     "title": "Learn Git Branching: interactive Git practice in the browser",
     "url": "https://learngitbranching.js.org/",
-    "detail": "Do the Introduction Sequence on the Main tab and the first two levels on the Remote tab. Interactive drills for commit, branch, merge, rebase and remotes. Then use one branch per module and tag each finished module.",
-    "bot_block": false
-   },
-   {
-    "kind": "watch",
-    "title": "Missing Semester: debugging and profiling",
-    "url": "https://missing.csail.mit.edu/2026/debugging-profiling/",
-    "detail": "printf debugging, debuggers, sanitizers and profilers. Modules 1-4 use all of these.",
+    "detail": "Do the Introduction Sequence on the Main tab and the first two levels on the Remote tab (about an hour): commit, branch, merge, rebase and remotes as interactive drills. The simulator never makes you resolve conflicting text; project step 11 does. Later modules read tinygrad at fixed versions: Module 7 links the tag `v0.9.0`, and Modules 14-30 pin commit `b91fe2773cbc`. `git clone --branch` takes a branch or tag name but not a commit, so try both once, outside kiln: `git clone https://github.com/tinygrad/tinygrad`, then inside it `git checkout v0.9.0` and `git checkout b91fe2773cbc`, with `git log -1 --oneline` after each to confirm where you are. Now do project step 1.",
     "bot_block": false
    },
    {
     "kind": "do",
-    "title": "Learn to use a debugger (LLDB on Mac, GDB on Linux)",
+    "title": "Get a Linux x86-64 machine you reach over ssh",
+    "url": "https://cli.github.com/manual/gh_codespace_ssh",
+    "detail": "Module 1 uses valgrind, Module 3's Bomb Lab and Data Lab ship x86-64 Linux binaries and build with `gcc -m32`, and Module 12 emits x86-64 assembly. None of these run natively on an Apple Silicon Mac, and most cloud GPUs you rent from Module 18 on are reached over ssh. Set up one x86-64 Linux machine now and practise reaching it. The default for everyone is a GitHub Codespace on the kiln repo you pushed in project step 1. Personal accounts get 120 core-hours a month free, about 60 hours on the 2-core machine ([Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)). Give gh access to Codespaces once with `gh auth refresh -h github.com -s codespace` (the login in project step 1 does not include it), then run `gh codespace create -R <you>/kiln -m basicLinux32gb --idle-timeout 30m`. Write its ssh config to its own file with `mkdir -p ~/.ssh && chmod 700 ~/.ssh`, then `gh codespace ssh --config > ~/.ssh/codespaces`, and include that file once with `printf 'Match all\\nInclude ~/.ssh/codespaces\\n' >> ~/.ssh/config` (this page). Plain `ssh`, `scp` and `rsync` then work with the `Host` alias listed in that file. Drill: ssh in by the alias and check that `uname -m` prints `x86_64`. Run `sudo apt-get update && sudo apt-get install -y valgrind gdb tmux gcc-multilib` (gcc-multilib lets Module 3's Data Lab build with `-m32`), then `valgrind --version`. Start `tmux`, run `sleep 600`, detach (`Ctrl-b d`), disconnect, then reconnect and reattach (`tmux attach`). Forward a port once: on the machine run `python3 -m http.server 8888`, connect from your laptop with `ssh -L 9999:localhost:8888 <alias>` and open `http://localhost:9999`; later modules reach remote notebooks the same way. Open the same machine once from your editor (VS Code Remote-SSH), or edit a file there in Vim with the minimum: `i` to insert, `Esc`, `:wq` to save and quit, `:q!` to quit without saving. Stop it when you finish (`gh codespace stop`). A Codespace is a container on its own cloud VM, and that VM does not expose hardware performance counters; Module 4 gives the alternatives. On x86-64 Linux or WSL you can do Modules 1-4 locally, but do the drill anyway. For offline Linux tools on an Apple Silicon Mac, [OrbStack](https://docs.orbstack.dev/machines/) runs a native arm64 Ubuntu machine (`orb create ubuntu kiln-vm`); use the Codespace for the x86-64 labs.",
+    "bot_block": false
+   },
+   {
+    "kind": "read",
+    "title": "Missing Semester: debugging, sanitizers and timing",
+    "url": "https://missing.csail.mit.edu/2026/debugging-profiling/",
+    "detail": "Read Printf Debugging and Logging, [Debuggers](https://missing.csail.mit.edu/2026/debugging-profiling/#debuggers), [Memory Debugging](https://missing.csail.mit.edu/2026/debugging-profiling/#memory-debugging), and under Profiling only [Timing](https://missing.csail.mit.edu/2026/debugging-profiling/#timing) and [Benchmarking](https://missing.csail.mit.edu/2026/debugging-profiling/#benchmarking), which introduces [hyperfine](https://github.com/sharkdp/hyperfine) (installed in step 3). Try `hyperfine --warmup 3 'cmd'` on any command; the project uses it to check kbench. Do the AddressSanitizer exercise (`uaf.c`), which is also good practice for the next step's debugger. The merge-sort debugger exercise is optional, and so is the rr exercise, which works only on Linux. Skip System Call Tracing and the CPU and memory profiler sections; Modules 3, 4 and 17 teach profiling on real targets.",
+    "bot_block": false
+   },
+   {
+    "kind": "do",
+    "title": "Learn to use a debugger (LLDB on Mac, GDB on Linux), with a method",
     "url": "https://lldb.llvm.org/use/tutorial.html",
-    "detail": "Make sure clang (or gcc) and make work. Compile a buggy program with `-g -O0 -fsanitize=address`, then set a breakpoint, step, print a variable and get a backtrace. Use lldb on macOS (it ships with the Command Line Tools) and gdb on Linux or WSL ([GDB documentation](https://www.gnu.org/software/gdb/documentation/)); the commands map almost one to one.",
+    "detail": "Compile with `-g -O0` (add `-fsanitize=address` to catch memory bugs) and follow the tutorial far enough to set a breakpoint, run, step, print a variable and get a backtrace. Use lldb on macOS (it ships with the Command Line Tools) and gdb on Linux, WSL or your Codespace; the [GDB to LLDB command map](https://lldb.llvm.org/use/map.html) lists the same commands side by side. Then read Stanford CS107's [debugging guide](https://web.stanford.edu/class/cs107/resources/debugging) (15 minutes) for the method: reproduce with the smallest input, form one hypothesis, test it with one change, and confirm the fix on the original failure (where it says Valgrind, use AddressSanitizer). Now do project step 2: find each faulty line with ASan and the debugger, no printfs.",
     "bot_block": false
    },
    {
     "kind": "read",
     "title": "Makefile Tutorial: write a small Makefile",
     "url": "https://makefiletutorial.com/",
-    "detail": "Read Getting Started, Targets, Variables and Phony targets. That is enough for the project's `make test` and `make bench` targets.",
+    "detail": "Read Getting Started (including its Variables section), Targets, and .phony under Other Features. Also read 'Command line arguments and override' so `make bench RUNS=3` makes sense. That is enough for the project's `make sum stack`, `make test` and `make bench`. Put `-std=c17 -Wall -Wextra -Werror` in `CFLAGS` from the first line of C you write (the same standard as `compile_flags.txt`, so clangd and the build agree): in this course a warning is a bug, and Module 1 builds on these flags. If CI's gcc warns about something your local clang did not, fix the code instead of dropping the flag. Now do project step 3.",
     "bot_block": false
    },
    {
     "kind": "do",
-    "title": "Set up Python environments with uv",
-    "url": "https://docs.astral.sh/uv/",
-    "detail": "Create one project environment for kiln with numpy, matplotlib and pytest (PyTorch comes later, in Module 7). Commit `uv.lock`. The project's `kbench.py` and its tests run in this environment.",
+    "title": "Set up kiln's Python environment with uv, and run a notebook",
+    "url": "https://docs.astral.sh/uv/guides/projects/",
+    "detail": "Read Creating a new project, Project structure (especially `uv.lock`), Managing dependencies and Running commands. In kiln run `uv init` (delete the sample `main.py` it creates), then `uv add numpy matplotlib` and `uv add --dev pytest ruff`, and commit `pyproject.toml`, `uv.lock` and `.python-version` (the Python version uv picked, so CI and a fresh clone use the one you tested with). Ruff is the linter you meet in step 15. Run all Python through uv (`uv run python ...`, `uv run pytest`), because the system `python3` does not have your packages. Later modules add packages the same way: scipy in Module 5, PyTorch in Module 6 (`uv add torch`; on Linux without an NVIDIA GPU, use the CPU index from the [uv PyTorch guide](https://docs.astral.sh/uv/guides/integration/pytorch/) to avoid a multi-gigabyte CUDA download), and scikit-learn in Module 8. From Module 6 on, several modules hand out Jupyter notebooks (Module 16's need an NVIDIA GPU, so you run those in Colab), so check two things once. First, `uv run --with jupyter jupyter lab` ([uv Jupyter guide](https://docs.astral.sh/uv/guides/integration/jupyter/)) should open a notebook that can import numpy. Second, you should be able to sign in to Google Colab and open a public `.ipynb` from GitHub there. Keep course hand-out notebooks out of kiln.",
     "bot_block": false
    },
    {
     "kind": "read",
     "title": "Python argparse tutorial: give your script command-line options",
     "url": "https://docs.python.org/3/howto/argparse.html",
-    "detail": "Read up to 'Short options'. kbench needs `-n`, `--warmup` and everything after `--` as the command (`nargs=argparse.REMAINDER`). For running that command and capturing its output, read the `subprocess.run` section of [Python subprocess docs](https://docs.python.org/3/library/subprocess.html).",
+    "detail": "Read up to 'Short options'. kbench needs `-n`, `--warmup`, `--label`, `--out` and everything after `--` as the command, collected with `nargs=argparse.REMAINDER` ([argparse reference: nargs](https://docs.python.org/3/library/argparse.html#nargs)). REMAINDER keeps the `--` itself, so `cmd` arrives as `['--', './sum']`. Drop it with `if cmd[:1] == ['--']: cmd = cmd[1:]`, or `subprocess.run` fails with `FileNotFoundError: [Errno 2] No such file or directory: '--'`. For running the command and discarding or capturing its output (`stdout=subprocess.DEVNULL` or `capture_output=True`), read the [`subprocess.run` section of the subprocess docs](https://docs.python.org/3/library/subprocess.html#subprocess.run). Now do project step 4.",
     "bot_block": false
    },
    {
     "kind": "read",
     "title": "pytest: write and run your first tests",
     "url": "https://docs.pytest.org/en/stable/getting-started.html",
-    "detail": "Read the whole page (about 15 minutes). The project's `tests/test_kbench.py` uses plain `assert` and, for the CSV test, the `tmp_path` fixture shown there.",
+    "detail": "Read the whole page (about 15 minutes). `tests/test_kbench.py` uses plain `assert`, and the CSV test uses the `tmp_path` fixture. Also write one test in the style later modules use: compare your code with a trusted oracle on many seeded random inputs (`rng = np.random.default_rng(0)`, so a failure can be replayed), using [numpy.testing.assert_allclose](https://numpy.org/doc/stable/reference/generated/numpy.testing.assert_allclose.html), never `==` on floats. Here the oracle for your quartiles is plain `np.percentile(x, [25, 50, 75])`, which matches `statistics.quantiles(..., method='inclusive')`, the method kbench uses. The default `method='exclusive'` gives different numbers: on `[1, 2, 3, 4, 100]`, inclusive gives `[2, 3, 4]` and exclusive gives `[1.5, 3, 52]`. Now do project steps 5 and 6.",
     "bot_block": false
    },
    {
-    "kind": "read",
-    "title": "Matplotlib quick start: make your first plot",
-    "url": "https://matplotlib.org/stable/users/explain/quick_start.html",
-    "detail": "Read up to 'Styling Artists'. You need one line plot with error bars (`ax.errorbar`), axis labels and `fig.savefig`.",
-    "bot_block": false
-   },
-   {
-    "kind": "read",
-    "title": "S. Keshav, How to Read a Paper",
-    "url": "https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf",
-    "detail": "A short paper. Use the three-pass method on each paper in this course and keep a one-paragraph summary per paper in your repo.",
+    "kind": "watch",
+    "title": "Missing Semester: Code Quality (linting, CI and regular expressions)",
+    "url": "https://missing.csail.mit.edu/2026/code-quality/",
+    "detail": "Read or watch Formatting, Linting, Pre-commit hooks, Continuous integration and Regular expressions; skip the rest. Run [Ruff](https://docs.astral.sh/ruff/), which you added in step 12, as `uv run ruff format --check` and `uv run ruff check`. [ShellCheck](https://www.shellcheck.net/) (installed in step 3) checks shell scripts; you run it on the project's two shell scripts, where it catches the unquoted-variable mistake the project warns about. A pre-commit hook is optional. For CI, skim GitHub's [Actions quickstart](https://docs.github.com/en/actions/get-started/quickstart) for what a workflow, a job and a step are, then read [uv's GitHub Actions guide](https://docs.astral.sh/uv/guides/integration/github/), which kiln's CI starts from. Do the JSON name-capture regex exercise, including the fix for greedy matching: throughout the course you will pull numbers out of benchmark and compiler output with regexes and write regex patterns in FileCheck tests. Now do project step 7, then do the lecture's CI exercise on kiln: push a lint error on purpose, watch CI fail, then fix it.",
     "bot_block": false
    },
    {
     "kind": "read",
     "title": "Mytkowicz et al., Producing Wrong Data Without Doing Anything Obviously Wrong!",
     "url": "https://users.cs.northwestern.edu/~robby/courses/322-2013-spring/mytkowicz-wrong-data.pdf",
-    "detail": "The ASPLOS 2009 paper showing that the size of your environment variables and the link order can change a benchmark's speed enough to flip a conclusion. Read sections 1-4; the project asks you to reproduce the environment-size effect.",
-    "bot_block": false
-   },
-   {
-    "kind": "read",
-    "title": "LLVM benchmarking tips: how to get stable timings",
-    "url": "https://llvm.org/docs/Benchmarking.html",
-    "detail": "A short page from the LLVM developers on reducing noise: fixed CPU frequency, pinning to a core, quiet machine. Apply what your OS allows and record what you could not control.",
+    "detail": "ASPLOS 2009 (DOI 10.1145/1508244.1508275): the size of your environment variables and the link order can change a benchmark's speed enough to flip a conclusion. First read [Keshav's How to Read a Paper](https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf) (3 pages; SIGCOMM CCR 2007, DOI 10.1145/1273445.1273458) and use the first two of its three passes on sections 1-5 and 7 (section 7's setup randomization and causal analysis are what your sweep and `setarch` copy). Read with three questions: what did they vary, how big was the effect compared with the noise, and why did one setup show it and another not? Write `notes/papers/mytkowicz-2009.md`: the claim, the evidence and one thing you doubt. Keep one such summary for every paper in the course.",
     "bot_block": false
    },
    {
     "kind": "do",
-    "title": "hyperfine: a command-line benchmarking tool",
-    "url": "https://github.com/sharkdp/hyperfine",
-    "detail": "Install it (`brew install hyperfine` on macOS, `sudo apt install hyperfine` on Debian/Ubuntu) and time any command with `hyperfine --warmup 3 'cmd'`. Your own tool in the project does the same job; use hyperfine to check its numbers.",
+    "title": "Reduce variance: CPU frequency, ASLR and core pinning",
+    "url": "https://github.com/google/benchmark/blob/main/docs/reducing_variance.md",
+    "detail": "Google Benchmark's page gives the exact Linux commands: `sudo cpupower frequency-set --governor performance` for a fixed frequency policy (install cpupower first: `sudo apt install linux-tools-common linux-tools-$(uname -r)` on Ubuntu, `sudo apt install linux-cpupower` on Debian, `sudo dnf install kernel-tools` on Fedora), `setarch $(uname -m) -R cmd` to turn off address-space layout randomization (ASLR) for one command and everything it starts, and `taskset -c 0 cmd` to pin to a core. ASLR matters here because it puts the stack at a random address on every run, and that hides the very effect the experiment looks for, so the project's sweep script runs every measurement under `setarch` where the system allows it. To check that it works on your machine, run `setarch $(uname -m) -R grep stack /proc/self/maps` twice. The address should be the same both times; containers such as Codespaces may block this. For why each source of noise matters, read section 2-1 (Noise in Modern Systems) of Bakhvalov's free [Performance Analysis and Tuning](https://github.com/dendibakh/perf-book/blob/main/chapters/2-Measuring-Performance/2-1%20Noise%20In%20Modern%20Systems.md) (about 10 minutes; Modules 4 and 17 use later chapters). [LLVM's benchmarking tips](https://llvm.org/docs/Benchmarking.html) add a few more Linux settings. Apply what your OS allows (macOS has no supported way to do any of these; WSL2, Codespaces and most VMs have no frequency control; a laptop on battery or a container allows few), and record what you applied and what you could not in project step 8. Now do project steps 8 and 9.",
     "bot_block": false
    },
    {
     "kind": "read",
-    "title": "GitHub Actions quickstart: run checks on every push",
-    "url": "https://docs.github.com/en/actions/writing-workflows/quickstart",
-    "detail": "Make the demo workflow run once, then write your own `ci.yml`. To install uv and run pytest in CI, follow [uv's GitHub Actions guide](https://docs.astral.sh/uv/guides/integration/github/).",
+    "title": "Missing Semester: Beyond the Code (commit messages, READMEs, minimal repros)",
+    "url": "https://missing.csail.mit.edu/2026/beyond-code/",
+    "detail": "Start it while the sweep runs. It covers comments that explain why, the order of a README (what it does, why care, usage, then install), commit messages whose body says the problem, the alternatives and the trade-offs (Problem, Solution, Implications for non-trivial changes; a typo fix needs only a subject), minimal reproducible examples for bug reports, and saying when AI meaningfully contributed. Write kiln's commits and every module write-up this way from now on. Write each module's public post from `LOG.md`; [GitHub Pages](https://docs.github.com/en/pages/quickstart) is the easiest place to publish. Now do project steps 10 and 11.",
     "bot_block": false
    },
    {
     "kind": "do",
-    "title": "Start a learning log (Julia Evans, write a brag document)",
-    "url": "https://jvns.ca/blog/brag-documents/",
-    "detail": "Keep `LOG.md` in kiln with one dated entry per session: what you did, what confused you, what you will do next. This is your only log; write one short public post per module from it. The easiest place to publish is GitHub Pages ([GitHub Pages quickstart](https://docs.github.com/en/pages/quickstart)).",
+    "title": "Write a compute plan for the whole course",
+    "url": "https://developer.nvidia.com/cuda/gpus",
+    "detail": "Write `COMPUTE.md` in kiln: where you will run each hardware tier, and roughly what it will cost. Laptop only (the environment from step 3, plus the Linux machine from step 8): Modules 0-8, 11-15, 17, 19-25 and 36. A GPU or Apple MPS helps in Modules 9-10 (nanoGPT trains in minutes on a GPU, far longer on CPU). Any NVIDIA GPU: Modules 16 and 29 (a free Colab T4 is enough); Modules 18 and 26 also need Nsight Compute (`ncu`) performance counters, which Colab usually blocks. Compute capability 8.0 or newer (A100, L4, RTX 30 or 40 series; a T4 is 7.5): Module 27 for `mma` and `cp.async`, and Modules 33 and 35, because Triton, which Inductor generates in Module 35, officially supports only 8.0+ (Module 35's MLIR work runs on CPU). 8.9 or newer (L4, RTX 40 series, H100): Module 37's FP8. An H100 (9.0): Module 34. A TPU through Colab or Cloud: Module 38. Two GPUs rented for a few hours of timing runs, with a CPU `gloo` fallback for correctness: Module 28. Module 39: one GPU (8.0 or newer) for many hours of training, plus 2-8 GPUs for a few hours for its parallelism work. Modules 30-32 and 40 depend on the project you choose. Look up any GPU's compute capability on this page. List the accounts you will need: GitHub (now), Google for Colab (Module 6), a GPU rental provider that allows performance counters (by Module 18), and optionally Hugging Face for gated models such as Llama (Module 37; see [gated models](https://huggingface.co/docs/hub/models-gated)). End with a checklist for your first 10 minutes on any rented GPU: `nvidia-smi`, `nvcc --version` (if it is missing, the image has no CUDA toolkit), `uv run python -c \"import torch; print(torch.version.cuda, torch.cuda.get_device_capability())\"`, and `ncu` on any small program. If `ncu` prints `ERR_NVGPUCTRPERM`, the provider blocks performance counters ([NVIDIA's explanation](https://developer.nvidia.com/nvidia-development-tools-solutions-err_nvgpuctrperm-permission-issue-performance-counters)). Modules 18, 26 and 27 need those counters, so pick another provider. Do not rent anything yet. Commit `COMPUTE.md`, link it from the README, then do project step 12, which ends with the release.",
     "bot_block": false
    }
   ],
-  "build": "The kiln repo described in the project below: README, `LOG.md`, a Makefile, a sanitized C test and a pytest, green in GitHub Actions, plus `bench/kbench.py` and the environment-size experiment.",
+  "build": "The kiln repo described in the project below, tagged `v0.0` and green in GitHub Actions: a README with the course AI rules and a link to your post, `LOG.md`, `COMPUTE.md`, a Makefile that builds with warnings as errors and whose `make test` runs the C code under AddressSanitizer and UBSan, a debugged `buggy.c`, pytest and lint checks, your own ShellCheck-clean `check_env.sh`, `bench/kbench.py` checked against hyperfine, and a pre-registered environment-size experiment with its plot and write-up.",
   "check": [
-   "My `kiln` repo is public, and GitHub Actions is green on my latest push.",
+   "My `kiln` repo is public, `main` carries the tag `v0.0`, and GitHub Actions (sanitized tests, pytest, Ruff, ShellCheck) is green on my latest push.",
    "On a fresh clone, `uv sync`, `make test` (with sanitizers) and `uv run pytest` all pass.",
-   "kbench's median for `./sum` agrees with hyperfine's within a few percent.",
-   "`labs/00-setup/` has `env_size.png` and my one-page write-up comparing the effect with the noise.",
-   "`LOG.md` has at least 3 dated entries, and my post is published and linked from the README.",
-   "Without notes, I can write a one-line shell pipeline that prints the 5 largest files under a directory.",
-   "Without notes, I can explain the difference between a commit, a branch and a tag in git's data model.",
-   "I can find the line of a segfault in a 20-line C program with gdb or lldb, without adding printfs.",
-   "I can explain why I report the median of many runs (not one run, not the mean) and what warmup runs are for.",
-   "I can name two things outside my code that change its measured speed, and how I controlled or recorded each."
+   "kbench's median for `./sum` agrees with the median in hyperfine's JSON export within a few percent.",
+   "My prediction and decision rule are in a `LOG.md` commit made before the commit that adds `env_size.csv`.",
+   "`labs/00-setup/` has `machine.md`, `env_size.png` rebuilt by `plot_env.py` from the committed CSV, and a one-page write-up ending in a one-sentence result with numbers.",
+   "The `buggy.c` section of `labs/00-setup/README.md` gives both ASan `#0` lines, the debugger commands I used and the fixes.",
+   "`LOG.md` has my study plan, at least 3 dated session entries and a line for every AI use; I wrote kbench myself, and my post is published and linked from the README.",
+   "Without notes, I can write a one-line shell pipeline that prints the labels of the 3 `stack` rows with the slowest median in `env_size.csv`.",
+   "Without notes, I can explain a commit, a branch and a tag in git's data model, and I have resolved a merge conflict by hand and recovered a reset commit with `git reflog`.",
+   "I can ssh into my Linux machine by its `Host` alias, leave a job running in tmux, disconnect, and reattach to find it still running.",
+   "I can explain why kbench reports the median with an order-statistic interval rather than a mean and standard deviation, and why the sweep shuffles its sizes and runs twice.",
+   "I can name three things outside my code that change its measured speed (one of them ASLR), and how I controlled or recorded each.",
+   "`notes/papers/mytkowicz-2009.md` gives the paper's claim, its evidence and one doubt, and `COMPUTE.md` says where I will get the GPUs that Modules 27, 33, 34, 35 and 37 need (compute capability 8.0, 8.9 or 9.0) and the performance counters that Modules 18, 26 and 27 need."
   ],
   "extra": [],
-  "effort": "12–18 h",
+  "effort": "20–24 h",
   "difficulty": 1,
   "outcomes": [
-   "Write shell pipelines and small bash scripts, locally and over ssh.",
-   "Use git branches and tags, and recover from a bad merge with `git reflog`.",
-   "Compile C with `-g` and `-fsanitize=address` and find a crash with gdb or lldb.",
-   "Rebuild your Python environment from a lockfile.",
-   "Benchmark a program with warmup, repeated runs and a recorded environment, and report a median with its spread."
+   "Work in a shell locally and on a remote Linux machine over ssh with tmux, and write bash scripts that stop on the first error and pass ShellCheck.",
+   "Use git branches, tags and hand-resolved merges, and recover lost commits with `git reflog`.",
+   "Find memory bugs in C with sanitizers and a debugger, starting from the smallest failing input.",
+   "Rebuild a Python environment from a lockfile, add packages to it, and keep code linted and tested in CI.",
+   "Benchmark a program with warmup, repeated and shuffled runs and a recorded machine, and report a median with a confidence interval.",
+   "Write a prediction and decision rule before an experiment, and report the result, null or not, against the measured noise.",
+   "Read a research paper in passes and summarize its claim, its evidence and what you doubt.",
+   "Use AI assistants to explain and review, while writing the code that builds your skill yourself."
   ],
   "stuck": [
    "Setup is eating days: cap tooling (dotfiles, themes, editor plugins) at two evenings, then move on. You will improve it as you go.",
    "Windows: WSL is slow or files go missing. Keep the repo under `~/` inside Linux, not `/mnt/c`, and open it with `code .` from the WSL terminal.",
-   "macOS: `gdb` will not run. Use `lldb`, which comes with the Command Line Tools; the commands map almost one to one (`b`, `r`, `n`, `p x`, `bt`).",
+   "macOS: `gdb` will not run. Use `lldb`, which comes with the Command Line Tools; the [GDB to LLDB command map](https://lldb.llvm.org/use/map.html) lists the equivalents (`b`, `r`, `n`, `p x`, `bt`). For the x86-64 labs later, use gdb in your Codespace.",
    "`make: *** missing separator`: recipe lines in a Makefile must start with a Tab, not spaces. Turn off \"insert spaces\" for Makefiles in your editor.",
-   "`ModuleNotFoundError: numpy` (or pytest): you are using the system Python. Run through uv: `uv run python bench/kbench.py ...` and `uv run pytest`.",
+   "`python: command not found` or `ModuleNotFoundError: numpy`: stock macOS and Ubuntu have only `python3`, and it lacks your packages. Run everything through uv: `uv run python bench/kbench.py ...`, `uv run pytest`, and `uv run` inside the Makefile and `run_env.sh`.",
    "Strange import errors after installing things: never mix pip, conda and uv in one environment. Delete `.venv` and run `uv sync` to rebuild it from the lockfile.",
    "AddressSanitizer or UBSan prints a report: it found a real bug. Read the first `#0` line of the stack for the file and line, then open it in the debugger.",
+   "kbench fails with `FileNotFoundError: ... '--'`: `argparse.REMAINDER` keeps the `--` in the list. Drop it before calling `subprocess.run`: `if cmd[:1] == ['--']: cmd = cmd[1:]`.",
+   "`uv run pytest` stops with `ModuleNotFoundError: No module named 'kbench'`: pytest does not put `bench/` on the import path. Add `pythonpath = [\"bench\"]` under `[tool.pytest.ini_options]` in `pyproject.toml` (project step 5).",
    "Git says \"detached HEAD\" or a merge went wrong: run `git status` and `git log --oneline --graph --all` before anything else. `git reflog` can bring back almost any lost commit.",
-   "CI is red but it works on your machine: open the failed step's log on GitHub. Usual causes: a missing install step (uv, a compiler), or file names that differ only in case (Linux cares, macOS does not).",
-   "kbench and hyperfine disagree by more than a few percent: check you timed the same `./sum` with the same warmup, and that `./sum` runs at least 0.1 s, so process start-up time does not dominate.",
-   "Timings jump around from run to run: close other apps, plug in the laptop, use more runs and report the spread. macOS cannot pin cores or fix the CPU frequency; say so in your write-up.",
-   "Still stuck after 30 minutes: write down what you tried, the exact error and the smallest command that reproduces it (Julia Evans' guide in Go deeper), then ask in GPU MODE or another community."
+   "`git push` says `src refspec main does not match any`: your first branch is called `master`. Rename it with `git branch -m master main` and push again; `git init -b main` avoids this.",
+   "`ssh` asks for a password or says `Permission denied (publickey)`: run `ssh -v <host>` to see which key it offers, then check the `IdentityFile` in your config. For a new Codespace, rewrite the file with `gh codespace ssh --config > ~/.ssh/codespaces`.",
+   "CI is red but it works on your machine: open the failed step's log on GitHub. Usual causes: a missing install step (uv, a compiler), file names that differ only in case (Linux cares, macOS does not), or lint. For Ruff, run `uv run ruff format` and `uv run ruff check` locally and commit; for ShellCheck, quote every expansion (`\"$N\"`, `\"$@\"`) and read the wiki page for the SC code it prints.",
+   "kbench and hyperfine disagree by more than a few percent: hyperfine's terminal shows the mean, so compare with the median in its JSON export. Check that you timed the same `./sum` with the same warmup, and that `./sum` runs at least 0.1 s, so process start-up does not dominate. Gregg's Active Benchmarking (Go deeper) shows how to find out what you actually measured.",
+   "Timings jump around from run to run: close other apps, plug in the laptop, use more runs and report the spread. macOS cannot pin cores or fix the CPU frequency; record that in `machine.md`.",
+   "`run_env.sh` prints `ASLR stays on`: you are on macOS, or in a container (Codespaces, Docker) whose seccomp profile blocks `personality(2)`. Run the sweep on a Linux host or VM if you have one; otherwise record it in `machine.md` and expect more spread.",
+   "The environment-size plot is a flat band of noise: check that you swept `./stack`, not only `./sum`, in steps of 16, and on Linux that the script did not print `ASLR stays on`. If it is still flat, that is your result: report it against the spread.",
+   "Still stuck after 30 minutes: write down what you tried, the exact error and the smallest command that reproduces it (the minimal-example advice in Beyond the Code, and Julia Evans' guide in Go deeper), then ask in GPU MODE or another community."
   ],
   "project": {
    "title": "kiln v0.0: the repo and a benchmark tool you will use all course",
    "brief": "kiln is the one repo for this whole course. It grows into a small ML library with its own compiler: tensors in Module 1, autograd in Module 6, a graph IR in Module 8, and from Module 19 the course compiler (`./compile`) becomes its backend. Module exercises and skill projects go in `labs/NN-name/` inside the same repo. In this module you set it up and build `kbench`, a small timing tool, then use it to reproduce a real result: changing only the size of the environment can change how fast a program runs.",
    "steps": [
-    "Create a public GitHub repo named `kiln` with these files and folders: `README.md`, `LICENSE` (MIT is fine), `LOG.md`, `Makefile`, `bench/`, `labs/00-setup/`, `tests/`, and the `pyproject.toml` and `uv.lock` from the uv step.",
-    "In `labs/00-setup/`, write `sum.c`: fill an array of 10 million ints with small values (for example `i % 100`), add them into a `long long` total (an `int` total would overflow), and print it. Make it take about 0.1-0.5 s; if it is faster, repeat the loop. In the Makefile add two targets: `make sum` builds `./sum` with `-O2` for timing, and `make test` builds a separate `./sum_asan` with `-g -fsanitize=address,undefined`, runs it and checks the printed total.",
-    "Write `bench/kbench.py`. Running `python bench/kbench.py -n 20 --warmup 3 -- ./sum` should run the command 3 times without timing it, then 20 times timing each run with `time.perf_counter()` around `subprocess.run`, and append one row to `results.csv`. Add a `--label` option whose text is stored in the row, so you can tell runs apart later. The row holds: the command, number of runs, median, min, max, the interquartile range (the spread of the middle half of the runs: `statistics.quantiles(times, n=4)` gives the quartiles), the git commit (`git rev-parse --short HEAD`), the compiler version (first line of `cc --version`), the OS (`platform.platform()`) and the CPU model (`platform.processor()`, or `sysctl -n machdep.cpu.brand_string` on macOS, `/proc/cpuinfo` on Linux). Then add `make bench`, which builds `./sum` and runs kbench on it; let `make bench RUNS=3` set `-n` so CI can run a quick version.",
-    "Write `tests/test_kbench.py` with pytest. Put the median and interquartile-range math in plain functions so you can test them on fixed lists such as `[1, 2, 3, 4, 100]`, and check that one run writes a CSV row with every column filled.",
-    "Time the same `./sum` with hyperfine (`hyperfine --warmup 3 -N ./sum`). The two medians should agree within a few percent; if not, find out why. Note both numbers in `labs/00-setup/README.md`.",
+    "Turn your `kiln` folder into a public GitHub repo. In `kiln`, run `git init -b main` (without `-b main`, git on most Linux systems still names the first branch `master`). If you have never used git on this machine, first set who you are: `git config --global user.name \"Your Name\"` and `git config --global user.email you@example.com` (the email of your GitHub account, or its noreply address). Add `README.md` (with the four AI rules from module step 2), `LICENSE` (MIT is fine), `LOG.md`, `Makefile`, `compile_flags.txt` (`-Wall`, `-Wextra` and `-std=c17`, one flag per line, so clangd uses them), `bench/`, `labs/00-setup/`, `notes/papers/`, `tests/`, and a `.gitignore` listing `.venv/`, `results/` and build outputs (git does not track empty folders, so put a `.gitkeep` in each). Commit on `main`. Log in to GitHub once with `gh auth login` (choose GitHub.com and HTTPS, and log in with a browser), then create and push the repo with `gh repo create kiln --public --source . --push`. Then `git switch -c m00` and do the rest of this project on that branch. You push it for the first time in project step 7 and merge it into `main` at the end of project step 12. `pyproject.toml`, `uv.lock` and `.python-version` come in module step 12.",
     {
-     "text": "The experiment: run kbench once for each padding size N from 0 to 4096 bytes in steps of 64. Each run adds a dummy environment variable made of N x's. Save this as `labs/00-setup/run_env.sh` and run it (65 sizes, about 10 minutes):",
-     "code": "make sum\nfor N in $(seq 0 64 4096); do\n  PAD=$(printf \"%${N}s\" \"\" | tr ' ' x)\n  python bench/kbench.py -n 20 --warmup 3 --label \"$N\" -- env \"PAD=$PAD\" ./sum\ndone",
-     "after": "Keep the quotes around \"PAD=$PAD\", or the shell may change the value. Then write a short Python script that reads `results.csv`, keeps the rows labelled with a number, and plots median time (min and max as error bars) against N into `labs/00-setup/env_size.png`."
+     "text": "Debugging drill: save this as `labs/00-setup/buggy.c`. It has two memory bugs. Build it with `cc -g -O0 -fsanitize=address buggy.c -o buggy` and run it. ASan stops at the first bug, so fix that one, rebuild and find the second. For each bug, stop at the faulty line in the debugger and print the index or pointer involved. lldb on macOS stops at the ASan report by itself. In gdb, ASan ends the program after its report and leaves nothing to inspect, so make it stop instead: `ASAN_OPTIONS=abort_on_error=1 gdb ./buggy`, then `run`. In either debugger, `bt` shows the stack; select the frame in `squares` or `main` (`frame N` in gdb, `frame select N` in lldb) and print `i` or `sq`. In `labs/00-setup/README.md` record, for each bug, the ASan `#0` line, the debugger commands you used and the fix.",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nstatic int *squares(int n) {\n    int *a = malloc(n * sizeof *a);\n    for (int i = 0; i <= n; i++)\n        a[i] = i * i;\n    return a;\n}\n\nint main(void) {\n    int n = 8;\n    int *sq = squares(n);\n    long total = 0;\n    free(sq);\n    for (int i = 0; i < n; i++)\n        total += sq[i];\n    printf(\"%ld\\n\", total);\n    return 0;\n}"
     },
-    "Write about one page in `labs/00-setup/README.md`: what you measured, the plot, whether the change across N is bigger than the run-to-run spread, and what you could not control (other apps, laptop power mode, CPU frequency). The paper saw its effect with variables on the stack; if you see nothing, say so and show the noise. An honest null result passes.",
-    "Add `.github/workflows/ci.yml` (start from the GitHub Actions C starter workflow in Go deeper) that on every push installs uv, then runs `make test`, `uv run pytest`, and `make bench RUNS=3` as a quick check that the tool still works. Do not trust timings from CI machines.",
-    "Publish one short post (500-1000 words) on GitHub Pages, a blog or similar: what kiln will become, your study schedule, and your environment-size result with the plot. Link it from the README."
+    {
+     "text": "In `labs/00-setup/` write two programs that each run about 0.1-0.5 s at `-O2`. `sum.c` is the control: `malloc` an array of 10 million ints and fill it with `i % 100` once. Then, in an outer loop over `r` from 0 to `R - 1`, add every element plus `r` into a `long long` total (`t += a[i] + r`) and print the total. Read `R` from the first argument, default 200 (`int R = argc > 1 ? atoi(argv[1]) : 200;`), and change the default until one run takes 0.1-0.5 s. Adding `r` stops the compiler from summing once and multiplying, and with the default `R` the total is far above 2^31, so it needs the `long long`. Its total stays in a register, so its hot loop never touches the stack. `stack.c`, below, keeps its accumulators on the stack, and `volatile` forces a load and a store on every iteration; the paper traced its effect to stack placement. If `stack` runs under 0.1 s, raise its loop bound. The Makefile lives at the repo root and builds the binaries there, because the scripts run `./sum` and `./stack` from the root. Make's built-in rules look for `sum.c` in the current folder and do not apply, so write explicit rules such as `sum: labs/00-setup/sum.c` with the recipe `$(CC) $(CFLAGS) -o $@ $<` (a Tab before it). `make sum stack` builds both with `CFLAGS = -O2 -std=c17 -Wall -Wextra -Werror`. `make test` builds `sum_asan` and `stack_asan` with `-g -std=c17 -fsanitize=address,undefined`, runs them and checks that each prints the same total as its `-O2` build. Give `sum` a small `R` there, because the sanitized build is many times slower: `test \"$$(./sum 2)\" = \"$$(./sum_asan 2)\"` (in a recipe, `$$` passes one `$` to the shell). Add `sum`, `stack`, `*_asan`, `buggy` and `*.dSYM/` to `.gitignore`.",
+     "code": "#include <stdio.h>\n\nint main(void) {\n    volatile unsigned acc[4] = {0, 0, 0, 0}; /* on the stack */\n    for (unsigned long i = 0; i < 300000000UL; i++)\n        acc[i & 3] += (unsigned)i;\n    printf(\"%u\\n\", acc[0] + acc[1] + acc[2] + acc[3]);\n    return 0;\n}"
+    },
+    "Write `bench/kbench.py`. `uv run python bench/kbench.py -n 20 --warmup 3 --label demo -- ./sum` runs the command 3 times untimed, then 20 times, timing each with `time.perf_counter()` around `subprocess.run`. Each time includes process start-up, which is why the programs run at least 0.1 s. Drop the leading `--` from the command (module step 13 shows how). kbench appends one row to the CSV named by `--out` (default `results/kbench.csv`, git-ignored; create the folder if it is missing; the lab CSVs you analyse are committed) with `csv.writer`, writing this header when the file is new: `label,command,runs,median_s,min_s,max_s,q1_s,q3_s,ci_lo_s,ci_hi_s,times_s,commit,compiler,os,cpu`. All times are in seconds. `command` is one string (`shlex.join(cmd)`). `q1_s` and `q3_s` are the first and third quartiles (`statistics.quantiles(times, n=4, method='inclusive')`; the interquartile range is their difference). `ci_lo_s` and `ci_hi_s` bound a 95% confidence interval for the median. `times_s` is every raw time joined with `;`, so you can re-analyse later. `commit` is `git rev-parse --short HEAD`, plus `-dirty` if `git status --porcelain --untracked-files=no` lists any file other than the output CSV. `compiler` is the first line of `cc --version`, and `os` is `platform.platform()`. `cpu` is the CPU model: `sysctl -n machdep.cpu.brand_string` on macOS, otherwise the `model name` line of `/proc/cpuinfo`, otherwise the `Model name` line of `lscpu` (arm64 Linux has no `model name`), and `platform.machine()` as the last fallback. For the median interval use order statistics, which assume nothing about the shape of the distribution ([Le Boudec, Performance Evaluation, section 2.2.2](https://leboudec.github.io/perfeval/)): sort the times and take the j-th and (n+1-j)-th values for the largest j whose coverage, the sum of `math.comb(n, i) / 2**n` for i from j to n-j, is at least 0.95. With fewer than 6 runs no j qualifies, so write `NA` in both `ci_lo_s` and `ci_hi_s`. Add `make bench`, which builds `./sum` and runs kbench on it through `uv run`; `make bench RUNS=3 OUT=results/ci.csv` is the quick version for CI.",
+    {
+     "text": "Write `tests/test_kbench.py`. Keep the statistics in plain functions and test them on fixed lists such as `[1, 2, 3, 4, 100]`. Check that the median interval is the 2nd and 9th sorted values for n = 10 and the 6th and 15th for n = 20. Check your quartiles against `np.percentile` on 100 seeded random lists with `np.testing.assert_allclose`. Check that a leading `--` is dropped from the command, and, with `--out` pointing into `tmp_path` and at least 6 runs, that one run writes a row with every column filled. The `pytest` command does not put `bench/` on the import path, so add this to `pyproject.toml` and write `import kbench` in the test:",
+     "code": "[tool.pytest.ini_options]\npythonpath = [\"bench\"]"
+    },
+    "Time the same `./sum` with hyperfine: `hyperfine --warmup 3 -N --export-json results/hyperfine.json ./sum`. The terminal shows the mean; take the median from the JSON file, at `.results[0].median` in hyperfine 1.x and at `.results[0].summary.time_wall_clock.median` in 2.x (`hyperfine --version` tells you which). The two medians should agree within a few percent; if not, find out why before going on. Note both numbers in `labs/00-setup/README.md`.",
+    "Add `.github/workflows/ci.yml`, starting from the workflow in uv's GitHub Actions guide (module step 15). Set its trigger to `on: [push, pull_request]` so it runs on every branch, including `m00`. It installs uv, then runs `make test`, `uv run pytest`, `uv run ruff check`, `uv run ruff format --check`, and `make bench RUNS=3 OUT=results/ci.csv` as a smoke test. Push the branch with `git push -u origin m00` (after that, plain `git push`), then open the repo's Actions tab and watch the run. CI checks that the tool works; shared CI machines are too noisy for timings, so later modules that compare speeds across commits do it on your own quiet machine.",
+    "Before the experiment, record and predict. First write your own small bash script, `labs/00-setup/check_env.sh`: under `#!/usr/bin/env bash` and `set -euo pipefail` (`-e` stops at the first failing command, `-u` makes an unset variable an error, and `-o pipefail` makes a pipeline fail when any part of it fails), print the version of every tool from module step 3, one per line. Make it pass `shellcheck`. Then write `labs/00-setup/machine.md`: the output of `bash labs/00-setup/check_env.sh`, machine (laptop, desktop or Codespace), CPU model, core count, cache sizes and memory (`lscpu` on Linux; `sysctl hw.ncpu hw.memsize hw.l1dcachesize hw.l2cachesize machdep.cpu.brand_string` on macOS), OS, power source, and every setting from module step 17 you could or could not apply. Then commit a dated `LOG.md` entry before you run anything. It gives your prediction for `sum` and for `stack` and your decision rule, for example: 'an effect is real only if some sizes have non-overlapping 95% intervals and the same sizes stand out in both passes'. Do not change the rule after seeing the data; if you want another analysis, report both.",
+    {
+     "text": "The experiment: for each padding size N from 0 to 1024 bytes in steps of 16, run kbench with a dummy environment variable of N x's, on both programs. Steps of 16 (the stack's alignment) move the stack to a new position within a cache line; steps of 64 would not. Sizes run in shuffled order, and the whole sweep runs twice, so slow drift (heat, background jobs) cannot pass for an effect. On Linux, ASLR is turned off for kbench and everything it starts where the system allows it. Save this as `labs/00-setup/run_env.sh`, make it pass `shellcheck`, add `shellcheck labs/00-setup/*.sh` to CI (ShellCheck is preinstalled on GitHub's Ubuntu runners), and run it from the repo root with `bash labs/00-setup/run_env.sh` on your quietest machine (about 20 minutes; leave the machine alone, or on a remote machine run it inside tmux). To run it in your Codespace, first install uv there (the `curl` line from module step 3) and run `git fetch && git switch m00`; afterwards commit and push `env_size.csv` from there and `git pull` on your laptop:",
+     "code": "#!/usr/bin/env bash\n# Environment-size sweep after Mytkowicz et al. (2009). Run from the repo root.\nset -euo pipefail\n\n# On Linux, turn off ASLR for the command and everything it starts.\n# Containers (Codespaces, Docker) may forbid this; then the stack still moves.\nif [ \"$(uname)\" = Linux ] && setarch \"$(uname -m)\" -R true 2>/dev/null; then\n  norand() { setarch \"$(uname -m)\" -R \"$@\"; }\nelse\n  echo \"ASLR stays on: note this in machine.md\" >&2\n  norand() { \"$@\"; }\nfi\n\n# Sizes 0..1024 in steps of 16, shuffled with seed $1.\nsizes() {\n  uv run python -c 'import random, sys\ns = list(range(0, 1025, 16))\nrandom.Random(int(sys.argv[1])).shuffle(s)\nprint(*s)' \"$1\"\n}\n\nmake sum stack\nOUT=labs/00-setup/env_size.csv\nrm -f \"$OUT\"  # one sweep per file; rerunning starts a fresh one\nfor pass in 1 2; do\n  for prog in stack sum; do\n    for N in $(sizes \"$pass\"); do\n      PAD=$(printf \"%${N}s\" \"\" | tr ' ' x)\n      norand uv run python bench/kbench.py -n 10 --warmup 2 --out \"$OUT\" \\\n        --label \"$prog:$pass:$N\" -- env \"PAD=$PAD\" \"./$prog\"\n    done\n  done\ndone",
+     "after": "Keep the quotes around \"PAD=$PAD\" and \"$@\", or the shell will split and change the values. With 10 runs per size, kbench's 95% interval for the median runs from the 2nd to the 9th sorted run. macOS has no switch for ASLR, and containers such as Codespaces usually forbid it, so there the stack still moves on every run; say so in the write-up. Commit `env_size.csv` when the sweep finishes."
+    },
+    "Analyse and write up. First list the labels of the 3 `stack` rows with the slowest median using one pipeline (`grep`, `sort -t, -k4,4 -g`, `tail -3`, `cut -d, -f1`) and note them in `LOG.md`. A short script `labs/00-setup/plot_env.py` reads `env_size.csv` and draws `env_size.png`: for each program, every raw run as a small dot and each size's median with its 95% interval as an error bar (`ax.errorbar`), with the two passes in different colours, axis labels and a legend. The [Matplotlib quick start](https://matplotlib.org/stable/users/explain/quick_start.html) up to and including 'Labelling plots' covers this. Running the script again must rebuild the same figure from the committed CSV. Then write about one page in `labs/00-setup/README.md`: the question, the setup (link `machine.md`), the plot, the largest gap between medians compared with the typical interval width, whether the passes agree, and what your rule says. Before you finish, check the page against the one-page [SIGPLAN empirical evaluation checklist](https://sigplan.org/Resources/EmpiricalEvaluation/). Compute X% and Y% from the medians: the largest median minus the smallest, divided by the smallest, never an average of per-run ratios, which is biased. Z% is the typical 95% interval width as a share of the median. End with one sentence of the form 'On this machine, changing the environment from 0 to 1024 bytes changed the median run time of `stack` by at most X% (`sum`: Y%), against run-to-run spread of Z%.' An honest null result passes; Module 3 asks you to explain what you saw using the stack.",
+    "Git drill. On two scratch branches made from `m00`, change the same README line in two different ways, merge one into the other and resolve the conflict by hand. Then lose the merge with `git reset --hard HEAD~1` and bring it back with `git reflog`, and delete the scratch branches. Note the commands in `LOG.md`.",
+    "Publish one short post (200-400 words, reusing your write-up and `LOG.md`) on GitHub Pages or a blog: what kiln will become, your weekly plan and where you will run each part of the course (from `COMPUTE.md`), and your environment-size plot with its one-sentence result. Link it from the README and commit. Then release: when CI is green on `m00`, run `git switch main`, then `git merge --no-ff m00` (without `--no-ff` git fast-forwards and makes no merge commit), and in the editor that opens write the merge message in the Problem, Solution, Implications form from module step 18. Tag it with `git tag v0.0` and push both (`git push origin main v0.0`). Each later module gets its own branch and tag the same way: Module 1 works on `m01` and tags `v0.1`."
    ],
    "deliverables": [
-    "public `kiln` repo with the layout above, all green in GitHub Actions",
-    "`bench/kbench.py` with its pytest, checked against hyperfine",
-    "`labs/00-setup/README.md` with the environment-size plot and write-up",
-    "`LOG.md` with at least 3 dated entries, and one published post linked from the README"
+    "public `kiln` repo with the layout above, `m00` merged into `main` and tagged `v0.0`, all green in GitHub Actions including Ruff and ShellCheck",
+    "`bench/kbench.py` with its pytest (statistics, median interval and a seeded test against NumPy), checked against hyperfine",
+    "`labs/00-setup/` with the `buggy.c` record, `sum.c`, `stack.c`, `check_env.sh`, `machine.md`, `run_env.sh`, `env_size.csv`, `plot_env.py`, `env_size.png` and a one-page write-up",
+    "`notes/papers/mytkowicz-2009.md` and `COMPUTE.md`",
+    "`LOG.md` with your study plan, the dated prediction, at least 3 session entries and AI-use lines, and one published post linked from the README"
    ],
    "rubric": {
-    "solid": "CI is green; kbench reports median, min, max and interquartile range and records the environment; it agrees with hyperfine; the plot exists and the write-up compares the effect to the noise honestly.",
-    "exceptional": "Also pins the process to one core and fixes the CPU frequency where the OS allows (Linux `taskset` and `cpupower`), repeats the experiment with link order changed (the paper's second effect), and gives a bootstrap confidence interval for each median."
+    "solid": "CI (sanitized tests, pytest, Ruff, ShellCheck) is green; kbench keeps raw times and reports the median with a 95% order-statistic interval, the quartiles, min, max and the machine; it agrees with hyperfine; the prediction and decision rule were committed before the sweep; the figure shows every run and rebuilds from the committed CSV; the write-up names controlled and uncontrolled factors and compares the effect with the noise honestly, effect or not.",
+    "exceptional": "Also runs the sweep on a quiet Linux machine with a fixed governor and a pinned core (`cpupower`, `taskset`), then once more with ASLR on to show how much spread it adds; and extends the `stack` sweep to 4096 bytes to look for page-offset effects."
    },
    "references": [
     {
-     "title": "Mytkowicz et al., Producing Wrong Data Without Doing Anything Obviously Wrong!",
+     "title": "Mytkowicz et al., Producing Wrong Data Without Doing Anything Obviously Wrong! (ASPLOS 2009)",
      "url": "https://users.cs.northwestern.edu/~robby/courses/322-2013-spring/mytkowicz-wrong-data.pdf"
     },
     {
@@ -215,6 +240,18 @@
     {
      "title": "LLVM benchmarking tips",
      "url": "https://llvm.org/docs/Benchmarking.html"
+    },
+    {
+     "title": "Google Benchmark: reducing variance (cpupower, taskset, disabling ASLR)",
+     "url": "https://github.com/google/benchmark/blob/main/docs/reducing_variance.md"
+    },
+    {
+     "title": "Le Boudec, Performance Evaluation of Computer and Communication Systems (free book; section 2.2.2, confidence interval for the median)",
+     "url": "https://leboudec.github.io/perfeval/"
+    },
+    {
+     "title": "SIGPLAN empirical evaluation checklist",
+     "url": "https://sigplan.org/Resources/EmpiricalEvaluation/"
     }
    ],
    "track": "setup"
@@ -240,48 +277,27 @@
     "title": "Inside .git",
     "by": "Julia Evans",
     "url": "https://jvns.ca/blog/2024/01/26/inside-git/",
-    "note": "Walks through the actual files in `.git` so the `blob/tree/commit` model from Lecture 6 becomes concrete."
+    "note": "Walks through the actual files in `.git` so the blob, tree and commit model from the Missing Semester version-control lecture becomes concrete."
    },
    {
-    "kind": "blog",
-    "title": "Linux perf Examples",
-    "by": "Brendan Gregg",
-    "url": "https://www.brendangregg.com/perf.html",
-    "note": "The reference page for perf one-liners; focus on `perf stat`, `perf record` and `perf report`."
-   },
-   {
-    "kind": "blog",
-    "title": "Flame Graphs",
-    "by": "Brendan Gregg",
-    "url": "https://www.brendangregg.com/flamegraphs.html",
-    "note": "How flame graphs are built and read, by their inventor; read the CPU flame graph section."
-   },
-   {
-    "kind": "blog",
-    "title": "Latency Numbers Every Programmer Should Know",
-    "by": "Jonas Boner (from Jeff Dean and Peter Norvig)",
-    "url": "https://gist.github.com/jboner/2841832",
-    "note": "The table of cache, memory, disk and network latencies to memorize before Modules 3-4."
+    "kind": "repo",
+    "title": "napkin-math: measured latency and throughput numbers",
+    "by": "Simon Eskildsen",
+    "url": "https://github.com/sirupsen/napkin-math",
+    "note": "The latency-numbers table, measured on current cloud CPUs, with throughput beside each latency and GPU memory rows. Learn the orders of magnitude for cache, memory and disk before Modules 3-4."
    },
    {
     "kind": "blog",
     "title": "ARCHITECTURE.md: why every repo needs a short code map",
     "by": "Alex Kladov (matklad)",
     "url": "https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html",
-    "note": "Short argument for a code map file in every repo; add one to kiln now and keep it current as kiln grows."
-   },
-   {
-    "kind": "repo",
-    "title": "samply: a simple CPU profiler for Mac, Linux and Windows",
-    "by": "Markus Stange (Mozilla)",
-    "url": "https://github.com/mstange/samply",
-    "note": "A sampling CPU profiler for Linux, macOS and Windows that opens results in the Firefox Profiler UI; use it as a lower-friction alternative to perf + flamegraph scripts for the profiling exercises."
+    "note": "Short argument for a code-map file in every repo. Start one when kiln gets its tensor library in Module 1, and keep it current."
    },
    {
     "kind": "repo",
     "title": "GitHub Actions starter workflow for a C project built with Make",
     "url": "https://github.com/actions/starter-workflows/blob/main/ci/c-cpp.yml",
-    "note": "The official minimal workflow that runs make on every push; compare it with your own CI file."
+    "note": "The official minimal C workflow (configure, make, make check, on pushes to the default branch only); compare it with your own CI file."
    },
    {
     "kind": "talk",
@@ -303,9 +319,37 @@
     "by": "GPU MODE",
     "url": "https://discord.gg/gpumode",
     "note": "A Discord server for GPU kernel and ML systems work; its talks are also on YouTube. Read the pinned messages before posting."
+   },
+   {
+    "kind": "paper",
+    "title": "Scientific Benchmarking of Parallel Computing Systems: Twelve Ways to Tell the Masses when Reporting Performance Results",
+    "by": "Torsten Hoefler, Roberto Belli (SC15)",
+    "url": "https://htor.inf.ethz.ch/publications/img/hoefler-scientific-benchmarking.pdf",
+    "note": "The best short standard for reporting speed claims. Read Rules 5-9 and 12 before you report a speedup in Module 4. Rules 5-8 are why kbench reports a median with a confidence interval instead of a mean, and Rule 9 is why it records the commit, compiler, OS and CPU."
+   },
+   {
+    "kind": "book",
+    "title": "Performance Evaluation of Computer and Communication Systems",
+    "by": "Jean-Yves Le Boudec",
+    "url": "https://leboudec.github.io/perfeval/",
+    "note": "Free EPFL textbook. Section 2.2.2 gives the confidence interval for the median from the sorted runs alone, which kbench uses (tables in Appendix A). For 10 runs, it is the range left after dropping the smallest and largest."
+   },
+   {
+    "kind": "blog",
+    "title": "Active Benchmarking",
+    "by": "Brendan Gregg",
+    "url": "https://www.brendangregg.com/activebenchmarking.html",
+    "note": "Watch the system while a benchmark runs, or you benchmark A, actually measure B and conclude C. Read it when kbench and hyperfine disagree."
+   },
+   {
+    "kind": "lecture",
+    "title": "Missing Semester: development environment and tools",
+    "by": "MIT CSAIL (2026)",
+    "url": "https://missing.csail.mit.edu/2026/development-environment/",
+    "note": "Vim, language servers and AI features in editors. Come back when you want a faster editor setup or edit a lot on remote machines."
    }
   ],
-  "stretch": "Build a reproducible dev environment for the whole course: a Dockerfile or Nix flake that pins clang, gdb, perf, Python and uv, plus a CI matrix (Linux x86-64 and macOS arm64) that builds and tests every module directory. Measure cold-start setup time on a fresh machine and get it under 10 minutes, documented in the README."
+  "stretch": "Make kiln reproducible on a fresh machine. Write a [dev container](https://containers.dev/) or Dockerfile that pins clang, Python and uv (see [uv's Docker guide](https://docs.astral.sh/uv/guides/integration/docker/)). Extend `ci.yml` into a [matrix](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations) of Linux x86-64 and macOS arm64 for the repo as it is now, and grow it as later modules add code. macOS runners cannot run Docker, so that job uses the host toolchain. Time a cold setup on a fresh machine, get it under 10 minutes and document the steps in the README. Then, on a Linux host, run the environment-size experiment (`labs/00-setup/run_env.sh`) both inside the container and on the host. Report whether the results differ, and check how different the container's starting environment is. On macOS, Docker runs in a Linux VM, so that comparison is VM against host, not container against host."
  },
  {
   "id": 1,
