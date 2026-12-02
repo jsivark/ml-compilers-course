@@ -95,6 +95,10 @@ def linkify(htm):
       elif re.match(r"</(a|pre|code|title|h1)>", t): inside = False
       out.append(tok); continue
     if inside: out.append(tok); continue
+    if "`" in tok and "http" in tok:  # `code` spans win over bare URLs inside them
+      parts = re.split(r"`([^`]+)`", tok)
+      if len(parts) > 1:
+        out.append("".join(f"<code>{x}</code>" if i % 2 else linkify(x) for i, x in enumerate(parts))); continue
     if "http" not in tok: out.append(codeify(tok)); continue
     if "](http" in tok:  # [label](url) written in course text
       parts = re.split(r"\[([^\]]+)\]\((https?://[^)\s<>\"']+)\)", tok)
@@ -125,6 +129,35 @@ def numbered(t):
   if len(sents) < 3: return f"<p>{E(t)}</p>"
   return '<ul class="sents">' + "".join(f"<li>{E(x)}</li>" for x in sents) + "</ul>"
 
+def lead(t, cap=110):
+  """Split text into (head, rest) for a collapsible card: a short lead-in ending in ':'
+  wins, else the first sentence. Falls back to the whole text as head when it is short."""
+  t = str(t or "").strip()
+  cands = []
+  tick = 0  # first ": " outside a `code span`, with balanced brackets before it
+  for k, ch in enumerate(t[:cap + 1]):
+    if ch == "`": tick ^= 1
+    elif ch == ":" and not tick and k >= 3 and t[k+1:k+2] == " ":
+      h = t[:k]
+      if h.count("(") == h.count(")") and h.count("[") == h.count("]"): cands.append((h, t[k+1:]))
+      break
+  s = LEAD_SENT.split(t, 1)
+  if len(s) == 2 and 3 <= len(s[0]) <= cap * 1.6: cands.append((s[0].rstrip("."), s[1]))
+  if cands:
+    h, r = min(cands, key=lambda c: len(c[0]))
+    if len(h) < 12 and " " not in h.strip():  # "Windows: WSL is slow. Keep..." -> head runs to the first sentence
+      s2 = LEAD_SENT.split(r.strip(), 1)
+      if len(s2) == 2 and len(s2[0]) <= cap: return f"{h.strip()}: {s2[0].rstrip('.')}", s2[1].strip()
+    return h.strip(), r.strip()
+  return (t, "") if len(t) <= cap * 1.6 else (t[:cap].rsplit(" ", 1)[0] + "…", t)
+
+def paras(t, n=3):
+  """Long prose as short paragraphs of n sentences."""
+  ss = [x for x in LEAD_SENT.split(str(t or "").strip()) if x]
+  return "".join(f"<p>{E(' '.join(ss[k:k+n]))}</p>" for k in range(0, len(ss), n))
+
+LEAD_SENT = re.compile(r"(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\bch)(?<!\bet al)(?<=[.!?])\s+(?=[A-Z(`])")
+
 def link(t, u):
   return f'<a href="{E(u)}" target="_blank" rel="noopener">{E(t)}</a>' if u else E(t)
 
@@ -143,11 +176,24 @@ KILN = {}
 
 def module_page(m, mods):
   i = m["id"]; p = part_of(i)
-  def step(s):
-    k = E(KIND.get(s.get("kind"), s.get("kind", "")).capitalize())
-    d = "<p>" + E(s["detail"]) + "</p>" if s.get("detail") else ""
-    return f'<li><span class="k">{k}</span><div><p class="st">{link(s["title"], s.get("url"))}</p>{d}</div></li>'
-  steps = "".join(step(s) for s in m["steps"])
+  ICON = {"watch": '<path d="M8 5.5v13l10.5-6.5z"/>',
+          "read": '<path d="M4 5.5c2.6-1 5.3-1 8 .8 2.7-1.8 5.4-1.8 8-.8V19c-2.6-1-5.3-1-8 .8-2.7-1.8-5.4-1.8-8-.8zM12 6.3v13.5"/>'}
+  TERM = '<path d="M4.5 7l5 5-5 5M12 17.5h7.5"/>'
+  def step(j, s):
+    kind = s.get("kind", "")
+    k = E(KIND.get(kind, kind).capitalize())
+    ic = ICON.get(kind, TERM)
+    ss = [x for x in LEAD_SENT.split(str(s.get("detail") or "")) if x.strip()]
+    d = ("" if not ss else f"<p>{E(ss[0])}</p>" if len(ss) < 3 else '<ul class="do">' + "".join(f"<li>{E(x)}</li>" for x in ss) + "</ul>")
+    u = s.get("url")
+    src = (f'<p class="src"><a href="{E(u)}" target="_blank" rel="noopener">{ {"watch": "Watch", "read": "Read"}.get(kind, "Open")} <span aria-hidden="true">↗</span></a><span class="host">{E((urllib.parse.urlparse(u).hostname or "").removeprefix("www."))}</span></p>' if u else "")
+    go = f'<a class="go" href="{E(u)}" target="_blank" rel="noopener" aria-label="Open {E(s["title"])} in a new tab">↗</a>' if u else ""
+    return (f'<li class="pstep mstep" id="s{j+1}"><button class="pdone" type="button" data-k="{i}:s{j}" aria-pressed="false" aria-label="Mark step {j+1} done">'
+            f'<span class="pn-num">{j+1}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'
+            f'<details><summary><span class="kchip k-{E(kind)}"><svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg>{k}</span><span class="sm">{E(s["title"])}</span>{go}</summary>'
+            f'<div class="pbody">{src}{d}</div></details></li>')
+  steps = "".join(step(j, s) for j, s in enumerate(m["steps"]))
+  nsteps = len(m["steps"])
   check = "".join(f'<li><label><input type="checkbox" class="rd" data-k="{i}:{j}"><span>{E(c)}</span></label></li>' for j, c in enumerate(m.get("check", [])))
   ex = lambda x: f"<li>{E(x)}</li>" if isinstance(x, str) else f'<li>{link(x["title"], x.get("url"))}{" — " + E(x["note"]) if x.get("note") else ""}</li>'
   extra = "".join(ex(x) for x in m.get("extra", []))
@@ -161,7 +207,12 @@ def module_page(m, mods):
   cw = f' · 10-411 week {int(m["course_week"])}' if m.get("course_week") else ""
   meta = " · ".join(x for x in [m.get("effort") and f'about {E(m["effort"])}', m.get("difficulty") and "difficulty " + "●"*int(m["difficulty"]) + "○"*(5-int(m["difficulty"]))] if x)
   outcomes = "".join(f"<li>{E(o)}</li>" for o in m.get("outcomes", []))
-  stuck = "".join(f"<li>{E(o)}</li>" for o in m.get("stuck", []))
+  def tip(o):
+    h, r = lead(o)
+    if not r: return f'<li class="tip solo"><p>{E(h)}</p></li>'
+    return f'<li class="tip"><details><summary><span class="sm">{E(h)}</span></summary><div class="tbody"><p>{E(r)}</p></div></details></li>'
+  stuck = "".join(tip(o) for o in m.get("stuck", []))
+  nstuck = len(m.get("stuck", []))
   pr = m.get("project") or {}
   proj = ""
   TL = {"main": "kiln, the main project", "skill": "Skill project", "optional": "Optional project", "capstone": "Capstone", "setup": "Setup project"}
@@ -180,35 +231,49 @@ def module_page(m, mods):
               + (f' · next: <a href="{after[0]:02d}.html">{E(KILN[after[0]])}</a>' if after else ""))
     tagh = f'<p class="hint">{tag}</p>' if tag else ""
     dl = "".join(f"<li>{E(d)}</li>" for d in pr.get("deliverables", []))
-    ps = "".join(f"<li>{E(d)}</li>" if isinstance(d, str) else
-                 f'<li>{E(d["text"])}<pre><code>{E(d["code"])}</code></pre>{E(d.get("after", ""))}</li>'
-                 for d in pr.get("steps", []))
+    def pstep(j, d):
+      txt = d if isinstance(d, str) else d["text"]
+      h, r = lead(txt)
+      ss = [x for x in LEAD_SENT.split(r) if x.strip()] if r else []
+      body = ("" if not ss else f"<p>{E(ss[0])}</p>" if len(ss) < 3 else
+              '<ul class="do">' + "".join(f"<li>{E(x)}</li>" for x in ss) + "</ul>")
+      if not isinstance(d, str):
+        body += f'<pre><code>{E(d["code"])}</code></pre>' + (f'<p>{E(d["after"])}</p>' if d.get("after") else "")
+      return (f'<li class="pstep" id="p{j+1}"><button class="pdone" type="button" data-k="{i}:p{j}" aria-pressed="false" aria-label="Mark project step {j+1} done">'
+              f'<span class="pn-num">{j+1}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'
+              f'<details><summary><span class="sm">{E(h)}</span></summary><div class="pbody">{body}</div></details></li>')
+    steps_p = pr.get("steps", [])
+    ps = "".join(pstep(j, d) for j, d in enumerate(steps_p))
     rb = pr.get("rubric", {})
-    refs = ", ".join(link(r["title"], r.get("url")) for r in pr.get("references", []))
-    proj = (f'<section class="proj" id="project"><h2>Portfolio project: {E(pr.get("title"))}</h2>{tagh}<p>{E(pr.get("brief"))}</p>'
-            + (f"<h3>Steps</h3><ol>{ps}</ol>" if ps else "")
-            + (f"<h3>Deliverables</h3><ul>{dl}</ul>" if dl else "")
-            + (f'<h3>Rubric</h3><dl class="rub"><dt>Solid</dt><dd>{E(rb.get("solid"))}</dd><dt>Exceptional</dt><dd>{E(rb.get("exceptional"))}</dd></dl>' if rb else "")
-            + (f'<p class="hint">References: {refs}</p>' if refs else "") + "</section>")
+    refs = "".join(f"<li>{link(r['title'], r.get('url'))}</li>" for r in pr.get("references", []))
+    facts = " · ".join(x for x in [steps_p and f"{len(steps_p)} steps", pr.get("deliverables") and f'{len(pr["deliverables"])} deliverables', rb and "graded solid / exceptional"] if x)
+    proj = (f'<section class="proj" id="project"><p class="eyebrow">Portfolio project{" · " + facts if facts else ""}</p><h2>{E(pr.get("title"))}</h2>{tagh}<div class="brief">{paras(pr.get("brief"))}</div>'
+            + (f'<div class="stepper" data-burst="1"><div class="ptools"><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="{len(steps_p)}" aria-valuenow="0"><span></span></div>'
+               f'<span class="ptxt" aria-live="polite">0 of {len(steps_p)} done</span><button class="pexp" type="button">Expand all</button></div>'
+               f'<ol class="psteps">{ps}</ol><p class="pall" hidden>Every step is done. Check the deliverables and rubric below, then tag the release.</p></div>' if ps else "")
+            + (f'<h3>Deliverables</h3><ul class="dgrid">{dl}</ul>' if dl else "")
+            + (f'<h3>Rubric</h3><div class="rub2"><div class="rc solid"><p class="rl">Solid</p><p>{E(rb.get("solid"))}</p></div><div class="rc exc"><p class="rl">Exceptional</p><p>{E(rb.get("exceptional"))}</p></div></div>' if rb else "")
+            + (f'<h3>References</h3><ul class="refs">{refs}</ul>' if refs else "") + "</section>")
   prev = f'<a href="{i-1:02d}.html">← {i-1:02d} {E(mods[i-1]["title"])}</a>' if i-1 in mods else "<span></span>"
   nxt = f'<a href="{i+1:02d}.html">{i+1:02d} {E(mods[i+1]["title"])} →</a>' if i+1 in mods else "<span></span>"
   body = f"""<nav class="pn top">{prev}{nxt}</nav><p class="crumb"><a href="../index.html#{p[0]}">{p[1]} · {p[2]}</a>{cw}</p>
 <h1><span class="num">{i:02d}</span>{E(m["title"])}</h1>
 <p class="lede">{E(m.get("why"))}</p>
 <div class="mhead">{f'<p class="mmeta">{meta}</p>' if meta else ''}{f'<button class="mark" type="button" data-mod="{i}">Mark module done</button>' if PREVIEW else ''}</div>
-<nav class="toc"><a href="#steps">Steps</a><a href="#build">Build</a>{'<a href="#project">Project</a>' if proj else ''}<a href="#help">Help</a>{'<a href="#deeper">Go deeper</a>' if (deeper or extra or m.get("stretch")) else ''}</nav>
-{f'<h2>After this module you can</h2><ul class="check">{outcomes}</ul>' if outcomes else ''}
-<h2 id="steps">Steps</h2><p class="hint">Work through these in order. Each step points at one specific unit.</p>
-<ol class="steps">{steps}</ol>
-<h2 id="build">Build</h2><div class="build">{numbered(m.get("build"))}</div>
+<nav class="toc"><a href="#steps">Steps</a><a href="#build">Build</a>{'<a href="#project">Project</a>' if proj else ''}<a href="#help">Help</a>{'<a href="#deeper">Go deeper</a>' if (deeper or extra) else ''}{'<a href="#stretch">Stretch</a>' if m.get("stretch") else ''}</nav>
+{f'<h2>After this module you can</h2><ul class="ogrid">{outcomes}</ul>' if outcomes else ''}
+<h2 id="steps">Steps</h2><p class="hint">Work through these in order. Each step points at one specific unit. Tick a step when you finish it.</p>
+<div class="stepper"><div class="ptools"><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="{nsteps}" aria-valuenow="0"><span></span></div><span class="ptxt" aria-live="polite">0 of {nsteps} done</span><button class="pexp" type="button">Expand all</button></div>
+<ol class="psteps">{steps}</ol></div>
+<h2 id="build">Build</h2><div class="bcard"><p class="bl">What you will have at the end</p><div class="build">{numbered(m.get("build"))}</div>{'<p class="bgo"><a href="#project">See the project <span aria-hidden="true">↓</span></a></p>' if proj else ''}</div>
 {proj}
 <h2 id="help">Help</h2>
-{f'<div class="callout stuck"><h3>If you get stuck</h3><ul class="check">{stuck}</ul></div>' if stuck else ''}
-{f'<div class="callout ready" id="ready"><h3>Ready to move on when</h3><p class="hint">Tick each one when it is true. Your ticks are saved in this browser.</p><ul class="check">{check}</ul><p class="rd-all" hidden>All ticked. Mark the module done at the top of the page and start the next one.</p></div>' if check else ''}
-{f'<details><summary>Reference implementations ({len(m.get("solutions", []))})</summary><p class="hint">Make a real attempt first. When you are stuck, or after you finish, compare your work with these.</p><ul class="extra">{sol}</ul></details>' if sol else ''}
-{'<h2 id="deeper">Go deeper <span class="n">(optional)</span></h2>' if (deeper or extra or m.get("stretch")) else ''}
-{f'<details><summary>Talks, papers, code and writing ({len(m.get("deeper", [])) + len(m.get("extra", []))})</summary>{deeper}' + (f'<h3>More reading</h3><ul class="extra">{extra}</ul>' if extra else '') + '</details>' if (deeper or extra) else ''}
-{f'<details><summary>Stretch project</summary><div class="build">{numbered(m.get("stretch"))}</div></details>' if m.get("stretch") else ''}
+{f'<div class="callout stuck"><h3>If you get stuck</h3><div class="htools"><input type="search" class="hfilter" placeholder="Filter by error or symptom, e.g. segfault" aria-label="Filter tips"><span class="hcount" aria-live="polite">{nstuck} tips</span></div><ul class="tips">{stuck}</ul><p class="hnone" hidden>No tip matches. Try a word from the error message.</p></div>' if stuck else ''}
+{f'<div class="callout ready" id="ready"><h3>Ready to move on when</h3><p class="hint">Tick each one when it is true. Your ticks are saved in this browser.</p><div class="ptools"><div class="pbar rbar"><span></span></div><span class="rtxt" aria-live="polite"></span></div><ul class="check">{check}</ul><p class="rd-all" hidden>All ticked. Mark the module done at the top of the page and start the next one.</p></div>' if check else ''}
+{f'<details class="xd"><summary><span class="sm">Reference implementations ({len(m.get("solutions", []))})</span></summary><div class="xbody"><p class="hint">Make a real attempt first. When you are stuck, or after you finish, compare your work with these.</p><ul class="extra">{sol}</ul></div></details>' if sol else ''}
+{'<h2 id="deeper">Go deeper <span class="n">(optional)</span></h2>' if (deeper or extra) else ''}
+{f'<div class="deeper">{deeper}' + (f'<h3>More reading</h3><ul class="extra">{extra}</ul>' if extra else '') + '</div>' if (deeper or extra) else ''}
+{f'<h2 id="stretch">Stretch project <span class="n">(optional)</span></h2><div class="xd xcard"><div class="xbody">{numbered(m.get("stretch"))}</div></div>' if m.get("stretch") else ''}
 <nav class="pn">{prev}{nxt}</nav>"""
   html_ = page(f'{i:02d} {m["title"]} · ML Compilers From Zero', body, 1, "", p[0])
   return html_.replace(f'<a data-mod="{i}" ', f'<a data-mod="{i}" class="cur" aria-current="page" ', 1)

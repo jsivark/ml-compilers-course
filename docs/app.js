@@ -148,14 +148,210 @@
   var ready = store.get("ready", {});
   var boxes = document.querySelectorAll("input.rd");
   function paintReady() {
-    var all = boxes.length && Array.prototype.every.call(boxes, function (x) { return x.checked; });
+    var n = Array.prototype.filter.call(boxes, function (x) { return x.checked; }).length;
+    var all = boxes.length && n === boxes.length;
     var note = document.querySelector(".rd-all"); if (note) note.hidden = !all;
+    var bar = document.querySelector(".rbar span"); if (bar) bar.style.width = (boxes.length ? 100 * n / boxes.length : 0) + "%";
+    var t = document.querySelector(".rtxt"); if (t) t.textContent = n + " of " + boxes.length + " true";
   }
   boxes.forEach(function (x) {
     x.checked = !!ready[x.dataset.k];
     x.addEventListener("change", function () { if (x.checked) ready[x.dataset.k] = true; else delete ready[x.dataset.k]; store.set("ready", ready); paintReady(); });
   });
   paintReady();
+
+  // ---------- module page: collapsible sections + "On this page" navigator ----------
+  (function () {
+    var main = document.querySelector("main"), toc = main && main.querySelector(".toc");
+    if (!toc) return;
+    var mod = (document.querySelector(".mark") || {}).dataset; mod = mod ? mod.mod : location.pathname;
+    var colAll = store.get("collapsed", {}), col = colAll[mod] || {};
+    var NAMES = { steps: "Steps", build: "Build", project: "Project", help: "Help", deeper: "Go deeper", stretch: "Stretch project" };
+    var SKIP = { outcomes: 1 };
+    var secs = [], cur = null;
+    Array.prototype.slice.call(main.children).forEach(function (el) {
+      if (el.matches("nav.pn")) { cur = null; return; }
+      if (el.tagName === "H2" || el.matches("section.proj")) {
+        var h = el.tagName === "H2" ? el : el.querySelector("h2");
+        if (!h) return;
+        var id = el.id || h.id || (/after this module/i.test(h.textContent) ? "outcomes" : "sec" + secs.length);
+        cur = { el: el, h: h, id: id, body: [] }; secs.push(cur); return;
+      }
+      if (cur && cur.el.tagName === "H2") cur.body.push(el);
+    });
+    secs.forEach(function (s) {
+      var box, inner = document.createElement("div"), body = document.createElement("div");
+      body.className = "sec-body"; inner.className = "sec-in"; body.appendChild(inner);
+      if (s.el.tagName === "H2") {
+        box = document.createElement("div"); box.className = "sec";
+        s.el.parentNode.insertBefore(box, s.el); box.appendChild(s.el);
+        s.body.forEach(function (x) { inner.appendChild(x); });
+        box.appendChild(body);
+      } else { // the project <section>: fold everything after its heading
+        box = s.el; box.classList.add("sec");
+        var n = s.h.nextSibling, rest = [];
+        while (n) { rest.push(n); n = n.nextSibling; }
+        rest.forEach(function (x) { inner.appendChild(x); }); box.appendChild(body);
+      }
+      box.id = s.id; if (s.h.id === s.id) s.h.removeAttribute("id");
+      s.box = box;
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "sec-t"; btn.setAttribute("aria-expanded", "true");
+      btn.setAttribute("aria-label", "Fold or unfold this section");
+      s.h.classList.add("sec-h"); s.h.appendChild(btn);
+      s.h.addEventListener("click", function (e) { if (e.target.closest("a")) return; toggle(s, !box.classList.contains("shut"), true); });
+      if (col[s.id]) toggle(s, true, false);
+    });
+    function toggle(s, shut, save) {
+      s.box.classList.toggle("shut", shut);
+      s.h.querySelector(".sec-t").setAttribute("aria-expanded", String(!shut));
+      if (save) { if (shut) col[s.id] = 1; else delete col[s.id]; colAll[mod] = col; store.set("collapsed", colAll); }
+      if (s.link) paintRail();
+    }
+    function openFor(target) {
+      secs.forEach(function (s) { if (s.box.contains(target) && s.box.classList.contains("shut")) toggle(s, false, true); });
+    }
+    function fromHash() { var t = location.hash && document.getElementById(location.hash.slice(1)); if (t) openFor(t); }
+    addEventListener("hashchange", fromHash); fromHash();
+
+    // navigator: a rail on wide screens, a floating button + sheet on narrow ones
+    var nav = document.createElement("nav"); nav.className = "rail"; nav.setAttribute("aria-label", "On this page");
+    nav.innerHTML = '<p class="rail-h">On this page</p><ol></ol><div class="rail-x"><button type="button" data-a="open">Expand all</button><button type="button" data-a="shut">Collapse all</button><a href="#">Top ↑</a></div>';
+    var ol = nav.querySelector("ol");
+    secs.forEach(function (s) {
+      if (SKIP[s.id]) return;
+      var li = document.createElement("li");
+      li.innerHTML = '<a href="#' + s.id + '"><span class="rail-t"></span><span class="rail-p"></span></a>';
+      li.querySelector(".rail-t").textContent = NAMES[s.id] || s.h.firstChild.textContent;
+      s.link = li.querySelector("a"); ol.appendChild(li);
+    });
+    var fab = document.createElement("button"); fab.type = "button"; fab.className = "rail-fab"; fab.setAttribute("aria-label", "On this page");
+    fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>';
+    document.body.appendChild(nav); document.body.appendChild(fab);
+    fab.addEventListener("click", function () { document.body.classList.toggle("rail-open"); });
+    nav.addEventListener("click", function (e) {
+      var a = e.target.closest("a"), b = e.target.closest("button");
+      if (b) { var shut = b.dataset.a === "shut"; secs.forEach(function (s) { toggle(s, shut, true); }); }
+      if (a) { var t = document.getElementById(a.getAttribute("href").slice(1)); if (t) openFor(t); }
+      if (a || b) document.body.classList.remove("rail-open");
+    });
+    document.addEventListener("click", function (e) {
+      if (document.body.classList.contains("rail-open") && !e.target.closest(".rail,.rail-fab")) document.body.classList.remove("rail-open");
+    });
+    function place() {
+      var r = main.getBoundingClientRect(), room = innerWidth - r.right;
+      var wide = room >= 200;
+      document.body.classList.toggle("rail-side", wide);
+      nav.style.left = wide ? (r.right + 28) + "px" : "";
+    }
+    function paintRail() {
+      var y = 130, act = null;
+      secs.forEach(function (s) { if (s.box.getBoundingClientRect().top < y) act = s; });
+      if (!act) act = secs[0];
+      secs.forEach(function (s) {
+        if (!s.link) return;
+        if (SKIP[act.id]) act = secs.filter(function (x) { return x.link; })[0];
+        s.link.classList.toggle("on", s === act);
+        s.link.classList.toggle("folded", s.box.classList.contains("shut"));
+        var p = "";
+        if (s.id === "project" || s.id === "steps") { var t = s.box.querySelector(".ptxt"); p = t ? t.textContent.replace(" done", "") : ""; }
+        if (s.id === "help") { var r = document.querySelector(".rtxt"); p = r ? r.textContent.replace(" true", "") : ""; }
+        s.link.querySelector(".rail-p").textContent = p;
+      });
+    }
+    var tick = false;
+    addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(function () { tick = false; paintRail(); }); } }, { passive: true });
+    addEventListener("resize", place);
+    document.addEventListener("click", function () { setTimeout(paintRail, 0); });
+    document.addEventListener("change", function () { setTimeout(paintRail, 0); });
+    place(); paintRail();
+  })();
+
+  // ---------- steppers (module steps and project steps): done ticks, progress, expand all, deep links ----------
+  (function () {
+    var lists = document.querySelectorAll(".stepper"); if (!lists.length) return;
+    var pdone = store.get("pdone", {});
+    var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    lists.forEach(function (box) {
+      var list = box.querySelector(".psteps");
+      var btns = list.querySelectorAll(".pdone"), all = list.querySelectorAll("details");
+      var bar = box.querySelector(".pbar"), txt = box.querySelector(".ptxt"), note = box.querySelector(".pall"), exp = box.querySelector(".pexp");
+      function paint(fromClick) {
+        var n = 0, cur = null;
+        btns.forEach(function (b) {
+          var on = !!pdone[b.dataset.k]; if (on) n++;
+          var li = b.closest(".pstep");
+          b.setAttribute("aria-pressed", on); li.classList.toggle("done", on);
+          if (!on && !cur) cur = li;
+        });
+        list.querySelectorAll(".pstep.now").forEach(function (x) { if (x !== cur) x.classList.remove("now"); });
+        if (cur) cur.classList.add("now");
+        bar.firstElementChild.style.width = (100 * n / btns.length) + "%"; bar.setAttribute("aria-valuenow", n);
+        txt.textContent = n + " of " + btns.length + " done";
+        var fin = n === btns.length;
+        if (note) note.hidden = !fin;
+        if (fin && fromClick && !calm && box.dataset.burst) burst(bar);
+      }
+      btns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          var k = b.dataset.k; if (pdone[k]) delete pdone[k]; else pdone[k] = true;
+          store.set("pdone", pdone); paint(true);
+          // finishing a step closes it and opens the next unfinished one
+          var li = b.closest(".pstep");
+          if (pdone[k]) { li.querySelector("details").open = false;
+            var nx = li.nextElementSibling; while (nx && nx.classList.contains("done")) nx = nx.nextElementSibling;
+            if (nx) nx.querySelector("details").open = true; }
+        });
+      });
+      function label() { exp.textContent = Array.prototype.every.call(all, function (d) { return d.open; }) ? "Collapse all" : "Expand all"; }
+      exp.addEventListener("click", function () { var open = exp.textContent === "Expand all"; all.forEach(function (d) { d.open = open; }); label(); });
+      all.forEach(function (d) { d.addEventListener("toggle", label); });
+      paint(false);
+      if (!/^#[ps]\d+$/.test(location.hash)) { var first = list.querySelector(".pstep:not(.done) details"); if (first) first.open = true; }
+      label();
+    });
+    function hash() { var m = /^#([ps]\d+)$/.exec(location.hash); if (m) { var li = document.getElementById(m[1]); if (li && li.classList.contains("pstep")) li.querySelector("details").open = true; } }
+    addEventListener("hashchange", hash); hash();
+
+    function burst(el) {
+      var r = el.getBoundingClientRect(), c = document.createElement("canvas"), g = c.getContext("2d");
+      var W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
+      c.className = "burst"; c.width = W * dpr; c.height = H * dpr; g.scale(dpr, dpr); document.body.appendChild(c);
+      var col = getComputedStyle(el).getPropertyValue("--pc").trim() || getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      var ps = [], x0 = r.left + r.width, y0 = r.top + r.height / 2;
+      for (var i = 0; i < 60; i++) { var a = Math.PI * (1 + i / 60) + (i % 7) * .05, v = 3 + (i * 37 % 11) / 2;
+        ps.push({ x: x0, y: y0, vx: Math.cos(a) * v * .9, vy: Math.sin(a) * v - 2, s: 2 + i % 3, c: i % 3 ? col : "#d4a63a" }); }
+      var t0 = performance.now();
+      (function f(now) { var t = (now - t0) / 1000; g.clearRect(0, 0, W, H);
+        ps.forEach(function (p) { p.vy += .18; p.x += p.vx; p.y += p.vy; g.globalAlpha = Math.max(0, 1 - t / 1.2); g.fillStyle = p.c; g.fillRect(p.x, p.y, p.s, p.s * 1.6); });
+        if (t < 1.2) requestAnimationFrame(f); else c.remove(); })(t0);
+    }
+  })();
+
+  // ---------- help: filter the stuck tips ----------
+  (function () {
+    var q = document.querySelector(".hfilter"); if (!q) return;
+    var tips = document.querySelectorAll(".tips .tip"), cnt = document.querySelector(".hcount"), none = document.querySelector(".hnone");
+    q.addEventListener("input", function () {
+      var w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      tips.forEach(function (li) {
+        var hit = w.every(function (x) { return li.textContent.toLowerCase().indexOf(x) >= 0; });
+        li.hidden = !hit; if (hit) n++;
+        var d = li.querySelector("details"); if (d) d.open = !!w.length && hit && n <= 3;
+      });
+      cnt.textContent = w.length ? n + " of " + tips.length + " tips" : tips.length + " tips";
+      none.hidden = n > 0;
+    });
+  })();
+
+  // ---------- gentle reveal of cards as they scroll in ----------
+  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".pstep,.tips .tip,.dgrid li,.rc,.deeper ul.extra li,details.xd,.ogrid li,.bcard").forEach(function (el, k) {
+      var r = el.getBoundingClientRect(); if (r.top < innerHeight) return; // already on screen: no animation
+      el.classList.add("rv"); el.style.transitionDelay = (k % 6) * 40 + "ms"; io.observe(el);
+    });
+  }
 
   // ---------- light/dark toggle ----------
   document.addEventListener("click", function (e) {
