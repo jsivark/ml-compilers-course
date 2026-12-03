@@ -1,0 +1,248 @@
+<h4 class="rsec"><span class="rnum">3.4.2</span> Mechanisms for Controlling Concurrency <span class="rpart">part 2 of 4</span></h4>
+<blockquote>
+<p><strong>Exercise 3.41:</strong> Ben Bitdiddle worries that it
+would be better to implement the bank account as follows (where the commented
+line has been changed):
+</p>
+<pre class="lisp">(define (make-account balance)
+  (define (withdraw amount)
+    (if (&gt;= balance amount)
+        (begin 
+          (set! balance 
+                (- balance amount))
+          balance)
+        "Insufficient funds"))
+  (define (deposit amount)
+    (set! balance (+ balance amount))
+    balance)
+  (let ((protected (make-serializer)))
+    (define (dispatch m)
+      (cond ((eq? m 'withdraw) 
+             (protected withdraw))
+            ((eq? m 'deposit) 
+             (protected deposit))
+            ((eq? m 'balance)
+             ((protected 
+                (lambda () 
+                  balance)))) ; serialized
+            (else 
+             (error 
+              "Unknown request: 
+               MAKE-ACCOUNT"
+              m))))
+    dispatch))</pre>
+
+<p>because allowing unserialized access to the bank balance can result in
+anomalous behavior.  Do you agree?  Is there any scenario that demonstrates
+Ben’s concern?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.42:</strong> Ben Bitdiddle suggests that it’s
+a waste of time to create a new serialized procedure in response to every
+<code>withdraw</code> and <code>deposit</code> message.  He says that <code>make-account</code>
+could be changed so that the calls to <code>protected</code> are done outside the
+<code>dispatch</code> procedure.  That is, an account would return the same
+serialized procedure (which was created at the same time as the account) each
+time it is asked for a withdrawal procedure.
+</p>
+<pre class="lisp">(define (make-account balance)
+  (define (withdraw amount)
+    (if (&gt;= balance amount)
+        (begin (set! balance 
+                     (- balance amount))
+               balance)
+        "Insufficient funds"))
+  (define (deposit amount)
+    (set! balance (+ balance amount))
+    balance)
+  (let ((protected (make-serializer)))
+    (let ((protected-withdraw 
+           (protected withdraw))
+          (protected-deposit 
+           (protected deposit)))
+      (define (dispatch m)
+        (cond ((eq? m 'withdraw) 
+               protected-withdraw)
+              ((eq? m 'deposit) 
+               protected-deposit)
+              ((eq? m 'balance) 
+               balance)
+              (else 
+               (error "Unknown request: 
+                       MAKE-ACCOUNT"
+                      m))))
+      dispatch)))</pre>
+
+<p>Is this a safe change to make?  In particular, is there any difference in what
+concurrency is allowed by these two versions of <code>make-account</code>?
+</p></blockquote>
+<h5 class="rsub">Complexity of using multiple shared resources</h5>
+<p>Serializers provide a powerful abstraction that helps isolate the complexities
+of concurrent programs so that they can be dealt with carefully and (hopefully)
+correctly.  However, while using serializers is relatively straightforward when
+there is only a single shared resource (such as a single bank account),
+concurrent programming can be treacherously difficult when there are multiple
+shared resources.
+</p>
+<p>To illustrate one of the difficulties that can arise, suppose we wish to swap
+the balances in two bank accounts.  We access each account to find the balance,
+compute the difference between the balances, withdraw this difference from one
+account, and deposit it in the other account.  We could implement this as
+follows:<a class="rfn" href="#fn-0102-1" id="fr-0102-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (exchange account1 account2)
+  (let ((difference (- (account1 'balance)
+                       (account2 'balance))))
+    ((account1 'withdraw) difference)
+    ((account2 'deposit) difference)))</pre>
+<p>This procedure works well when only a single process is trying to do the
+exchange.  Suppose, however, that Peter and Paul both have access to accounts
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>3</mn>
+</mrow>
+</math>, and that Peter exchanges <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math> while
+Paul concurrently exchanges <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>3</mn>
+</mrow>
+</math>.  Even with account deposits and
+withdrawals serialized for individual accounts (as in the <code>make-account</code>
+procedure shown above in this section), <code>exchange</code> can still produce
+incorrect results.  For example, Peter might compute the difference in the
+balances for <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math>, but then Paul might change the balance in
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math> before Peter is able to complete the exchange.<a class="rfn" href="#fn-0102-2" id="fr-0102-2" aria-label="Note 2"><sup>2</sup></a>  For correct behavior, we must arrange for the
+<code>exchange</code> procedure to lock out any other concurrent accesses to the
+accounts during the entire time of the exchange.
+</p>
+<p>One way we can accomplish this is by using both accounts’ serializers to
+serialize the entire <code>exchange</code> procedure.  To do this, we will arrange
+for access to an account’s serializer.  Note that we are deliberately breaking
+the modularity of the bank-account object by exposing the serializer.  The
+following version of <code>make-account</code> is identical to the original version
+given in <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e1" target="_blank" rel="noopener">3.1.1</a>, except that a serializer is provided to protect
+the balance variable, and the serializer is exported via message passing:
+</p>
+<pre class="lisp">(define (make-account-and-serializer balance)
+  (define (withdraw amount)
+    (if (&gt;= balance amount)
+        (begin 
+          (set! balance (- balance amount))
+          balance)
+        "Insufficient funds"))
+  (define (deposit amount)
+    (set! balance (+ balance amount))
+    balance)
+  (let ((balance-serializer 
+         (make-serializer)))
+    (define (dispatch m)
+      (cond ((eq? m 'withdraw) withdraw)
+            ((eq? m 'deposit) deposit)
+            ((eq? m 'balance) balance)
+            ((eq? m 'serializer) 
+             balance-serializer)
+            (else (error "Unknown request: 
+                          MAKE-ACCOUNT"
+                         m))))
+    dispatch))</pre>
+<p>We can use this to do serialized deposits and withdrawals.  However, unlike our
+earlier serialized account, it is now the responsibility of each user of
+bank-account objects to explicitly manage the serialization, for example as
+follows:<a class="rfn" href="#fn-0102-3" id="fr-0102-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (deposit account amount)
+  (let ((s (account 'serializer))
+        (d (account 'deposit)))
+    ((s d) amount)))</pre>
+<p>Exporting the serializer in this way gives us enough flexibility to implement a
+serialized exchange program.  We simply serialize the original <code>exchange</code>
+procedure with the serializers for both accounts:
+</p>
+<pre class="lisp">(define (serialized-exchange account1 account2)
+  (let ((serializer1 (account1 'serializer))
+        (serializer2 (account2 'serializer)))
+    ((serializer1 (serializer2 exchange))
+     account1
+     account2)))</pre>
+<blockquote>
+<p><strong><span id="r0102-Exercise-3_002e43"></span>Exercise 3.43:</strong> Suppose that the balances in
+three accounts start out as $10, $20, and $30, and that multiple processes run,
+exchanging the balances in the accounts.  Argue that if the processes are run
+sequentially, after any number of concurrent exchanges, the account balances
+should be $10, $20, and $30 in some order.  Draw a timing diagram like the one
+in <a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Figure-3_002e29" target="_blank" rel="noopener">Figure 3.29</a> to show how this condition can be violated if the
+exchanges are implemented using the first version of the account-exchange
+program in this section.  On the other hand, argue that even with this
+<code>exchange</code> program, the sum of the balances in the accounts will be
+preserved.  Draw a timing diagram to show how even this condition would be
+violated if we did not serialize the transactions on individual accounts.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.44:</strong> Consider the problem of
+transferring an amount from one account to another.  Ben Bitdiddle claims that
+this can be accomplished with the following procedure, even if there are
+multiple people concurrently transferring money among multiple accounts, using
+any account mechanism that serializes deposit and withdrawal transactions, for
+example, the version of <code>make-account</code> in the text above.
+</p>
+<pre class="lisp">(define 
+  (transfer from-account to-account amount)
+  ((from-account 'withdraw) amount)
+  ((to-account 'deposit) amount))</pre>
+
+<p>Louis Reasoner claims that there is a problem here, and that we need to use a
+more sophisticated method, such as the one required for dealing with the
+exchange problem.  Is Louis right?  If not, what is the essential difference
+between the transfer problem and the exchange problem?  (You should assume that
+the balance in <code>from-account</code> is at least <code>amount</code>.)
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0102-1"><p>We have simplified <code>exchange</code> by exploiting the fact
+that our <code>deposit</code> message accepts negative amounts.  (This is a serious
+bug in our banking system!) <a class="rback" href="#fr-0102-1" aria-label="Back to text">↩</a></p></li><li id="fn-0102-2"><p>If the account
+balances start out as $10, $20, and $30, then after any number of concurrent
+exchanges, the balances should still be $10, $20, and $30 in some order.
+Serializing the deposits to individual accounts is not sufficient to guarantee
+this.  See <a href="#r0102-Exercise-3_002e43">Exercise 3.43</a>. <a class="rback" href="#fr-0102-2" aria-label="Back to text">↩</a></p></li><li id="fn-0102-3"><p><a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Exercise-3_002e45" target="_blank" rel="noopener">Exercise 3.45</a> investigates why deposits and withdrawals
+are no longer automatically serialized by the account. <a class="rback" href="#fr-0102-3" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,188 @@
+<h4 class="rsec"><span id="r0138-g_t4_002e3_002e2"></span><span class="rnum">4.3.2</span> Examples of Nondeterministic Programs <span class="rpart">part 1 of 2</span></h4>
+<p>Section <a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#g_t4_002e3_002e3" target="_blank" rel="noopener">4.3.3</a> describes the implementation of the <code>amb</code> evaluator.
+First, however, we give some examples of how it can be used.  The advantage of
+nondeterministic programming is that we can suppress the details of how search
+is carried out, thereby expressing our programs at a higher level of
+abstraction.
+</p>
+<h5 class="rsub">Logic Puzzles</h5>
+<p>The following puzzle (taken from <a href="https://sarabander.github.io/sicp/html/References.xhtml#Dinesman-1968" target="_blank" rel="noopener">Dinesman 1968</a>) is typical of a large class of
+simple logic puzzles:
+</p>
+<blockquote>
+<p>Baker, Cooper, Fletcher, Miller, and Smith live on different floors of an
+apartment house that contains only five floors.  Baker does not live on the top
+floor.  Cooper does not live on the bottom floor.  Fletcher does not live on
+either the top or the bottom floor.  Miller lives on a higher floor than does
+Cooper.  Smith does not live on a floor adjacent to Fletcher’s.  Fletcher does
+not live on a floor adjacent to Cooper’s.  Where does everyone live?
+</p></blockquote>
+<p>We can determine who lives on each floor in a straightforward way by
+enumerating all the possibilities and imposing the given
+restrictions:<a class="rfn" href="#fn-0138-1" id="fr-0138-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (multiple-dwelling)
+  (let ((baker (amb 1 2 3 4 5))
+        (cooper (amb 1 2 3 4 5))
+        (fletcher (amb 1 2 3 4 5))
+        (miller (amb 1 2 3 4 5))
+        (smith (amb 1 2 3 4 5)))
+    (require
+     (distinct? (list baker cooper fletcher 
+                      miller smith)))
+    (require (not (= baker 5)))
+    (require (not (= cooper 1)))
+    (require (not (= fletcher 5)))
+    (require (not (= fletcher 1)))
+    (require (&gt; miller cooper))
+    (require
+     (not (= (abs (- smith fletcher)) 1)))
+    (require 
+     (not (= (abs (- fletcher cooper)) 1)))
+    (list (list 'baker baker)
+          (list 'cooper cooper)
+          (list 'fletcher fletcher)
+          (list 'miller miller)
+          (list 'smith smith))))</pre>
+<p>Evaluating the expression <code>(multiple-dwelling)</code> produces the result
+</p>
+<pre class="lisp">((baker 3) (cooper 2) (fletcher 4)
+ (miller 5) (smith 1))</pre>
+<p>Although this simple procedure works, it is very slow.  <a href="#r0138-Exercise-4_002e39">Exercise 4.39</a> and
+<a href="#r0138-Exercise-4_002e40">Exercise 4.40</a> discuss some possible improvements.
+</p>
+<blockquote>
+<p><strong>Exercise 4.38:</strong> Modify the multiple-dwelling
+procedure to omit the requirement that Smith and Fletcher do not live on
+adjacent floors.  How many solutions are there to this modified puzzle?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0138-Exercise-4_002e39"></span>Exercise 4.39:</strong> Does the order of the
+restrictions in the multiple-dwelling procedure affect the answer? Does it
+affect the time to find an answer?  If you think it matters, demonstrate a
+faster program obtained from the given one by reordering the restrictions.  If
+you think it does not matter, argue your case.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0138-Exercise-4_002e40"></span>Exercise 4.40:</strong> In the multiple dwelling problem,
+how many sets of assignments are there of people to floors, both before and
+after the requirement that floor assignments be distinct?  It is very
+inefficient to generate all possible assignments of people to floors and then
+leave it to backtracking to eliminate them.  For example, most of the
+restrictions depend on only one or two of the person-floor variables, and can
+thus be imposed before floors have been selected for all the people.  Write and
+demonstrate a much more efficient nondeterministic procedure that solves this
+problem based upon generating only those possibilities that are not already
+ruled out by previous restrictions.  (Hint: This will require a nest of
+<code>let</code> expressions.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.41:</strong> Write an ordinary Scheme program
+to solve the multiple dwelling puzzle.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.42:</strong> Solve the following “Liars”
+puzzle (from <a href="https://sarabander.github.io/sicp/html/References.xhtml#Phillips-1934" target="_blank" rel="noopener">Phillips 1934</a>):
+</p>
+<p>Five schoolgirls sat for an examination.  Their parents—so they
+thought—showed an undue degree of interest in the result.  They therefore
+agreed that, in writing home about the examination, each girl should make one
+true statement and one untrue one.  The following are the relevant passages
+from their letters:
+</p>
+<ul>
+<li> Betty: “Kitty was second in the examination.  I was only third.”
+
+</li><li> Ethel: “You’ll be glad to hear that I was on top.  Joan was second.”
+
+</li><li> Joan: “I was third, and poor old Ethel was bottom.”
+
+</li><li> Kitty: “I came out second.  Mary was only fourth.”
+
+</li><li> Mary: “I was fourth.  Top place was taken by Betty.”
+
+</li></ul>
+
+<p>What in fact was the order in which the five girls were placed?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.43:</strong> Use the <code>amb</code> evaluator to
+solve the following puzzle:<a class="rfn" href="#fn-0138-2" id="fr-0138-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<blockquote>
+<p>Mary Ann Moore’s father has a yacht and so has each of his four friends:
+Colonel Downing, Mr. Hall, Sir Barnacle Hood, and Dr.  Parker.  Each of the
+five also has one daughter and each has named his yacht after a daughter of one
+of the others.  Sir Barnacle’s yacht is the Gabrielle, Mr. Moore owns the
+Lorna; Mr. Hall the Rosalind.  The Melissa, owned by Colonel Downing, is named
+after Sir Barnacle’s daughter.  Gabrielle’s father owns the yacht that is named
+after Dr.  Parker’s daughter.  Who is Lorna’s father?
+</p></blockquote>
+
+<p>Try to write the program so that it runs efficiently (see <a href="#r0138-Exercise-4_002e40">Exercise 4.40</a>).
+Also determine how many solutions there are if we are not told that Mary Ann’s
+last name is Moore.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.44:</strong> <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e42" target="_blank" rel="noopener">Exercise 2.42</a> described the
+“eight-queens puzzle” of placing queens on a chessboard so that no two attack
+each other.  Write a nondeterministic program to solve this puzzle.
+</p></blockquote>
+<h5 class="rsub">Parsing natural language</h5>
+<p>Programs designed to accept natural language as input usually start by
+attempting to 
+<em>parse</em> the input, that is, to match the input against
+some grammatical structure.  For example, we might try to recognize simple
+sentences consisting of an article followed by a noun followed by a verb, such
+as “The cat eats.”  To accomplish such an analysis, we must be able to
+identify the parts of speech of individual words.  We could start with some
+lists that classify various words:<a class="rfn" href="#fn-0138-3" id="fr-0138-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define nouns 
+  '(noun student professor cat class))
+
+(define verbs 
+  '(verb studies lectures eats sleeps))
+
+(define articles '(article the a))</pre>
+<p>We also need a 
+<em>grammar</em>, that is, a set of rules describing how
+grammatical elements are composed from simpler elements.  A very simple grammar
+might stipulate that a sentence always consists of two pieces—a noun phrase
+followed by a verb—and that a noun phrase consists of an article followed by
+a noun.  With this grammar, the sentence “The cat eats” is parsed as follows:
+</p>
+<pre class="lisp">(sentence
+ (noun-phrase (article the) (noun cat))
+ (verb eats))</pre>
+<p>We can generate such a parse with a simple program that has separate procedures
+for each of the grammatical rules.  To parse a sentence, we identify its two
+constituent pieces and return a list of these two elements, tagged with the
+symbol <code>sentence</code>:
+</p>
+<pre class="lisp">(define (parse-sentence)
+  (list 'sentence
+         (parse-noun-phrase)
+         (parse-word verbs)))</pre>
+<p>A noun phrase, similarly, is parsed by finding an article followed by a
+noun:
+</p>
+<pre class="lisp">(define (parse-noun-phrase)
+  (list 'noun-phrase
+        (parse-word articles)
+        (parse-word nouns)))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0138-1"><p>Our program uses the following procedure to determine if
+the elements of a list are distinct:
+</p>
+<pre class="lisp">(define (distinct? items)
+  (cond ((null? items) true)
+        ((null? (cdr items)) true)
+        ((member (car items) (cdr items)) false)
+        (else (distinct? (cdr items)))))</pre>
+
+<p><code>Member</code> is like <code>memq</code> except that it uses <code>equal?</code> instead
+of <code>eq?</code> to test for equality. <a class="rback" href="#fr-0138-1" aria-label="Back to text">↩</a></p></li><li id="fn-0138-2"><p>This is taken from a booklet called
+“Problematical Recreations,” published in the 1960s by Litton Industries,
+where it is attributed to the <cite>Kansas State Engineer</cite>. <a class="rback" href="#fr-0138-2" aria-label="Back to text">↩</a></p></li><li id="fn-0138-3"><p>Here we use the convention that the
+first element of each list designates the part of speech for the rest of the
+words in the list. <a class="rback" href="#fr-0138-3" aria-label="Back to text">↩</a></p></li></ol></aside>

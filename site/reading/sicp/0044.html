@@ -1,0 +1,739 @@
+<h4 class="rsec"><span class="rnum">2.2.3</span> Sequences as Conventional Interfaces <span class="rpart">part 2 of 3</span></h4>
+<p>We can also formulate conventional data-processing applications in terms of
+sequence operations.  Suppose we have a sequence of personnel records and we
+want to find the salary of the highest-paid programmer.  Assume that we have a
+selector <code>salary</code> that returns the salary of a record, and a predicate
+<code>programmer?</code> that tests if a record is for a programmer.  Then we can
+write
+</p>
+<pre class="lisp">(define 
+  (salary-of-highest-paid-programmer
+   records)
+  (accumulate 
+   max
+   0
+   (map salary
+        (filter programmer? records))))</pre>
+<p>These examples give just a hint of the vast range of operations that can be
+expressed as sequence operations.<a class="rfn" href="#fn-0044-1" id="fr-0044-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>Sequences, implemented here as lists, serve as a conventional interface that
+permits us to combine processing modules.  Additionally, when we uniformly
+represent structures as sequences, we have localized the data-structure
+dependencies in our programs to a small number of sequence operations.  By
+changing these, we can experiment with alternative representations of
+sequences, while leaving the overall design of our programs intact.  We will
+exploit this capability in <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5" target="_blank" rel="noopener">3.5</a>, when we generalize the
+sequence-processing paradigm to admit infinite sequences.
+</p>
+<blockquote>
+<p><strong>Exercise 2.33:</strong> Fill in the missing expressions
+to complete the following definitions of some basic list-manipulation
+operations as accumulations:
+</p>
+<pre class="lisp">(define (map p sequence)
+  (accumulate (lambda (x y) ⟨??⟩) 
+              nil sequence))
+
+(define (append seq1 seq2)
+  (accumulate cons ⟨??⟩ ⟨??⟩))
+
+(define (length sequence)
+  (accumulate ⟨??⟩ 0 sequence))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.34:</strong> Evaluating a polynomial in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>
+at a given value of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> can be formulated as an accumulation.  We evaluate
+the polynomial
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mi>n</mi>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mi>n</mi>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mo>⋯</mo>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>1</mn>
+    </msub>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <msub>
+    <mi>a</mi>
+    <mn>0</mn>
+  </msub>
+</math>
+using a well-known algorithm called 
+<em>Horner’s rule</em>, which structures
+the computation as
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mo>…</mo>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>a</mi>
+      <mi>n</mi>
+    </msub>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <mo stretchy="false">)</mo>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mo>⋯</mo>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">)</mo>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>0</mn>
+    </msub>
+    <mo>.</mo>
+  </mrow>
+</math>
+In other words, we start with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mi>n</mi>
+  </msub>
+</math>, multiply by <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, add
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>n</mi>
+      <mo>−</mo>
+      <mn>1</mn>
+    </mrow>
+  </msub>
+</math>, multiply by <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, and so on, until we reach
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>0</mn>
+  </msub>
+</math>.<a class="rfn" href="#fn-0044-2" id="fr-0044-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>Fill in the following template to produce a procedure that evaluates a
+polynomial using Horner’s rule.  Assume that the coefficients of the polynomial
+are arranged in a sequence, from <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>0</mn>
+  </msub>
+</math> through <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mi>n</mi>
+  </msub>
+</math>.
+</p>
+<pre class="lisp">(define 
+  (horner-eval x coefficient-sequence)
+  (accumulate 
+   (lambda (this-coeff higher-terms)
+     ⟨??⟩)
+   0
+   coefficient-sequence))</pre>
+
+<p>For example, to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>+</mo>
+    <mn>3</mn>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>5</mn>
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>+</mo>
+    <msup>
+      <mi>x</mi>
+      <mn>5</mn>
+    </msup>
+  </mrow>
+</math> at <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo>=</mo>
+    <mn>2</mn>
+  </mrow>
+</math> you
+would evaluate
+</p>
+<pre class="lisp">(horner-eval 2 (list 1 3 0 5 0 1))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.35:</strong> Redefine <code>count-leaves</code> from
+<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e2" target="_blank" rel="noopener">2.2.2</a> as an accumulation:
+</p>
+<pre class="lisp">(define (count-leaves t)
+  (accumulate ⟨??⟩ ⟨??⟩ (map ⟨??⟩ ⟨??⟩)))</pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0044-Exercise-2_002e36"></span>Exercise 2.36:</strong> The procedure <code>accumulate-n</code>
+is similar to <code>accumulate</code> except that it takes as its third argument a
+sequence of sequences, which are all assumed to have the same number of
+elements.  It applies the designated accumulation procedure to combine all the
+first elements of the sequences, all the second elements of the sequences, and
+so on, and returns a sequence of the results.  For instance, if <code>s</code> is a
+sequence containing four sequences, <code>((1 2 3) (4 5 6) (7 8 9) (10 11
+12)),</code> then the value of <code>(accumulate-n + 0 s)</code> should be the sequence
+<code>(22 26 30)</code>.  Fill in the missing expressions in the following definition
+of <code>accumulate-n</code>:
+</p>
+<pre class="lisp">(define (accumulate-n op init seqs)
+  (if (null? (car seqs))
+      nil
+      (cons (accumulate op init ⟨??⟩)
+            (accumulate-n op init ⟨??⟩))))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.37:</strong>
+Suppose we represent vectors <b>v</b> = <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mo stretchy="false">(</mo>
+  <msub>
+    <mi>v</mi>
+    <mi>i</mi>
+  </msub>
+  <mo stretchy="false">)</mo>
+</mrow>
+</math> as sequences of numbers, and
+matrices <b>m</b> = <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mo stretchy="false">(</mo>
+  <msub>
+    <mi>m</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>i</mi>
+      <mi>j</mi>
+    </mrow>
+  </msub>
+  <mo stretchy="false">)</mo>
+</mrow>
+</math> as sequences of vectors (the rows of the
+matrix).  For example, the matrix
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow>
+    <mo>(</mo>
+    <mtable rowspacing="4pt" columnspacing="1em">
+      <mtr>
+        <mtd>
+          <mn>1</mn>
+        </mtd>
+        <mtd>
+          <mn>2</mn>
+        </mtd>
+        <mtd>
+          <mn>3</mn>
+        </mtd>
+        <mtd>
+          <mn>4</mn>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <mn>4</mn>
+        </mtd>
+        <mtd>
+          <mn>5</mn>
+        </mtd>
+        <mtd>
+          <mn>6</mn>
+        </mtd>
+        <mtd>
+          <mn>6</mn>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <mn>6</mn>
+        </mtd>
+        <mtd>
+          <mn>7</mn>
+        </mtd>
+        <mtd>
+          <mn>8</mn>
+        </mtd>
+        <mtd>
+          <mn>9</mn>
+        </mtd>
+      </mtr>
+    </mtable>
+    <mo>)</mo>
+  </mrow>
+</math>
+is represented as the sequence <code>((1 2 3 4) (4 5 6 6) (6 7 8 9))</code>.  With
+this representation, we can use sequence operations to concisely express the
+basic matrix and vector operations.  These operations (which are described in
+any book on matrix algebra) are the following:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<mtable columnalign="right left" rowspacing=".5em" columnspacing="thickmathspace">
+  <mtr>
+    <mtd>
+      <mtext>(dot-product v w)</mtext>
+    </mtd>
+    <mtd>
+      <mtext>returns the sum</mtext>
+      <mspace width="thickmathspace"/>
+      <msub>
+        <mi mathvariant="normal">Σ</mi>
+        <mi>i</mi>
+      </msub>
+      <msub>
+        <mi>v</mi>
+        <mi>i</mi>
+      </msub>
+      <msub>
+        <mi>w</mi>
+        <mi>i</mi>
+      </msub>
+      <mo>;</mo>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd>
+      <mtext>(matrix-*-vector m v)</mtext>
+    </mtd>
+    <mtd>
+      <mtext>returns the vector</mtext>
+      <mspace width="thickmathspace"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi mathvariant="bold">t</mi>
+      </mrow>
+      <mo>,</mo>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd></mtd>
+    <mtd>
+      <mtext>where</mtext>
+      <mspace width="thickmathspace"/>
+      <msub>
+        <mi>t</mi>
+        <mi>i</mi>
+      </msub>
+      <mo>=</mo>
+      <msub>
+        <mi mathvariant="normal">Σ</mi>
+        <mi>j</mi>
+      </msub>
+      <msub>
+        <mi>m</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mi>i</mi>
+          <mi>j</mi>
+        </mrow>
+      </msub>
+      <msub>
+        <mi>v</mi>
+        <mi>j</mi>
+      </msub>
+      <mo>;</mo>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd>
+      <mtext>(matrix-*-matrix m n)</mtext>
+    </mtd>
+    <mtd>
+      <mtext>returns the matrix</mtext>
+      <mspace width="thickmathspace"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi mathvariant="bold">p</mi>
+      </mrow>
+      <mo>,</mo>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd></mtd>
+    <mtd>
+      <mtext>where</mtext>
+      <mspace width="thickmathspace"/>
+      <msub>
+        <mi>p</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mi>i</mi>
+          <mi>j</mi>
+        </mrow>
+      </msub>
+      <mo>=</mo>
+      <msub>
+        <mi mathvariant="normal">Σ</mi>
+        <mi>k</mi>
+      </msub>
+      <msub>
+        <mi>m</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mi>i</mi>
+          <mi>k</mi>
+        </mrow>
+      </msub>
+      <msub>
+        <mi>n</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mi>k</mi>
+          <mi>j</mi>
+        </mrow>
+      </msub>
+      <mo>;</mo>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd>
+      <mtext>(transpose m)</mtext>
+    </mtd>
+    <mtd>
+      <mtext>returns the matrix</mtext>
+      <mspace width="thickmathspace"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi mathvariant="bold">n</mi>
+      </mrow>
+      <mo>,</mo>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd></mtd>
+    <mtd>
+      <mtext>where</mtext>
+      <mspace width="thickmathspace"/>
+      <msub>
+        <mi>n</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mi>i</mi>
+          <mi>j</mi>
+        </mrow>
+      </msub>
+      <mo>=</mo>
+      <msub>
+        <mi>m</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mi>j</mi>
+          <mi>i</mi>
+        </mrow>
+      </msub>
+      <mo>.</mo>
+    </mtd>
+  </mtr>
+</mtable>
+</math>
+We can define the dot product as<a class="rfn" href="#fn-0044-3" id="fr-0044-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (dot-product v w)
+  (accumulate + 0 (map * v w)))</pre>
+
+<p>Fill in the missing expressions in the following procedures for computing the
+other matrix operations.  (The procedure <code>accumulate-n</code> is defined in
+<a href="#r0044-Exercise-2_002e36">Exercise 2.36</a>.)
+</p>
+<pre class="lisp">(define (matrix-*-vector m v)
+  (map ⟨??⟩ m))
+
+(define (transpose mat)
+  (accumulate-n ⟨??⟩ ⟨??⟩ mat))
+
+(define (matrix-*-matrix m n)
+  (let ((cols (transpose n)))
+    (map ⟨??⟩ m)))</pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0044-Exercise-2_002e38"></span>Exercise 2.38:</strong> The <code>accumulate</code> procedure
+is also known as <code>fold-right</code>, because it combines the first element of
+the sequence with the result of combining all the elements to the right.  There
+is also a <code>fold-left</code>, which is similar to <code>fold-right</code>, except that
+it combines elements working in the opposite direction:
+</p>
+<pre class="lisp">(define (fold-left op initial sequence)
+  (define (iter result rest)
+    (if (null? rest)
+        result
+        (iter (op result (car rest))
+              (cdr rest))))
+  (iter initial sequence))</pre>
+
+<p>What are the values of
+</p>
+<pre class="lisp">(fold-right / 1 (list 1 2 3))
+(fold-left  / 1 (list 1 2 3))
+(fold-right list nil (list 1 2 3))
+(fold-left  list nil (list 1 2 3))</pre>
+
+<p>Give a property that <code>op</code> should satisfy to guarantee that
+<code>fold-right</code> and <code>fold-left</code> will produce the same values for any
+sequence.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.39:</strong> Complete the following
+definitions of <code>reverse</code> (<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e18" target="_blank" rel="noopener">Exercise 2.18</a>) in terms of
+<code>fold-right</code> and <code>fold-left</code> from <a href="#r0044-Exercise-2_002e38">Exercise 2.38</a>:
+</p>
+<pre class="lisp">(define (reverse sequence)
+  (fold-right 
+   (lambda (x y) ⟨??⟩) nil sequence))
+
+(define (reverse sequence)
+  (fold-left 
+   (lambda (x y) ⟨??⟩) nil sequence))</pre>
+</blockquote>
+<h5 class="rsub">Nested Mappings</h5>
+<p>We can extend the sequence paradigm to include many computations that are
+commonly expressed using nested loops.<a class="rfn" href="#fn-0044-4" id="fr-0044-4" aria-label="Note 4"><sup>4</sup></a> Consider this problem: Given a positive integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, find all
+ordered pairs of distinct positive integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>j</mi>
+</math>, where 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+  <mo>&lt;</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>n</mi>
+  </mrow>
+</math>, such that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>+</mo>
+    <mi>j</mi>
+  </mrow>
+</math> is prime.  For example, if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is 6,
+then the pairs are the following:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="center center center center center center center center" rowspacing="4pt" columnspacing="1em" rowlines="none solid" columnlines="solid none none none none none none">
+    <mtr>
+      <mtd>
+        <mi>i</mi>
+      </mtd>
+      <mtd>
+        <mn>2</mn>
+      </mtd>
+      <mtd>
+        <mn>3</mn>
+      </mtd>
+      <mtd>
+        <mn>4</mn>
+      </mtd>
+      <mtd>
+        <mn>4</mn>
+      </mtd>
+      <mtd>
+        <mn>5</mn>
+      </mtd>
+      <mtd>
+        <mn>6</mn>
+      </mtd>
+      <mtd>
+        <mn>6</mn>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>j</mi>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+      </mtd>
+      <mtd>
+        <mn>2</mn>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+      </mtd>
+      <mtd>
+        <mn>3</mn>
+      </mtd>
+      <mtd>
+        <mn>2</mn>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+      </mtd>
+      <mtd>
+        <mn>5</mn>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>i</mi>
+        <mo>+</mo>
+        <mi>j</mi>
+      </mtd>
+      <mtd>
+        <mn>3</mn>
+      </mtd>
+      <mtd>
+        <mn>5</mn>
+      </mtd>
+      <mtd>
+        <mn>5</mn>
+      </mtd>
+      <mtd>
+        <mn>7</mn>
+      </mtd>
+      <mtd>
+        <mn>7</mn>
+      </mtd>
+      <mtd>
+        <mn>7</mn>
+      </mtd>
+      <mtd>
+        <mn>11</mn>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+A natural way to organize this computation is to generate the sequence of all
+ordered pairs of positive integers less than or equal to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, filter to
+select those pairs whose sum is prime, and then, for each pair <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>
+that passes through the filter, produce the triple <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo>,</mo>
+    <mi>i</mi>
+    <mo>+</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0044-1"><p>Richard <a href="https://sarabander.github.io/sicp/html/References.xhtml#Waters-_00281979_0029" target="_blank" rel="noopener">Waters (1979)</a> developed a
+program that automatically analyzes traditional Fortran programs, viewing them
+in terms of maps, filters, and accumulations.  He found that fully 90 percent
+of the code in the Fortran Scientific Subroutine Package fits neatly into this
+paradigm.  One of the reasons for the success of Lisp as a programming language
+is that lists provide a standard medium for expressing ordered collections so
+that they can be manipulated using higher-order operations.  The programming
+language APL owes much of its power and appeal to a similar choice. In APL all
+data are represented as arrays, and there is a universal and convenient set of
+generic operators for all sorts of array operations. <a class="rback" href="#fr-0044-1" aria-label="Back to text">↩</a></p></li><li id="fn-0044-2"><p>According to <a href="https://sarabander.github.io/sicp/html/References.xhtml#Knuth-1981" target="_blank" rel="noopener">Knuth 1981</a>, this rule was formulated by
+W. G. Horner early in the nineteenth century, but the method was actually used
+by Newton over a hundred years earlier.  Horner’s rule evaluates the polynomial
+using fewer additions and multiplications than does the straightforward method
+of first computing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mi>n</mi>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mi>n</mi>
+    </msup>
+  </mrow>
+</math>, then adding
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msup>
+  </mrow>
+</math>, and so on.  In fact, it is possible to prove
+that any algorithm for evaluating arbitrary polynomials must use at least as
+many additions and multiplications as does Horner’s rule, and thus Horner’s
+rule is an optimal algorithm for polynomial evaluation.  This was proved (for
+the number of additions) by A. M. Ostrowski in a 1954 paper that essentially
+founded the modern study of optimal algorithms.  The analogous statement for
+multiplications was proved by V. Y. Pan in 1966.  The book by <a href="https://sarabander.github.io/sicp/html/References.xhtml#Borodin-and-Munro-_00281975_0029" target="_blank" rel="noopener">Borodin and Munro (1975)</a> 
+provides an overview of these and other results about optimal
+algorithms. <a class="rback" href="#fr-0044-2" aria-label="Back to text">↩</a></p></li><li id="fn-0044-3"><p>This definition uses the extended
+version of <code>map</code> described in Footnote 78. <a class="rback" href="#fr-0044-3" aria-label="Back to text">↩</a></p></li><li id="fn-0044-4"><p>This approach to nested
+mappings was shown to us by David Turner, whose languages KRC and Miranda
+provide elegant formalisms for dealing with these constructs.  The examples in
+this section (see also <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e42" target="_blank" rel="noopener">Exercise 2.42</a>) are adapted from <a href="https://sarabander.github.io/sicp/html/References.xhtml#Turner-1981" target="_blank" rel="noopener">Turner 1981</a>.  In
+<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e3" target="_blank" rel="noopener">3.5.3</a>, we’ll see how this approach generalizes to infinite
+sequences. <a class="rback" href="#fr-0044-4" aria-label="Back to text">↩</a></p></li></ol></aside>

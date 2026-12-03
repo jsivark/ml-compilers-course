@@ -1,0 +1,221 @@
+<h4 class="rsec"><span class="rnum">2.3.2</span> Example: Symbolic Differentiation <span class="rpart">part 2 of 2</span></h4>
+<p>Thus, we need only combine these with the algorithm as embodied by <code>deriv</code>
+in order to have a working symbolic-differentiation program.  Let us look at
+some examples of its behavior:
+</p>
+<pre class="lisp">(deriv '(+ x 3) 'x)
+<i>(+ 1 0)</i>
+
+(deriv '(* x y) 'x)
+<i>(+ (* x 0) (* 1 y))</i>
+
+(deriv '(* (* x y) (+ x 3)) 'x)
+<i>(+ (* (* x y) (+ 1 0))</i>
+   <i>(* (+ (* x 0) (* 1 y))</i>
+      <i>(+  x 3)))</i></pre>
+<p>The program produces answers that are correct; however, they are unsimplified.
+It is true that
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mrow>
+        <mi>d</mi>
+        <mo stretchy="false">(</mo>
+        <mi>x</mi>
+        <mi>y</mi>
+        <mo stretchy="false">)</mo>
+      </mrow>
+      <mrow>
+        <mi>d</mi>
+        <mi>x</mi>
+      </mrow>
+    </mfrac>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo>⋅</mo>
+    <mn>0</mn>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>⋅</mo>
+    <mi>y</mi>
+    <mo>,</mo>
+  </mrow>
+</math>
+but we would like the program to know that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo>⋅</mo>
+    <mn>0</mn>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>⋅</mo>
+    <mi>y</mi>
+    <mo>=</mo>
+    <mi>y</mi>
+  </mrow>
+</math>,
+and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>0</mn>
+    <mo>+</mo>
+    <mi>y</mi>
+    <mo>=</mo>
+    <mi>y</mi>
+  </mrow>
+</math>.  The answer for the second example should have been
+simply <code>y</code>.  As the third example shows, this becomes a serious issue when
+the expressions are complex.
+</p>
+<p>Our difficulty is much like the one we encountered with the rational-number
+implementation: we haven’t reduced answers to simplest form.  To accomplish the
+rational-number reduction, we needed to change only the constructors and the
+selectors of the implementation.  We can adopt a similar strategy here.  We
+won’t change <code>deriv</code> at all.  Instead, we will change <code>make-sum</code> so
+that if both summands are numbers, <code>make-sum</code> will add them and return
+their sum.  Also, if one of the summands is 0, then <code>make-sum</code> will return
+the other summand:
+</p>
+<pre class="lisp">(define (make-sum a1 a2)
+  (cond ((=number? a1 0) a2)
+        ((=number? a2 0) a1)
+        ((and (number? a1) (number? a2)) 
+         (+ a1 a2))
+        (else (list '+ a1 a2))))</pre>
+<p>This uses the procedure <code>=number?</code>, which checks whether an expression is
+equal to a given number:
+</p>
+<pre class="lisp">(define (=number? exp num)
+  (and (number? exp) (= exp num)))</pre>
+<p>Similarly, we will change <code>make-product</code> to build in the rules that 0
+times anything is 0 and 1 times anything is the thing itself:
+</p>
+<pre class="lisp">(define (make-product m1 m2)
+  (cond ((or (=number? m1 0) 
+             (=number? m2 0)) 
+         0)
+        ((=number? m1 1) m2)
+        ((=number? m2 1) m1)
+        ((and (number? m1) (number? m2)) 
+         (* m1 m2))
+        (else (list '* m1 m2))))</pre>
+<p>Here is how this version works on our three examples:
+</p>
+<pre class="lisp">(deriv '(+ x 3) 'x)
+<i>1</i>
+
+(deriv '(* x y) 'x)
+<i>y</i>
+
+(deriv '(* (* x y) (+ x 3)) 'x)
+<i>(+ (* x y) (* y (+ x 3)))</i></pre>
+<p>Although this is quite an improvement, the third example shows that there is
+still a long way to go before we get a program that puts expressions into a
+form that we might agree is “simplest.”  The problem of algebraic
+simplification is complex because, among other reasons, a form that may be
+simplest for one purpose may not be for another.
+</p>
+<blockquote>
+<p><strong>Exercise 2.56:</strong> Show how to extend the basic
+differentiator to handle more kinds of expressions.  For instance, implement
+the differentiation rule
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mrow>
+        <mi>d</mi>
+        <mo stretchy="false">(</mo>
+        <msup>
+          <mi>u</mi>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mspace width="0.1ex"/>
+            <mi>n</mi>
+          </mrow>
+        </msup>
+        <mo stretchy="false">)</mo>
+      </mrow>
+      <mrow>
+        <mi>d</mi>
+        <mi>x</mi>
+      </mrow>
+    </mfrac>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <msup>
+      <mi>u</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mspace width="0.1ex"/>
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msup>
+    <mspace width="thinmathspace"/>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mrow>
+          <mi>d</mi>
+          <mi>u</mi>
+        </mrow>
+        <mrow>
+          <mi>d</mi>
+          <mi>x</mi>
+        </mrow>
+      </mfrac>
+    </mrow>
+  </mrow>
+</math>
+by adding a new clause to the <code>deriv</code> program and defining appropriate
+procedures <code>exponentiation?</code>, <code>base</code>, <code>exponent</code>, and
+<code>make-exponentiation</code>.  (You may use the symbol <code>**</code> to denote
+exponentiation.)  Build in the rules that anything raised to the power 0 is 1
+and anything raised to the power 1 is the thing itself.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.57:</strong> Extend the differentiation
+program to handle sums and products of arbitrary numbers of (two or more)
+terms.  Then the last example above could be expressed as
+</p>
+<pre class="lisp">(deriv '(* x y (+ x 3)) 'x)</pre>
+
+<p>Try to do this by changing only the representation for sums and products,
+without changing the <code>deriv</code> procedure at all.  For example, the
+<code>addend</code> of a sum would be the first term, and the <code>augend</code> would be
+the sum of the rest of the terms.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.58:</strong> Suppose we want to modify the
+differentiation program so that it works with ordinary mathematical notation,
+in which <code>+</code> and <code>*</code> are infix rather than prefix operators.  Since
+the differentiation program is defined in terms of abstract data, we can modify
+it to work with different representations of expressions solely by changing the
+predicates, selectors, and constructors that define the representation of the
+algebraic expressions on which the differentiator is to operate.
+</p>
+<ol>
+<li> Show how to do this in order to differentiate algebraic expressions presented
+in infix form, such as <code>(x + (3 * (x + (y + 2))))</code>.  To simplify the task,
+assume that <code>+</code> and <code>*</code> always take two arguments and that
+expressions are fully parenthesized.
+
+</li><li> The problem becomes substantially harder if we allow standard algebraic
+notation, such as <code>(x + 3 * (x + y + 2))</code>, which drops unnecessary
+parentheses and assumes that multiplication is done before addition.  Can you
+design appropriate predicates, selectors, and constructors for this notation
+such that our derivative program still works?
+
+</li></ol>
+</blockquote>

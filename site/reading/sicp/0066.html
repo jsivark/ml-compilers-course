@@ -1,0 +1,141 @@
+<h4 class="rsec"><span class="rnum">2.5.1</span> Generic Arithmetic Operations <span class="rpart">part 2 of 2</span></h4>
+<pre class="lisp">(define (install-complex-package)
+  ;; imported procedures from rectangular 
+  ;; and polar packages
+  (define (make-from-real-imag x y)
+    ((get 'make-from-real-imag 
+          'rectangular) 
+     x y))
+  (define (make-from-mag-ang r a)
+    ((get 'make-from-mag-ang 'polar) 
+     r a))
+  ;; internal procedures
+  (define (add-complex z1 z2)
+    (make-from-real-imag 
+     (+ (real-part z1) (real-part z2))
+     (+ (imag-part z1) (imag-part z2))))
+  (define (sub-complex z1 z2)
+    (make-from-real-imag 
+     (- (real-part z1) (real-part z2))
+     (- (imag-part z1) (imag-part z2))))
+  (define (mul-complex z1 z2)
+    (make-from-mag-ang 
+     (* (magnitude z1) (magnitude z2))
+     (+ (angle z1) (angle z2))))
+  (define (div-complex z1 z2)
+    (make-from-mag-ang 
+     (/ (magnitude z1) (magnitude z2))
+     (- (angle z1) (angle z2))))
+  ;; interface to rest of the system
+  (define (tag z) (attach-tag 'complex z))
+  (put 'add '(complex complex)
+       (lambda (z1 z2) 
+         (tag (add-complex z1 z2))))
+  (put 'sub '(complex complex)
+       (lambda (z1 z2) 
+         (tag (sub-complex z1 z2))))
+  (put 'mul '(complex complex)
+       (lambda (z1 z2) 
+         (tag (mul-complex z1 z2))))
+  (put 'div '(complex complex)
+       (lambda (z1 z2) 
+         (tag (div-complex z1 z2))))
+  (put 'make-from-real-imag 'complex
+       (lambda (x y) 
+         (tag (make-from-real-imag x y))))
+  (put 'make-from-mag-ang 'complex
+       (lambda (r a) 
+         (tag (make-from-mag-ang r a))))
+  'done)</pre>
+<p>Programs outside the complex-number package can construct complex numbers
+either from real and imaginary parts or from magnitudes and angles.  Notice how
+the underlying procedures, originally defined in the rectangular and polar
+packages, are exported to the complex package, and exported from there to the
+outside world.
+</p>
+<pre class="lisp">(define (make-complex-from-real-imag x y)
+  ((get 'make-from-real-imag 'complex) x y))
+(define (make-complex-from-mag-ang r a)
+  ((get 'make-from-mag-ang 'complex) r a))</pre>
+<p>What we have here is a two-level tag system.  A typical complex number, such as
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>3</mn>
+    <mo>+</mo>
+    <mn>4</mn>
+    <mi>i</mi>
+  </mrow>
+</math> in rectangular form, would be represented as shown in <a href="#r0066-Figure-2_002e24">Figure 2.24</a>.  
+The outer tag (<code>complex</code>) is used to direct the number to the
+complex package.  Once within the complex package, the next tag
+(<code>rectangular</code>) is used to direct the number to the rectangular package.
+In a large and complicated system there might be many levels, each interfaced
+with the next by means of generic operations.  As a data object is passed
+“downward,” the outer tag that is used to direct it to the appropriate
+package is stripped off (by applying <code>contents</code>) and the next level of tag
+(if any) becomes visible to be used for further dispatching.
+</p>
+<figure class="rfig" id="r0066-Figure-2_002e24"><img src="reading/sicp/fig/chap2/Fig2.24d.std.svg" alt="Figure 2.24" width="374" height="108" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.24:</strong> Representation of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>3</mn>
+    <mo>+</mo>
+    <mn>4</mn>
+    <mi>i</mi>
+  </mrow>
+</math> in rectangular form.</p>
+</figcaption></figure>
+<p>In the above packages, we used <code>add-rat</code>, <code>add-complex</code>, and the
+other arithmetic procedures exactly as originally written.  Once these
+definitions are internal to different installation procedures, however, they no
+longer need names that are distinct from each other: we could simply name them
+<code>add</code>, <code>sub</code>, <code>mul</code>, and <code>div</code> in both packages.
+</p>
+<blockquote>
+<p><strong>Exercise 2.77:</strong> Louis Reasoner tries to evaluate
+the expression <code>(magnitude z)</code> where <code>z</code> is the object shown in
+<a href="#r0066-Figure-2_002e24">Figure 2.24</a>.  To his surprise, instead of the answer 5 he gets an error
+message from <code>apply-generic</code>, saying there is no method for the operation
+<code>magnitude</code> on the types <code>(complex)</code>.  He shows this interaction to
+Alyssa P. Hacker, who says “The problem is that the complex-number selectors
+were never defined for <code>complex</code> numbers, just for <code>polar</code> and
+<code>rectangular</code> numbers.  All you have to do to make this work is add the
+following to the <code>complex</code> package:”
+</p>
+<pre class="lisp">(put 'real-part '(complex) real-part)
+(put 'imag-part '(complex) imag-part)
+(put 'magnitude '(complex) magnitude)
+(put 'angle '(complex) angle)</pre>
+
+<p>Describe in detail why this works.  As an example, trace through all the
+procedures called in evaluating the expression <code>(magnitude z)</code> where
+<code>z</code> is the object shown in <a href="#r0066-Figure-2_002e24">Figure 2.24</a>.  In particular, how many
+times is <code>apply-generic</code> invoked?  What procedure is dispatched to in each
+case?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0066-Exercise-2_002e78"></span>Exercise 2.78:</strong> The internal procedures in the
+<code>scheme-number</code> package are essentially nothing more than calls to the
+primitive procedures <code>+</code>, <code>-</code>, etc.  It was not possible to use the
+primitives of the language directly because our type-tag system requires that
+each data object have a type attached to it.  In fact, however, all Lisp
+implementations do have a type system, which they use internally.  Primitive
+predicates such as <code>symbol?</code> and <code>number?</code>  determine whether data
+objects have particular types.  Modify the definitions of <code>type-tag</code>,
+<code>contents</code>, and <code>attach-tag</code> from <a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4_002e2" target="_blank" rel="noopener">2.4.2</a> so that our
+generic system takes advantage of Scheme’s internal type system.  That is to
+say, the system should work as before except that ordinary numbers should be
+represented simply as Scheme numbers rather than as pairs whose <code>car</code> is
+the symbol <code>scheme-number</code>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0066-Exercise-2_002e79"></span>Exercise 2.79:</strong> Define a generic equality
+predicate <code>equ?</code> that tests the equality of two numbers, and install it in
+the generic arithmetic package.  This operation should work for ordinary
+numbers, rational numbers, and complex numbers.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0066-Exercise-2_002e80"></span>Exercise 2.80:</strong> Define a generic predicate
+<code>=zero?</code> that tests if its argument is zero, and install it in the generic
+arithmetic package.  This operation should work for ordinary numbers, rational
+numbers, and complex numbers.
+</p></blockquote>

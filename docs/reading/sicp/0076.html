@@ -1,0 +1,174 @@
+<h4 class="rsec"><span class="rnum">3.1.1</span> Local State Variables <span class="rpart">part 2 of 2</span></h4>
+<p>Combining <code>set!</code> with local variables is the general programming technique
+we will use for constructing computational objects with local state.
+Unfortunately, using this technique raises a serious problem: When we first
+introduced procedures, we also introduced the substitution model of evaluation
+(<a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e5" target="_blank" rel="noopener">1.1.5</a>) to provide an interpretation of what procedure
+application means.  We said that applying a procedure should be interpreted as
+evaluating the body of the procedure with the formal parameters replaced by
+their values.  The trouble is that, as soon as we introduce assignment into our
+language, substitution is no longer an adequate model of procedure application.
+(We will see why this is so in <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e3" target="_blank" rel="noopener">3.1.3</a>.)  As a consequence, we
+technically have at this point no way to understand why the <code>new-withdraw</code>
+procedure behaves as claimed above.  In order to really understand a procedure
+such as <code>new-withdraw</code>, we will need to develop a new model of procedure
+application.  In <a href="https://sarabander.github.io/sicp/html/3_002e2.xhtml#g_t3_002e2" target="_blank" rel="noopener">3.2</a> we will introduce such a model, together
+with an explanation of <code>set!</code> and local variables.  First, however, we
+examine some variations on the theme established by <code>new-withdraw</code>.
+</p>
+<p>The following procedure, <code>make-withdraw</code>, creates “withdrawal
+processors.”  The formal parameter <code>balance</code> in <code>make-withdraw</code>
+specifies the initial amount of money in the account.<a class="rfn" href="#fn-0076-1" id="fr-0076-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (make-withdraw balance)
+  (lambda (amount)
+    (if (&gt;= balance amount)
+        (begin (set! balance 
+                     (- balance amount))
+               balance)
+        "Insufficient funds")))</pre>
+<p><code>Make-withdraw</code> can be used as follows to create two objects <code>W1</code> and
+<code>W2</code>:
+</p>
+<pre class="lisp">(define W1 (make-withdraw 100))
+(define W2 (make-withdraw 100))
+
+(W1 50)
+<i>50</i>
+
+(W2 70)
+<i>30</i>
+
+(W2 40)
+<i>"Insufficient funds"</i>
+
+(W1 40)
+<i>10</i></pre>
+<p>Observe that <code>W1</code> and <code>W2</code> are completely independent objects, each
+with its own local state variable <code>balance</code>.  Withdrawals from one do not
+affect the other.
+</p>
+<p>We can also create objects that handle deposits as well as withdrawals, and
+thus we can represent simple bank accounts.  Here is a procedure that returns a
+“bank-account object” with a specified initial balance:
+</p>
+<pre class="lisp">(define (make-account balance)
+  (define (withdraw amount)
+    (if (&gt;= balance amount)
+        (begin (set! balance 
+                     (- balance amount))
+               balance)
+        "Insufficient funds"))
+  (define (deposit amount)
+    (set! balance (+ balance amount))
+    balance)
+  (define (dispatch m)
+    (cond ((eq? m 'withdraw) withdraw)
+          ((eq? m 'deposit) deposit)
+          (else (error "Unknown request: 
+                 MAKE-ACCOUNT" m))))
+  dispatch)</pre>
+<p>Each call to <code>make-account</code> sets up an environment with a local state
+variable <code>balance</code>.  Within this environment, <code>make-account</code> defines
+procedures <code>deposit</code> and <code>withdraw</code> that access <code>balance</code> and an
+additional procedure <code>dispatch</code> that takes a “message” as input and
+returns one of the two local procedures.  The <code>dispatch</code> procedure itself
+is returned as the value that represents the bank-account object.  This is
+precisely the 
+<em>message-passing</em> style of programming that we saw in
+<a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4_002e3" target="_blank" rel="noopener">2.4.3</a>, although here we are using it in conjunction with the
+ability to modify local variables.
+</p>
+<p><code>Make-account</code> can be used as follows:
+</p>
+<pre class="lisp">(define acc (make-account 100))
+
+((acc 'withdraw) 50)
+<i>50</i>
+
+((acc 'withdraw) 60)
+<i>"Insufficient funds"</i>
+
+((acc 'deposit) 40)
+<i>90</i>
+
+((acc 'withdraw) 60)
+<i>30</i></pre>
+<p>Each call to <code>acc</code> returns the locally defined <code>deposit</code> or
+<code>withdraw</code> procedure, which is then applied to the specified
+<code>amount</code>.  As was the case with <code>make-withdraw</code>, another call to
+<code>make-account</code>
+</p>
+<pre class="lisp">(define acc2 (make-account 100))</pre>
+<p>will produce a completely separate account object, which maintains its own
+local <code>balance</code>.
+</p>
+<blockquote>
+<p><strong>Exercise 3.1:</strong> An 
+<em>accumulator</em> is a
+procedure that is called repeatedly with a single numeric argument and
+accumulates its arguments into a sum.  Each time it is called, it returns the
+currently accumulated sum.  Write a procedure <code>make-accumulator</code> that
+generates accumulators, each maintaining an independent sum.  The input to
+<code>make-accumulator</code> should specify the initial value of the sum; for
+example
+</p>
+<pre class="lisp">(define A (make-accumulator 5))
+
+(A 10)
+<i>15</i>
+
+(A 10)
+<i>25</i></pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 3.2:</strong> In software-testing applications,
+it is useful to be able to count the number of times a given procedure is
+called during the course of a computation.  Write a procedure
+<code>make-monitored</code> that takes as input a procedure, <code>f</code>, that itself
+takes one input.  The result returned by <code>make-monitored</code> is a third
+procedure, say <code>mf</code>, that keeps track of the number of times it has been
+called by maintaining an internal counter.  If the input to <code>mf</code> is the
+special symbol <code>how-many-calls?</code>, then <code>mf</code> returns the value of the
+counter.  If the input is the special symbol <code>reset-count</code>, then <code>mf</code>
+resets the counter to zero.  For any other input, <code>mf</code> returns the result
+of calling <code>f</code> on that input and increments the counter.  For instance, we
+could make a monitored version of the <code>sqrt</code> procedure:
+</p>
+<pre class="lisp">(define s (make-monitored sqrt))
+
+(s 100)
+<i>10</i>
+
+(s 'how-many-calls?)
+<i>1</i></pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0076-Exercise-3_002e3"></span>Exercise 3.3:</strong> Modify the <code>make-account</code>
+procedure so that it creates password-protected accounts.  That is,
+<code>make-account</code> should take a symbol as an additional argument, as in
+</p>
+<pre class="lisp">(define acc 
+  (make-account 100 'secret-password))</pre>
+
+<p>The resulting account object should process a request only if it is accompanied
+by the password with which the account was created, and should otherwise return
+a complaint:
+</p>
+<pre class="lisp">((acc 'secret-password 'withdraw) 40)
+<i>60</i>
+
+((acc 'some-other-password 'deposit) 50)
+<i>"Incorrect password"</i></pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 3.4:</strong> Modify the <code>make-account</code>
+procedure of <a href="#r0076-Exercise-3_002e3">Exercise 3.3</a> by adding another local state variable so that,
+if an account is accessed more than seven consecutive times with an incorrect
+password, it invokes the procedure <code>call-the-cops</code>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0076-1"><p>In contrast with
+<code>new-withdraw</code> above, we do not have to use <code>let</code> to make
+<code>balance</code> a local variable, since formal parameters are already local.
+This will be clearer after the discussion of the environment model of
+evaluation in <a href="https://sarabander.github.io/sicp/html/3_002e2.xhtml#g_t3_002e2" target="_blank" rel="noopener">3.2</a>.  (See also <a href="https://sarabander.github.io/sicp/html/3_002e2.xhtml#Exercise-3_002e10" target="_blank" rel="noopener">Exercise 3.10</a>.) <a class="rback" href="#fr-0076-1" aria-label="Back to text">↩</a></p></li></ol></aside>

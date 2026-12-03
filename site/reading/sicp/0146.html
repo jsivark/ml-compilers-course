@@ -1,0 +1,276 @@
+<h4 class="rsec"><span class="rnum">4.4.1</span> Deductive Information Retrieval <span class="rpart">part 2 of 3</span></h4>
+<h5 class="rsub">Compound queries</h5>
+<p>Simple queries form the primitive operations of the query language.  In order
+to form compound operations, the query language provides means of combination.
+One thing that makes the query language a logic programming language is that
+the means of combination mirror the means of combination used in forming
+logical expressions: <code>and</code>, <code>or</code>, and <code>not</code>.  (Here <code>and</code>,
+<code>or</code>, and <code>not</code> are not the Lisp primitives, but rather operations
+built into the query language.)
+</p>
+<p>We can use <code>and</code> as follows to find the addresses of all the computer
+programmers:
+</p>
+<pre class="lisp">(and (job ?person (computer programmer))
+     (address ?person ?where))</pre>
+<p>The resulting output is
+</p>
+<pre class="lisp">(and (job (Hacker Alyssa P) 
+          (computer programmer))
+     (address (Hacker Alyssa P) 
+              (Cambridge (Mass Ave) 78)))
+
+(and (job (Fect Cy D) (computer programmer))
+     (address (Fect Cy D) 
+              (Cambridge (Ames Street) 3)))</pre>
+<p>In general,
+</p>
+<pre class="lisp">(and ⟨query₁⟩ ⟨query₂⟩ … ⟨queryₙ⟩)</pre>
+<p>is satisfied by all sets of values for the pattern variables that
+simultaneously satisfy <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>q</mi>
+    <mi>u</mi>
+    <mi>e</mi>
+    <mi>r</mi>
+    <msub>
+      <mi>y</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> … <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>q</mi>
+    <mi>u</mi>
+    <mi>e</mi>
+    <mi>r</mi>
+    <msub>
+      <mi>y</mi>
+      <mi>n</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>.
+</p>
+<p>As for simple queries, the system processes a compound query by finding all
+assignments to the pattern variables that satisfy the query, then displaying
+instantiations of the query with those values.
+</p>
+<p>Another means of constructing compound queries is through <code>or</code>.  For
+example,
+</p>
+<pre class="lisp">(or (supervisor ?x (Bitdiddle Ben))
+    (supervisor ?x (Hacker Alyssa P)))</pre>
+<p>will find all employees supervised by Ben Bitdiddle or Alyssa P.  Hacker:
+</p>
+<pre class="lisp">(or (supervisor (Hacker Alyssa P) 
+                (Bitdiddle Ben))
+    (supervisor (Hacker Alyssa P) 
+                (Hacker Alyssa P)))
+
+(or (supervisor (Fect Cy D) 
+                (Bitdiddle Ben))
+    (supervisor (Fect Cy D) 
+                (Hacker Alyssa P)))
+
+(or (supervisor (Tweakit Lem E) 
+                (Bitdiddle Ben))
+    (supervisor (Tweakit Lem E) 
+                (Hacker Alyssa P)))
+
+(or (supervisor (Reasoner Louis) 
+                (Bitdiddle Ben))
+    (supervisor (Reasoner Louis) 
+                (Hacker Alyssa P)))</pre>
+<p>In general,
+</p>
+<pre class="lisp">(or ⟨query₁⟩ ⟨query₂⟩ … ⟨queryₙ⟩)</pre>
+<p>is satisfied by all sets of values for the pattern variables that satisfy at
+least one of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>q</mi>
+    <mi>u</mi>
+    <mi>e</mi>
+    <mi>r</mi>
+    <msub>
+      <mi>y</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> … <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>q</mi>
+    <mi>u</mi>
+    <mi>e</mi>
+    <mi>r</mi>
+    <msub>
+      <mi>y</mi>
+      <mi>n</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>.
+</p>
+<p>Compound queries can also be formed with <code>not</code>. For example,
+</p>
+<pre class="lisp">(and (supervisor ?x (Bitdiddle Ben))
+     (not (job ?x (computer programmer))))</pre>
+<p>finds all people supervised by Ben Bitdiddle who are not computer programmers.
+In general,
+</p>
+<pre class="lisp">(not ⟨query₁⟩)</pre>
+<p>is satisfied by all assignments to the pattern variables that do not satisfy
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>q</mi>
+    <mi>u</mi>
+    <mi>e</mi>
+    <mi>r</mi>
+    <msub>
+      <mi>y</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>.<a class="rfn" href="#fn-0146-1" id="fr-0146-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>The final combining form is called <code>lisp-value</code>.  When <code>lisp-value</code>
+is the first element of a pattern, it specifies that the next element is a Lisp
+predicate to be applied to the rest of the (instantiated) elements as
+arguments.  In general,
+</p>
+<pre class="lisp">(lisp-value ⟨predicate⟩ ⟨arg₁⟩ … ⟨argₙ⟩)</pre>
+<p>will be satisfied by assignments to the pattern variables for which the
+<code>⟨</code><var>predicate</var><code>⟩</code> applied to the instantiated <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>a</mi>
+    <mi>r</mi>
+    <msub>
+      <mi>g</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> …
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>a</mi>
+    <mi>r</mi>
+    <msub>
+      <mi>g</mi>
+      <mi>n</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> is true.  For example, to find all people whose salary is
+greater than $30,000 we could write<a class="rfn" href="#fn-0146-2" id="fr-0146-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(and (salary ?person ?amount)
+     (lisp-value &gt; ?amount 30000))</pre>
+<blockquote>
+<p><strong>Exercise 4.56:</strong> Formulate compound queries that
+retrieve the following information:
+</p>
+<ol>
+<li> the names of all people who are supervised by Ben Bitdiddle, together with
+their addresses;
+
+</li><li> all people whose salary is less than Ben Bitdiddle’s, together with their
+salary and Ben Bitdiddle’s salary;
+
+</li><li> all people who are supervised by someone who is not in the computer division,
+together with the supervisor’s name and job.
+
+</li></ol>
+</blockquote>
+<h5 class="rsub">Rules</h5>
+<p>In addition to primitive queries and compound queries, the query language
+provides means for abstracting queries.  These are given by 
+<em>rules</em>.
+The rule
+</p>
+<pre class="lisp">(rule (lives-near ?person-1 ?person-2)
+      (and (address ?person-1 
+                    (?town . ?rest-1))
+           (address ?person-2 
+                    (?town . ?rest-2))
+           (not (same ?person-1 ?person-2))))</pre>
+<p>specifies that two people live near each other if they live in the same town.
+The final <code>not</code> clause prevents the rule from saying that all people live
+near themselves.  The <code>same</code> relation is defined by a very simple
+rule:<a class="rfn" href="#fn-0146-3" id="fr-0146-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(rule (same ?x ?x))</pre>
+<p>The following rule declares that a person is a “wheel” in an organization if
+he supervises someone who is in turn a supervisor:
+</p>
+<pre class="lisp">(rule (wheel ?person)
+      (and (supervisor ?middle-manager 
+                       ?person)
+           (supervisor ?x ?middle-manager)))</pre>
+<p>The general form of a rule is
+</p>
+<pre class="lisp">(rule ⟨conclusion⟩ ⟨body⟩)</pre>
+<p>where <code>⟨</code><var>conclusion</var><code>⟩</code> is a pattern and <code>⟨</code><var>body</var><code>⟩</code> is any
+query.<a class="rfn" href="#fn-0146-4" id="fr-0146-4" aria-label="Note 4"><sup>4</sup></a> We can think of a rule as representing a large
+(even infinite) set of assertions, namely all instantiations of the rule
+conclusion with variable assignments that satisfy the rule body.  When we
+described simple queries (patterns), we said that an assignment to variables
+satisfies a pattern if the instantiated pattern is in the data base.  But the
+pattern needn’t be explicitly in the data base as an assertion.  It can be an
+implicit assertion implied by a rule.  For example, the query
+</p>
+<pre class="lisp">(lives-near ?x (Bitdiddle Ben))</pre>
+<p>results in
+</p>
+<pre class="lisp">(lives-near (Reasoner Louis) (Bitdiddle Ben))
+(lives-near (Aull DeWitt) (Bitdiddle Ben))</pre>
+<p>To find all computer programmers who live near Ben Bitdiddle, we can ask
+</p>
+<pre class="lisp">(and (job ?x (computer programmer))
+     (lives-near ?x (Bitdiddle Ben)))</pre>
+<p>As in the case of compound procedures, rules can be used as parts of other
+rules (as we saw with the <code>lives-near</code> rule above) or even be defined
+recursively.  For instance, the rule
+</p>
+<pre class="lisp">(rule (outranked-by ?staff-person ?boss)
+      (or (supervisor ?staff-person ?boss)
+          (and (supervisor ?staff-person 
+                           ?middle-manager)
+               (outranked-by ?middle-manager 
+                             ?boss))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0146-1"><p>Actually, this description of <code>not</code> is valid
+only for simple cases.  The real behavior of <code>not</code> is more complex.  We
+will examine <code>not</code>’s peculiarities in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e2" target="_blank" rel="noopener">4.4.2</a> and
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e3" target="_blank" rel="noopener">4.4.3</a>. <a class="rback" href="#fr-0146-1" aria-label="Back to text">↩</a></p></li><li id="fn-0146-2"><p><code>Lisp-value</code> should be used
+only to perform an operation not provided in the query language.  In
+particular, it should not be used to test equality (since that is what the
+matching in the query language is designed to do) or inequality (since that can
+be done with the <code>same</code> rule shown below). <a class="rback" href="#fr-0146-2" aria-label="Back to text">↩</a></p></li><li id="fn-0146-3"><p>Notice that we do not need <code>same</code> in order to make two
+things be the same: We just use the same pattern variable for each—in effect,
+we have one thing instead of two things in the first place.  For example, see
+<code>?town</code> in the <code>lives-near</code> rule and <code>?middle-manager</code> in the
+<code>wheel</code> rule below.  <code>Same</code> is useful when we want to force two
+things to be different, such as <code>?person-1</code> and <code>?person-2</code> in the
+<code>lives-near</code> rule.  Although using the same pattern variable in two parts
+of a query forces the same value to appear in both places, using different
+pattern variables does not force different values to appear.  (The values
+assigned to different pattern variables may be the same or different.) <a class="rback" href="#fr-0146-3" aria-label="Back to text">↩</a></p></li><li id="fn-0146-4"><p>We will also allow rules without bodies, as in <code>same</code>, and
+we will interpret such a rule to mean that the rule conclusion is satisfied by
+any values of the variables. <a class="rback" href="#fr-0146-4" aria-label="Back to text">↩</a></p></li></ol></aside>

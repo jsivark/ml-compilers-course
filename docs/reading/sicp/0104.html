@@ -1,0 +1,177 @@
+<h4 class="rsec"><span class="rnum">3.4.2</span> Mechanisms for Controlling Concurrency <span class="rpart">part 4 of 4</span></h4>
+<blockquote>
+<p><strong><span id="r0104-Exercise-3_002e46"></span>Exercise 3.46:</strong> Suppose that we implement
+<code>test-and-set!</code>  using an ordinary procedure as shown in the text, without
+attempting to make the operation atomic.  Draw a timing diagram like the one in
+<a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Figure-3_002e29" target="_blank" rel="noopener">Figure 3.29</a> to demonstrate how the mutex implementation can fail by
+allowing two processes to acquire the mutex at the same time.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0104-Exercise-3_002e47"></span>Exercise 3.47:</strong> A semaphore (of size <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>) is a
+generalization of a mutex.  Like a mutex, a semaphore supports acquire and
+release operations, but it is more general in that up to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> processes can
+acquire it concurrently.  Additional processes that attempt to acquire the
+semaphore must wait for release operations.  Give implementations of semaphores
+</p>
+<ol>
+<li> in terms of mutexes
+
+</li><li> in terms of atomic <code>test-and-set!</code> operations.
+
+</li></ol>
+</blockquote>
+<h5 class="rsub">Deadlock</h5>
+<p>Now that we have seen how to implement serializers, we can see that account
+exchanging still has a problem, even with the <code>serialized-exchange</code>
+procedure above.  Imagine that Peter attempts to exchange <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math> with <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math>
+while Paul concurrently attempts to exchange <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math> with <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math>.  Suppose that
+Peter’s process reaches the point where it has entered a serialized procedure
+protecting <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math> and, just after that, Paul’s process enters a serialized
+procedure protecting <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math>.  Now Peter cannot proceed (to enter a serialized
+procedure protecting <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math>) until Paul exits the serialized procedure
+protecting <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>2</mn>
+</mrow>
+</math>.  Similarly, Paul cannot proceed until Peter exits the
+serialized procedure protecting <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>a</mi>
+  <mn>1</mn>
+</mrow>
+</math>.  Each process is stalled forever,
+waiting for the other.  This situation is called a 
+<em>deadlock</em>.
+Deadlock is always a danger in systems that provide concurrent access to
+multiple shared resources.
+</p>
+<p>One way to avoid the deadlock in this situation is to give each account a
+unique identification number and rewrite <code>serialized-exchange</code> so that a
+process will always attempt to enter a procedure protecting the lowest-numbered
+account first.  Although this method works well for the exchange problem, there
+are other situations that require more sophisticated deadlock-avoidance
+techniques, or where deadlock cannot be avoided at all.  (See <a href="#r0104-Exercise-3_002e48">Exercise 3.48</a> 
+and <a href="#r0104-Exercise-3_002e49">Exercise 3.49</a>.)<a class="rfn" href="#fn-0104-1" id="fr-0104-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<blockquote>
+<p><strong><span id="r0104-Exercise-3_002e48"></span>Exercise 3.48:</strong> Explain in detail why the
+deadlock-avoidance method described above, (i.e., the accounts are numbered,
+and each process attempts to acquire the smaller-numbered account first) avoids
+deadlock in the exchange problem.  Rewrite <code>serialized-exchange</code> to
+incorporate this idea.  (You will also need to modify <code>make-account</code> so
+that each account is created with a number, which can be accessed by sending an
+appropriate message.)
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0104-Exercise-3_002e49"></span>Exercise 3.49:</strong> Give a scenario where the
+deadlock-avoidance mechanism described above does not work.  (Hint: In the
+exchange problem, each process knows in advance which accounts it will need to
+get access to.  Consider a situation where a process must get access to some
+shared resources before it can know which additional shared resources it will
+require.)
+</p></blockquote>
+<h5 class="rsub">Concurrency, time, and communication</h5>
+<p>We’ve seen how programming concurrent systems requires controlling the ordering
+of events when different processes access shared state, and we’ve seen how to
+achieve this control through judicious use of serializers.  But the problems of
+concurrency lie deeper than this, because, from a fundamental point of view,
+it’s not always clear what is meant by “shared state.”
+</p>
+<p>Mechanisms such as <code>test-and-set!</code> require processes to examine a global
+shared flag at arbitrary times.  This is problematic and inefficient to
+implement in modern high-speed processors, where due to optimization techniques
+such as pipelining and cached memory, the contents of memory may not be in a
+consistent state at every instant.  In contemporary multiprocessing systems,
+therefore, the serializer paradigm is being supplanted by new approaches to
+concurrency control.<a class="rfn" href="#fn-0104-2" id="fr-0104-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>The problematic aspects of shared state also arise in large, distributed
+systems.  For instance, imagine a distributed banking system where individual
+branch banks maintain local values for bank balances and periodically compare
+these with values maintained by other branches.  In such a system the value of
+“the account balance” would be undetermined, except right after
+synchronization.  If Peter deposits money in an account he holds jointly with
+Paul, when should we say that the account balance has changed—when the
+balance in the local branch changes, or not until after the synchronization?
+And if Paul accesses the account from a different branch, what are the
+reasonable constraints to place on the banking system such that the behavior is
+“correct”?  The only thing that might matter for correctness is the behavior
+observed by Peter and Paul individually and the “state” of the account
+immediately after synchronization.  Questions about the “real” account
+balance or the order of events between synchronizations may be irrelevant or
+meaningless.<a class="rfn" href="#fn-0104-3" id="fr-0104-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>The basic phenomenon here is that synchronizing different processes,
+establishing shared state, or imposing an order on events requires
+communication among the processes.  In essence, any notion of time in
+concurrency control must be intimately tied to communication.<a class="rfn" href="#fn-0104-4" id="fr-0104-4" aria-label="Note 4"><sup>4</sup></a>  It is intriguing that a
+similar connection between time and communication also arises in the Theory of
+Relativity, where the speed of light (the fastest signal that can be used to
+synchronize events) is a fundamental constant relating time and space.  The
+complexities we encounter in dealing with time and state in our computational
+models may in fact mirror a fundamental complexity of the physical universe.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0104-1"><p>The general technique for avoiding
+deadlock by numbering the shared resources and acquiring them in order is due
+to <a href="https://sarabander.github.io/sicp/html/References.xhtml#Havender-_00281968_0029" target="_blank" rel="noopener">Havender (1968)</a>.  Situations where deadlock cannot be avoided require
+
+<em>deadlock-recovery</em> methods, which entail having processes “back out”
+of the deadlocked state and try again.  Deadlock-recovery mechanisms are widely
+used in database management systems, a topic that is treated in detail in 
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Gray-and-Reuter-1993" target="_blank" rel="noopener">Gray and Reuter 1993</a>. <a class="rback" href="#fr-0104-1" aria-label="Back to text">↩</a></p></li><li id="fn-0104-2"><p>One such alternative to serialization is called
+
+<em>barrier synchronization</em>.  The programmer permits concurrent processes
+to execute as they please, but establishes certain synchronization points
+(“barriers”) through which no process can proceed until all the processes
+have reached the barrier.  Modern processors provide machine instructions that
+permit programmers to establish synchronization points at places where
+consistency is required.  The <abbr>PowerPC</abbr>, for example, includes for
+this purpose two instructions called <abbr>SYNC</abbr> and <abbr>EIEIO</abbr> 
+(Enforced In-order Execution of Input/Output). <a class="rback" href="#fr-0104-2" aria-label="Back to text">↩</a></p></li><li id="fn-0104-3"><p>This may seem like a strange point of view, but there are
+systems that work this way.  International charges to credit-card accounts, for
+example, are normally cleared on a per-country basis, and the charges made in
+different countries are periodically reconciled.  Thus the account balance may
+be different in different countries. <a class="rback" href="#fr-0104-3" aria-label="Back to text">↩</a></p></li><li id="fn-0104-4"><p>For
+distributed systems, this perspective was pursued by <a href="https://sarabander.github.io/sicp/html/References.xhtml#Lamport-_00281978_0029" target="_blank" rel="noopener">Lamport (1978)</a>, who showed
+how to use communication to establish “global clocks” that can be used to
+establish orderings on events in distributed systems. <a class="rback" href="#fr-0104-4" aria-label="Back to text">↩</a></p></li></ol></aside>

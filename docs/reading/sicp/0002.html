@@ -1,0 +1,66 @@
+<h4 class="rsec"><span class="rnum">1</span> Building Abstractions with Procedures <span class="rpart">part 2 of 2</span></h4>
+<p>Lisp was not the product of a concerted design effort.  Instead, it evolved
+informally in an experimental manner in response to users’ needs and to
+pragmatic implementation considerations.  Lisp’s informal evolution has
+continued through the years, and the community of Lisp users has traditionally
+resisted attempts to promulgate any “official” definition of the language.
+This evolution, together with the flexibility and elegance of the initial
+conception, has enabled Lisp, which is the second oldest language in widespread
+use today (only Fortran is older), to continually adapt to encompass the most
+modern ideas about program design.  Thus, Lisp is by now a family of dialects,
+which, while sharing most of the original features, may differ from one another
+in significant ways.  The dialect of Lisp used in this book is called
+Scheme.<a class="rfn" href="#fn-0002-1" id="fr-0002-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>Because of its experimental character and its emphasis on symbol manipulation,
+Lisp was at first very inefficient for numerical computations, at least in
+comparison with Fortran.  Over the years, however, Lisp compilers have been
+developed that translate programs into machine code that can perform numerical
+computations reasonably efficiently.  And for special applications, Lisp has
+been used with great effectiveness.<a class="rfn" href="#fn-0002-2" id="fr-0002-2" aria-label="Note 2"><sup>2</sup></a>  
+Although Lisp has not yet overcome its old reputation as
+hopelessly inefficient, Lisp is now used in many applications where efficiency
+is not the central concern.  For example, Lisp has become a language of choice
+for operating-system shell languages and for extension languages for editors
+and computer-aided design systems.
+</p>
+<p>If Lisp is not a mainstream language, why are we using it as the framework for
+our discussion of programming?  Because the language possesses unique features
+that make it an excellent medium for studying important programming constructs
+and data structures and for relating them to the linguistic features that
+support them.  The most significant of these features is the fact that Lisp
+descriptions of processes, called 
+<em>procedures</em>, can themselves be
+represented and manipulated as Lisp data.  The importance of this is that there
+are powerful program-design techniques that rely on the ability to blur the
+traditional distinction between “passive” data and “active” processes.  As
+we shall discover, Lisp’s flexibility in handling procedures as data makes it
+one of the most convenient languages in existence for exploring these
+techniques.  The ability to represent procedures as data also makes Lisp an
+excellent language for writing programs that must manipulate other programs as
+data, such as the interpreters and compilers that support computer languages.
+Above and beyond these considerations, programming in Lisp is great fun.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0002-1"><p>The two dialects in which most major Lisp programs of the
+1970s were written are MacLisp (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Moon-1978" target="_blank" rel="noopener">Moon 1978</a>; <a href="https://sarabander.github.io/sicp/html/References.xhtml#Pitman-1983" target="_blank" rel="noopener">Pitman 1983</a>), developed at the
+<abbr>MIT</abbr> Project <abbr>MAC</abbr>, and Interlisp (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Teitelman-1974" target="_blank" rel="noopener">Teitelman 1974</a>), developed
+at Bolt Beranek and Newman Inc. and the Xerox Palo Alto Research Center.
+Portable Standard Lisp (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Hearn-1969" target="_blank" rel="noopener">Hearn 1969</a>; <a href="https://sarabander.github.io/sicp/html/References.xhtml#Griss-1981" target="_blank" rel="noopener">Griss 1981</a>) was a Lisp dialect designed to
+be easily portable between different machines.  MacLisp spawned a number of
+subdialects, such as Franz Lisp, which was developed at the University of
+California at Berkeley, and Zetalisp (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Moon-and-Weinreb-1981" target="_blank" rel="noopener">Moon and Weinreb 1981</a>), which was based on a
+special-purpose processor designed at the <abbr>MIT</abbr> Artificial Intelligence
+Laboratory to run Lisp very efficiently.  The Lisp dialect used in this book,
+called Scheme (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Steele-and-Sussman-1975" target="_blank" rel="noopener">Steele and Sussman 1975</a>), was invented in 1975 by Guy Lewis Steele Jr. and
+Gerald Jay Sussman of the <abbr>MIT</abbr> Artificial Intelligence Laboratory and
+later reimplemented for instructional use at <abbr>MIT</abbr>.  Scheme became an
+<abbr>IEEE</abbr> standard in 1990 (<a href="https://sarabander.github.io/sicp/html/References.xhtml#IEEE-1990" target="_blank" rel="noopener">IEEE 1990</a>).  The Common Lisp dialect
+(<a href="https://sarabander.github.io/sicp/html/References.xhtml#Steele-1982" target="_blank" rel="noopener">Steele 1982</a>, <a href="https://sarabander.github.io/sicp/html/References.xhtml#Steele-1990" target="_blank" rel="noopener">Steele 1990</a>) was developed by the Lisp community to combine
+features from the earlier Lisp dialects to make an industrial standard for
+Lisp.  Common Lisp became an <abbr>ANSI</abbr> standard in 1994 (<a href="https://sarabander.github.io/sicp/html/References.xhtml#ANSI-1994" target="_blank" rel="noopener">ANSI 1994</a>). <a class="rback" href="#fr-0002-1" aria-label="Back to text">↩</a></p></li><li id="fn-0002-2"><p>One such special application was a
+breakthrough computation of scientific importance—an integration of the
+motion of the Solar System that extended previous results by nearly two orders
+of magnitude, and demonstrated that the dynamics of the Solar System is
+chaotic.  This computation was made possible by new integration algorithms, a
+special-purpose compiler, and a special-purpose computer all implemented with
+the aid of software tools written in Lisp (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Abelson-et-al_002e-1992" target="_blank" rel="noopener">Abelson et al. 1992</a>; <a href="https://sarabander.github.io/sicp/html/References.xhtml#Sussman-and-Wisdom-1992" target="_blank" rel="noopener">Sussman and Wisdom 1992</a>). <a class="rback" href="#fr-0002-2" aria-label="Back to text">↩</a></p></li></ol></aside>

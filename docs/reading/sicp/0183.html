@@ -1,0 +1,156 @@
+<h4 class="rsec"><span id="r0183-g_t5_002e4_002e4"></span><span class="rnum">5.4.4</span> Running the Evaluator <span class="rpart">part 1 of 2</span></h4>
+<p>With the implementation of the explicit-control evaluator we come to the end of
+a development, begun in <a href="https://sarabander.github.io/sicp/html/Chapter-1.xhtml#Chapter-1" target="_blank" rel="noopener">Chapter 1</a>, in which we have explored successively
+more precise models of the evaluation process.  We started with the relatively
+informal substitution model, then extended this in <a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a> to the
+environment model, which enabled us to deal with state and change.  In the
+metacircular evaluator of <a href="https://sarabander.github.io/sicp/html/Chapter-4.xhtml#Chapter-4" target="_blank" rel="noopener">Chapter 4</a>, we used Scheme itself as a language
+for making more explicit the environment structure constructed during
+evaluation of an expression.  Now, with register machines, we have taken a
+close look at the evaluator’s mechanisms for storage management, argument
+passing, and control.  At each new level of description, we have had to raise
+issues and resolve ambiguities that were not apparent at the previous, less
+precise treatment of evaluation.  To understand the behavior of the
+explicit-control evaluator, we can simulate it and monitor its performance.
+</p>
+<p>We will install a driver loop in our evaluator machine.  This plays the role of
+the <code>driver-loop</code> procedure of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e4" target="_blank" rel="noopener">4.1.4</a>.  The evaluator will
+repeatedly print a prompt, read an expression, evaluate the expression by going
+to <code>eval-dispatch</code>, and print the result.  The following instructions form
+the beginning of the explicit-control evaluator’s controller
+sequence:<a class="rfn" href="#fn-0183-1" id="fr-0183-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">read-eval-print-loop
+  (perform (op initialize-stack))
+  (perform (op prompt-for-input)
+           (const ";;; EC-Eval input:"))
+  (assign exp (op read))
+  (assign env (op get-global-environment))
+  (assign continue (label print-result))
+  (goto (label eval-dispatch))
+print-result
+  (perform (op announce-output)
+           (const ";;; EC-Eval value:"))
+  (perform (op user-print) (reg val))
+  (goto (label read-eval-print-loop))</pre>
+<p>When we encounter an error in a procedure (such as the “unknown procedure type
+error” indicated at <code>apply-dispatch</code>), we print an error message and
+return to the driver loop.<a class="rfn" href="#fn-0183-2" id="fr-0183-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">unknown-expression-type
+  (assign 
+   val
+   (const unknown-expression-type-error))
+  (goto (label signal-error))
+unknown-procedure-type
+  ; clean up stack (from apply-dispatch):
+  (restore continue)    
+  (assign 
+   val
+   (const unknown-procedure-type-error))
+  (goto (label signal-error))
+signal-error
+  (perform (op user-print) (reg val))
+  (goto (label read-eval-print-loop))</pre>
+<p>For the purposes of the simulation, we initialize the stack each time through
+the driver loop, since it might not be empty after an error (such as an
+undefined variable) interrupts an evaluation.<a class="rfn" href="#fn-0183-3" id="fr-0183-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>If we combine all the code fragments presented in 
+<a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e1" target="_blank" rel="noopener">5.4.1</a>–<a href="#r0183-g_t5_002e4_002e4">5.4.4</a>, we can create an evaluator machine model that we can
+run using the register-machine simulator of <a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2" target="_blank" rel="noopener">5.2</a>.
+</p>
+<pre class="lisp">(define eceval
+  (make-machine
+   '(exp env val proc argl continue unev)
+   eceval-operations
+   '(read-eval-print-loop
+     ⟨entire machine controller 
+      as given above⟩)))</pre>
+<p>We must define Scheme procedures to simulate the operations used as primitives
+by the evaluator.  These are the same procedures we used for the metacircular
+evaluator in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a>, together with the few additional ones defined
+in footnotes throughout <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a>.
+</p>
+<pre class="lisp">(define eceval-operations
+  (list (list 'self-evaluating? 
+              self-evaluating)
+        ⟨complete list of operations 
+         for eceval machine⟩))</pre>
+<p>Finally, we can initialize the global environment and run the evaluator:
+</p>
+<pre class="lisp">(define the-global-environment
+  (setup-environment))
+
+(start eceval)
+
+<i>;;; EC-Eval input:</i>
+(define (append x y)
+  (if (null? x)
+      y
+      (cons (car x) (append (cdr x) y))))
+
+<i>;;; EC-Eval value:</i>
+<i>ok</i>
+
+<i>;;; EC-Eval input:</i>
+(append '(a b c) '(d e f))
+
+<i>;;; EC-Eval value:</i>
+<i>(a b c d e f)</i></pre>
+<p>Of course, evaluating expressions in this way will take much longer than if we
+had directly typed them into Scheme, because of the multiple levels of
+simulation involved.  Our expressions are evaluated by the
+explicit-control-evaluator machine, which is being simulated by a Scheme
+program, which is itself being evaluated by the Scheme interpreter.
+</p>
+<h5 class="rsub">Monitoring the performance of the evaluator</h5>
+<p>Simulation can be a powerful tool to guide the implementation of evaluators.
+Simulations make it easy not only to explore variations of the register-machine
+design but also to monitor the performance of the simulated evaluator.  For
+example, one important factor in performance is how efficiently the evaluator
+uses the stack.  We can observe the number of stack operations required to
+evaluate various expressions by defining the evaluator register machine with
+the version of the simulator that collects statistics on stack use 
+(<a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2_002e4" target="_blank" rel="noopener">5.2.4</a>), and adding an instruction at the evaluator’s <code>print-result</code>
+entry point to print the statistics:
+</p>
+<pre class="lisp">print-result
+  ; added instruction:
+  (perform (op print-stack-statistics))
+  (perform (op announce-output)
+           (const ";;; EC-Eval value:"))
+  … ; same as before</pre>
+<p>Interactions with the evaluator now look like this:
+</p>
+<pre class="lisp"><i>;;; EC-Eval input:</i>
+(define (factorial n)
+  (if (= n 1) 1 (* (factorial (- n 1)) n)))
+<i>(total-pushes = 3, maximum-depth = 3)</i>
+
+<i>;;; EC-Eval value:</i>
+<i>ok</i>
+
+<i>;;; EC-Eval input:</i>
+(factorial 5)
+<i>(total-pushes = 144, maximum-depth = 28)</i>
+
+<i>;;; EC-Eval value:</i>
+<i>120</i></pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0183-1"><p>We assume here that <code>read</code> and the various printing
+operations are available as primitive machine operations, which is useful for
+our simulation, but completely unrealistic in practice.  These are actually
+extremely complex operations.  In practice, they would be implemented using
+low-level input-output operations such as transferring single characters to and
+from a device.
+</p>
+<p>To support the <code>get-global-environment</code> operation we define
+</p>
+<pre class="lisp">(define the-global-environment
+  (setup-environment))
+
+(define (get-global-environment)
+  the-global-environment)</pre> <a class="rback" href="#fr-0183-1" aria-label="Back to text">↩</a></li><li id="fn-0183-2"><p>There are other errors that we would like
+the interpreter to handle, but these are not so simple.  See <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#Exercise-5_002e30" target="_blank" rel="noopener">Exercise 5.30</a>. <a class="rback" href="#fr-0183-2" aria-label="Back to text">↩</a></p></li><li id="fn-0183-3"><p>We could perform the
+stack initialization only after errors, but doing it in the driver loop will be
+convenient for monitoring the evaluator’s performance, as described below. <a class="rback" href="#fr-0183-3" aria-label="Back to text">↩</a></p></li></ol></aside>

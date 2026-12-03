@@ -1,0 +1,375 @@
+<h4 class="rsec"><span class="rnum">2.5.3</span> Example: Symbolic Algebra <span class="rpart">part 4 of 4</span></h4>
+<p>Using this, we could make the obvious modification to define a <abbr>GCD</abbr>
+operation that works on term lists:
+</p>
+<pre class="lisp">(define (gcd-terms a b)
+  (if (empty-termlist? b)
+      a
+      (gcd-terms b (remainder-terms a b))))</pre>
+<p>where <code>remainder-terms</code> picks out the remainder component of the list
+returned by the term-list division operation <code>div-terms</code> that was
+implemented in <a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#Exercise-2_002e91" target="_blank" rel="noopener">Exercise 2.91</a>.
+</p>
+<blockquote>
+<p><strong><span id="r0073-Exercise-2_002e94"></span>Exercise 2.94:</strong> Using <code>div-terms</code>, implement
+the procedure <code>remainder-terms</code> and use this to define <code>gcd-terms</code> as
+above.  Now write a procedure <code>gcd-poly</code> that computes the polynomial
+<abbr>GCD</abbr> of two polys.  (The procedure should signal an error if the two
+polys are not in the same variable.)  Install in the system a generic operation
+<code>greatest-common-divisor</code> that reduces to <code>gcd-poly</code> for polynomials
+and to ordinary <code>gcd</code> for ordinary numbers.  As a test, try
+</p>
+<pre class="lisp">(define p1 
+  (make-polynomial 
+   'x '((4 1) (3 -1) (2 -2) (1 2))))
+
+(define p2 
+  (make-polynomial 
+   'x '((3 1) (1 -1))))
+
+(greatest-common-divisor p1 p2)</pre>
+
+<p>and check your result by hand.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0073-Exercise-2_002e95"></span>Exercise 2.95:</strong> Define <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math>, and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>3</mn>
+  </msub>
+</math> to be the polynomials
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right left" rowspacing="4pt" columnspacing="1em">
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>P</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>:</mo>
+      </mtd>
+      <mtd>
+        <msup>
+          <mi>x</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>−</mo>
+        <mn>2</mn>
+        <mi>x</mi>
+        <mo>+</mo>
+        <mn>1</mn>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>P</mi>
+          <mn>2</mn>
+        </msub>
+        <mo>:</mo>
+      </mtd>
+      <mtd>
+        <mn>11</mn>
+        <msup>
+          <mi>x</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>+</mo>
+        <mn>7</mn>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>P</mi>
+          <mn>3</mn>
+        </msub>
+        <mo>:</mo>
+      </mtd>
+      <mtd>
+        <mn>13</mn>
+        <mi>x</mi>
+        <mo>+</mo>
+        <mn>5.</mn>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+Now define <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>Q</mi>
+    <mn>1</mn>
+  </msub>
+</math> to be the product of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>Q</mi>
+    <mn>2</mn>
+  </msub>
+</math> to be
+the product of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>3</mn>
+  </msub>
+</math>, and use <code>greatest-common-divisor</code>
+(<a href="#r0073-Exercise-2_002e94">Exercise 2.94</a>) to compute the <abbr>GCD</abbr> of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>Q</mi>
+    <mn>1</mn>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>Q</mi>
+    <mn>2</mn>
+  </msub>
+</math>.
+Note that the answer is not the same as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math>.  This example introduces
+noninteger operations into the computation, causing difficulties with the
+<abbr>GCD</abbr> algorithm.<a class="rfn" href="#fn-0073-1" id="fr-0073-1" aria-label="Note 1"><sup>1</sup></a>  To understand what is happening, try tracing
+<code>gcd-terms</code> while computing the <abbr>GCD</abbr> or try performing the
+division by hand.
+</p></blockquote>
+<p>We can solve the problem exhibited in <a href="#r0073-Exercise-2_002e95">Exercise 2.95</a> if we use the
+following modification of the <abbr>GCD</abbr> algorithm (which really works only
+in the case of polynomials with integer coefficients).  Before performing any
+polynomial division in the <abbr>GCD</abbr> computation, we multiply the dividend
+by an integer constant factor, chosen to guarantee that no fractions will arise
+during the division process.  Our answer will thus differ from the actual
+<abbr>GCD</abbr> by an integer constant factor, but this does not matter in the
+case of reducing rational functions to lowest terms; the <abbr>GCD</abbr> will be
+used to divide both the numerator and denominator, so the integer constant
+factor will cancel out.
+</p>
+<p>More precisely, if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>Q</mi>
+</math> are polynomials, let <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>O</mi>
+    <mn>1</mn>
+  </msub>
+</math> be the order of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math> (i.e., the order of the largest term of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math>) and let <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>O</mi>
+    <mn>2</mn>
+  </msub>
+</math> be the
+order of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>Q</mi>
+</math>.  Let <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>c</mi>
+</math> be the leading coefficient of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>Q</mi>
+</math>.  Then it can be
+shown that, if we multiply <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math> by the 
+<em>integerizing factor</em>
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>c</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mn>1</mn>
+      <mo>+</mo>
+      <msub>
+        <mi>O</mi>
+        <mn>1</mn>
+      </msub>
+      <mo>−</mo>
+      <msub>
+        <mi>O</mi>
+        <mn>2</mn>
+      </msub>
+    </mrow>
+  </msup>
+</math>, the resulting polynomial can be divided by <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>Q</mi>
+</math> by
+using the <code>div-terms</code> algorithm without introducing any fractions.  The
+operation of multiplying the dividend by this constant and then dividing is
+sometimes called the 
+<em>pseudodivision</em> of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math> by <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>Q</mi>
+</math>.  The remainder
+of the division is called the 
+<em>pseudoremainder</em>.
+</p>
+<blockquote>
+<p><strong><span id="r0073-Exercise-2_002e96"></span>Exercise 2.96:</strong>
+</p><ol>
+<li> Implement the procedure <code>pseudoremainder-terms</code>, which is just like
+<code>remainder-terms</code> except that it multiplies the dividend by the
+integerizing factor described above before calling <code>div-terms</code>.  Modify
+<code>gcd-terms</code> to use <code>pseudoremainder-terms</code>, and verify that
+<code>greatest-common-divisor</code> now produces an answer with integer coefficients
+on the example in <a href="#r0073-Exercise-2_002e95">Exercise 2.95</a>.
+
+</li><li> The <abbr>GCD</abbr> now has integer coefficients, but they are larger than those
+of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math>.  Modify <code>gcd-terms</code> so that it removes common factors from the
+coefficients of the answer by dividing all the coefficients by their (integer)
+greatest common divisor.
+
+</li></ol>
+</blockquote>
+<p>Thus, here is how to reduce a rational function to lowest terms:
+</p>
+<ul>
+<li> Compute the <abbr>GCD</abbr> of the numerator and denominator, using the version
+of <code>gcd-terms</code> from <a href="#r0073-Exercise-2_002e96">Exercise 2.96</a>.
+
+</li><li> When you obtain the <abbr>GCD</abbr>, multiply both numerator and denominator by
+the same integerizing factor before dividing through by the <abbr>GCD</abbr>, so
+that division by the <abbr>GCD</abbr> will not introduce any noninteger
+coefficients.  As the factor you can use the leading coefficient of the
+<abbr>GCD</abbr> raised to the power <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>+</mo>
+    <msub>
+      <mi>O</mi>
+      <mn>1</mn>
+    </msub>
+    <mo>−</mo>
+    <msub>
+      <mi>O</mi>
+      <mn>2</mn>
+    </msub>
+  </mrow>
+</math>, where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>O</mi>
+    <mn>2</mn>
+  </msub>
+</math> is the
+order of the <abbr>GCD</abbr> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>O</mi>
+    <mn>1</mn>
+  </msub>
+</math> is the maximum of the orders of the
+numerator and denominator.  This will ensure that dividing the numerator and
+denominator by the <abbr>GCD</abbr> will not introduce any fractions.
+
+</li><li> The result of this operation will be a numerator and denominator with integer
+coefficients.  The coefficients will normally be very large because of all of
+the integerizing factors, so the last step is to remove the redundant factors
+by computing the (integer) greatest common divisor of all the coefficients of
+the numerator and the denominator and dividing through by this factor.
+
+</li></ul>
+<blockquote>
+<p><strong>Exercise 2.97:</strong>
+</p><ol>
+<li> Implement this algorithm as a procedure <code>reduce-terms</code> that takes two term
+lists <code>n</code> and <code>d</code> as arguments and returns a list <code>nn</code>,
+<code>dd</code>, which are <code>n</code> and <code>d</code> reduced to lowest terms via the
+algorithm given above.  Also write a procedure <code>reduce-poly</code>, analogous to
+<code>add-poly</code>, that checks to see if the two polys have the same variable.
+If so, <code>reduce-poly</code> strips off the variable and passes the problem to
+<code>reduce-terms</code>, then reattaches the variable to the two term lists
+supplied by <code>reduce-terms</code>.
+
+</li><li> Define a procedure analogous to <code>reduce-terms</code> that does what the original
+<code>make-rat</code> did for integers:
+
+<pre class="lisp">(define (reduce-integers n d)
+  (let ((g (gcd n d)))
+    (list (/ n g) (/ d g))))</pre>
+
+<p>and define <code>reduce</code> as a generic operation that calls <code>apply-generic</code>
+to dispatch to either <code>reduce-poly</code> (for <code>polynomial</code> arguments) or
+<code>reduce-integers</code> (for <code>scheme-number</code> arguments).  You can now
+easily make the rational-arithmetic package reduce fractions to lowest terms by
+having <code>make-rat</code> call <code>reduce</code> before combining the given numerator
+and denominator to form a rational number.  The system now handles rational
+expressions in either integers or polynomials.  To test your program, try the
+example at the beginning of this extended exercise:
+</p>
+<pre class="lisp">(define p1 
+  (make-polynomial 'x '((1 1) (0 1))))
+(define p2 
+  (make-polynomial 'x '((3 1) (0 -1))))
+(define p3 
+  (make-polynomial 'x '((1 1))))
+(define p4 
+  (make-polynomial 'x '((2 1) (0 -1))))
+(define rf1 (make-rational p1 p2))
+(define rf2 (make-rational p3 p4))
+(add rf1 rf2)</pre>
+
+<p>See if you get the correct answer, correctly reduced to lowest terms.
+</p></li></ol>
+</blockquote>
+<p>The <abbr>GCD</abbr> computation is at the heart of any system that does
+operations on rational functions.  The algorithm used above, although
+mathematically straightforward, is extremely slow.  The slowness is due partly
+to the large number of division operations and partly to the enormous size of
+the intermediate coefficients generated by the pseudodivisions.  One of the
+active areas in the development of algebraic-manipulation systems is the design
+of better algorithms for computing polynomial <abbr>GCD</abbr>s.<a class="rfn" href="#fn-0073-2" id="fr-0073-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0073-1"><p>In an implementation like <abbr>MIT</abbr>
+Scheme, this produces a polynomial that is indeed a divisor of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>Q</mi>
+    <mn>1</mn>
+  </msub>
+</math> and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>Q</mi>
+    <mn>2</mn>
+  </msub>
+</math>, but with rational coefficients.  In many other Scheme systems, in
+which division of integers can produce limited-precision decimal numbers, we
+may fail to get a valid divisor. <a class="rback" href="#fr-0073-1" aria-label="Back to text">↩</a></p></li><li id="fn-0073-2"><p>One
+extremely efficient and elegant method for computing polynomial <abbr>GCD</abbr>s
+was discovered by Richard <a href="https://sarabander.github.io/sicp/html/References.xhtml#Zippel-_00281979_0029" target="_blank" rel="noopener">Zippel (1979)</a>.  The method is a probabilistic
+algorithm, as is the fast test for primality that we discussed in <a href="https://sarabander.github.io/sicp/html/Chapter-1.xhtml#Chapter-1" target="_blank" rel="noopener">Chapter 1</a>.  Zippel’s book (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Zippel-1993" target="_blank" rel="noopener">Zippel 1993</a>) describes this method, together with other ways to
+compute polynomial <abbr>GCD</abbr>s. <a class="rback" href="#fr-0073-2" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,114 @@
+<h4 class="rsec"><span class="rnum">3.2.4</span> Internal Definitions</h4>
+<p>Section <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e8" target="_blank" rel="noopener">1.1.8</a> introduced the idea that procedures can have internal
+definitions, thus leading to a block structure as in the following procedure to
+compute square roots:
+</p>
+<pre class="lisp">(define (sqrt x)
+  (define (good-enough? guess)
+    (&lt; (abs (- (square guess) x)) 0.001))
+  (define (improve guess)
+    (average guess (/ x guess)))
+  (define (sqrt-iter guess)
+    (if (good-enough? guess)
+        guess
+        (sqrt-iter (improve guess))))
+  (sqrt-iter 1.0))</pre>
+<p>Now we can use the environment model to see why these internal definitions
+behave as desired.  <a href="#r0085-Figure-3_002e11">Figure 3.11</a> shows the point in the evaluation of the
+expression <code>(sqrt 2)</code> where the internal procedure <code>good-enough?</code> has
+been called for the first time with <code>guess</code> equal to 1.
+</p>
+<figure class="rfig" id="r0085-Figure-3_002e11"><img src="reading/sicp/fig/chap3/Fig3.11b.std.svg" alt="Figure 3.11" width="540" height="512" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.11:</strong> <code>Sqrt</code> procedure with internal definitions.</p>
+</figcaption></figure>
+<p>Observe the structure of the environment.  <code>Sqrt</code> is a symbol in the
+global environment that is bound to a procedure object whose associated
+environment is the global environment.  When <code>sqrt</code> was called, a new
+environment E1 was formed, subordinate to the global environment, in which the
+parameter <code>x</code> is bound to 2.  The body of <code>sqrt</code> was then evaluated
+in E1.  Since the first expression in the body of <code>sqrt</code> is
+</p>
+<pre class="lisp">(define (good-enough? guess)
+  (&lt; (abs (- (square guess) x)) 0.001))</pre>
+<p>evaluating this expression defined the procedure <code>good-enough?</code>  in the
+environment E1.  To be more precise, the symbol <code>good-enough?</code> was added
+to the first frame of E1, bound to a procedure object whose associated
+environment is E1.  Similarly, <code>improve</code> and <code>sqrt-iter</code> were defined
+as procedures in E1.  For conciseness, <a href="#r0085-Figure-3_002e11">Figure 3.11</a> shows only the
+procedure object for <code>good-enough?</code>.
+</p>
+<p>After the local procedures were defined, the expression <code>(sqrt-iter 1.0)</code>
+was evaluated, still in environment E1.  So the procedure object bound to
+<code>sqrt-iter</code> in E1 was called with 1 as an argument.  This created an
+environment E2 in which <code>guess</code>, the parameter of <code>sqrt-iter</code>, is
+bound to 1.  <code>Sqrt-iter</code> in turn called <code>good-enough?</code> with the value
+of <code>guess</code> (from E2) as the argument for <code>good-enough?</code>.  This set up
+another environment, E3, in which <code>guess</code> (the parameter of
+<code>good-enough?</code>) is bound to 1.  Although <code>sqrt-iter</code> and
+<code>good-enough?</code> both have a parameter named <code>guess</code>, these are two
+distinct local variables located in different frames.  Also, E2 and E3 both
+have E1 as their enclosing environment, because the <code>sqrt-iter</code> and
+<code>good-enough?</code> procedures both have E1 as their environment part.  One
+consequence of this is that the symbol <code>x</code> that appears in the body of
+<code>good-enough?</code> will reference the binding of <code>x</code> that appears in E1,
+namely the value of <code>x</code> with which the original <code>sqrt</code> procedure was
+called.
+</p>
+<p>The environment model thus explains the two key properties that make local
+procedure definitions a useful technique for modularizing programs:
+</p>
+<ul>
+<li> The names of the local procedures do not interfere with names external to the
+enclosing procedure, because the local procedure names will be bound in the
+frame that the procedure creates when it is run, rather than being bound in the
+global environment.
+
+</li><li> The local procedures can access the arguments of the enclosing procedure,
+simply by using parameter names as free variables.  This is because the body of
+the local procedure is evaluated in an environment that is subordinate to the
+evaluation environment for the enclosing procedure.
+
+</li></ul>
+<blockquote>
+<p><strong>Exercise 3.11:</strong> In <a href="https://sarabander.github.io/sicp/html/3_002e2.xhtml#g_t3_002e2_002e3" target="_blank" rel="noopener">3.2.3</a> we saw how
+the environment model described the behavior of procedures with local state.
+Now we have seen how internal definitions work.  A typical message-passing
+procedure contains both of these aspects.  Consider the bank account procedure
+of <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e1" target="_blank" rel="noopener">3.1.1</a>:
+</p>
+<pre class="lisp">(define (make-account balance)
+  (define (withdraw amount)
+    (if (&gt;= balance amount)
+        (begin (set! balance 
+                     (- balance 
+                        amount))
+               balance)
+        "Insufficient funds"))
+  (define (deposit amount)
+    (set! balance (+ balance amount))
+    balance)
+  (define (dispatch m)
+    (cond ((eq? m 'withdraw) withdraw)
+          ((eq? m 'deposit) deposit)
+          (else (error "Unknown request: 
+                        MAKE-ACCOUNT" 
+                       m))))
+  dispatch)</pre>
+
+<p>Show the environment structure generated by the sequence of interactions
+</p>
+<pre class="lisp">(define acc (make-account 50))
+
+((acc 'deposit) 40)
+<i>90</i>
+
+((acc 'withdraw) 60)
+<i>30</i></pre>
+
+<p>Where is the local state for <code>acc</code> kept?  Suppose we define another
+account
+</p>
+<pre class="lisp">(define acc2 (make-account 100))</pre>
+
+<p>How are the local states for the two accounts kept distinct?  Which parts of
+the environment structure are shared between <code>acc</code> and <code>acc2</code>?
+</p></blockquote>

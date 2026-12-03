@@ -1,0 +1,119 @@
+<h4 class="rsec"><span class="rnum">5.4.3</span> Conditionals, Assignments, and Definitions</h4>
+<p>As with the metacircular evaluator, special forms are handled by selectively
+evaluating fragments of the expression.  For an <code>if</code> expression, we must
+evaluate the predicate and decide, based on the value of predicate, whether to
+evaluate the consequent or the alternative.
+</p>
+<p>Before evaluating the predicate, we save the <code>if</code> expression itself so
+that we can later extract the consequent or alternative.  We also save the
+environment, which we will need later in order to evaluate the consequent or
+the alternative, and we save <code>continue</code>, which we will need later in order
+to return to the evaluation of the expression that is waiting for the value of
+the <code>if</code>.
+</p>
+<pre class="lisp">ev-if
+  (save exp)   ; save expression for later
+  (save env)
+  (save continue)
+  (assign continue (label ev-if-decide))
+  (assign exp (op if-predicate) (reg exp))
+  ; evaluate the predicate:
+  (goto (label eval-dispatch))  </pre>
+<p>When we return from evaluating the predicate, we test whether it was true or
+false and, depending on the result, place either the consequent or the
+alternative in <code>exp</code> before going to <code>eval-dispatch</code>.  Notice that
+restoring <code>env</code> and <code>continue</code> here sets up <code>eval-dispatch</code> to
+have the correct environment and to continue at the right place to receive the
+value of the <code>if</code> expression.
+</p>
+<pre class="lisp">ev-if-decide
+  (restore continue)
+  (restore env)
+  (restore exp)
+  (test (op true?) (reg val))
+  (branch (label ev-if-consequent))
+ev-if-alternative
+  (assign exp (op if-alternative) (reg exp))
+  (goto (label eval-dispatch))
+ev-if-consequent
+  (assign exp (op if-consequent) (reg exp))
+  (goto (label eval-dispatch))</pre>
+<h5 class="rsub">Assignments and definitions</h5>
+<p>Assignments are handled by <code>ev-assignment</code>, which is reached from
+<code>eval-dispatch</code> with the assignment expression in <code>exp</code>.  The code at
+<code>ev-assignment</code> first evaluates the value part of the expression and then
+installs the new value in the environment.  <code>Set-variable-value!</code> is
+assumed to be available as a machine operation.
+</p>
+<pre class="lisp">ev-assignment
+  (assign unev 
+          (op assignment-variable)
+          (reg exp))
+  (save unev)   ; save variable for later
+  (assign exp
+          (op assignment-value)
+          (reg exp))
+  (save env)
+  (save continue)
+  (assign continue
+          (label ev-assignment-1))
+  ; evaluate the assignment value:
+  (goto (label eval-dispatch))  
+ev-assignment-1
+  (restore continue)
+  (restore env)
+  (restore unev)
+  (perform (op set-variable-value!)
+           (reg unev)
+           (reg val)
+           (reg env))
+  (assign val
+          (const ok))
+  (goto (reg continue))</pre>
+<p>Definitions are handled in a similar way:
+</p>
+<pre class="lisp">ev-definition
+  (assign unev 
+          (op definition-variable)
+          (reg exp))
+  (save unev)   ; save variable for later
+  (assign exp 
+          (op definition-value)
+          (reg exp))
+  (save env)
+  (save continue)
+  (assign continue (label ev-definition-1))
+  ; evaluate the definition value:
+  (goto (label eval-dispatch))  
+ev-definition-1
+  (restore continue)
+  (restore env)
+  (restore unev)
+  (perform (op define-variable!)
+           (reg unev)
+           (reg val)
+           (reg env))
+  (assign val (const ok))
+  (goto (reg continue))</pre>
+<blockquote>
+<p><strong>Exercise 5.23:</strong> Extend the evaluator to handle
+derived expressions such as <code>cond</code>, <code>let</code>, and so on 
+(<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e2" target="_blank" rel="noopener">4.1.2</a>).  You may “cheat” and assume that the syntax transformers such
+as <code>cond-&gt;if</code> are available as machine operations.<a class="rfn" href="#fn-0182-1" id="fr-0182-1" aria-label="Note 1"><sup>1</sup></a>
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.24:</strong> Implement <code>cond</code> as a new
+basic special form without reducing it to <code>if</code>.  You will have to
+construct a loop that tests the predicates of successive <code>cond</code> clauses
+until you find one that is true, and then use <code>ev-sequence</code> to evaluate
+the actions of the clause.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.25:</strong> Modify the evaluator so that it
+uses normal-order evaluation, based on the lazy evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#g_t4_002e2" target="_blank" rel="noopener">4.2</a>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0182-1"><p>This isn’t
+really cheating.  In an actual implementation built from scratch, we would use
+our explicit-control evaluator to interpret a Scheme program that performs
+source-level transformations like <code>cond-&gt;if</code> in a syntax phase that runs
+before execution. <a class="rback" href="#fr-0182-1" aria-label="Back to text">↩</a></p></li></ol></aside>

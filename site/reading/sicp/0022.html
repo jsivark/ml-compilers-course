@@ -1,0 +1,237 @@
+<h4 class="rsec"><span id="r0022-g_t1_002e3"></span><span class="rnum">1.3</span> Formulating Abstractions with Higher-Order Procedures</h4>
+<p>We have seen that procedures are, in effect, abstractions that describe
+compound operations on numbers independent of the particular numbers.  For
+example, when we
+</p>
+<pre class="lisp">(define (cube x) (* x x x))</pre>
+<p>we are not talking about the cube of a particular number, but rather about a
+method for obtaining the cube of any number.  Of course we could get along
+without ever defining this procedure, by always writing expressions such as
+</p>
+<pre class="lisp">(* 3 3 3)
+(* x x x)
+(* y y y)</pre>
+<p>and never mentioning <code>cube</code> explicitly.  This would place us at a serious
+disadvantage, forcing us to work always at the level of the particular
+operations that happen to be primitives in the language (multiplication, in
+this case) rather than in terms of higher-level operations.  Our programs would
+be able to compute cubes, but our language would lack the ability to express
+the concept of cubing.  One of the things we should demand from a powerful
+programming language is the ability to build abstractions by assigning names to
+common patterns and then to work in terms of the abstractions directly.
+Procedures provide this ability.  This is why all but the most primitive
+programming languages include mechanisms for defining procedures.
+</p>
+<p>Yet even in numerical processing we will be severely limited in our ability to
+create abstractions if we are restricted to procedures whose parameters must be
+numbers.  Often the same programming pattern will be used with a number of
+different procedures.  To express such patterns as concepts, we will need to
+construct procedures that can accept procedures as arguments or return
+procedures as values.  Procedures that manipulate procedures are called
+
+<em>higher-order procedures</em>.  This section shows how higher-order
+procedures can serve as powerful abstraction mechanisms, vastly increasing the
+expressive power of our language.
+</p>
+<h4 class="rsec"><span id="r0022-g_t1_002e3_002e1"></span><span class="rnum">1.3.1</span> Procedures as Arguments <span class="rpart">part 1 of 2</span></h4>
+<p>Consider the following three procedures.  The first computes the sum of the
+integers from <code>a</code> through <code>b</code>:
+</p>
+<pre class="lisp">(define (sum-integers a b)
+  (if (&gt; a b) 
+      0 
+      (+ a (sum-integers (+ a 1) b))))</pre>
+<p>The second computes the sum of the cubes of the integers in the given range:
+</p>
+<pre class="lisp">(define (sum-cubes a b)
+  (if (&gt; a b) 
+      0 
+      (+ (cube a) 
+         (sum-cubes (+ a 1) b))))</pre>
+<p>The third computes the sum of a sequence of terms in the series
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mfrac>
+    <mn>1</mn>
+    <mrow>
+      <mn>1</mn>
+      <mo>⋅</mo>
+      <mn>3</mn>
+    </mrow>
+  </mfrac>
+  <mo>+</mo>
+  <mfrac>
+    <mn>1</mn>
+    <mrow>
+      <mn>5</mn>
+      <mo>⋅</mo>
+      <mn>7</mn>
+    </mrow>
+  </mfrac>
+  <mo>+</mo>
+  <mfrac>
+    <mn>1</mn>
+    <mrow>
+      <mn>9</mn>
+      <mo>⋅</mo>
+      <mn>11</mn>
+    </mrow>
+  </mfrac>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>…</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+
+which converges to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>π</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mn>8</mn>
+  </mrow>
+</math> (very slowly):<a class="rfn" href="#fn-0022-1" id="fr-0022-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (pi-sum a b)
+  (if (&gt; a b)
+      0
+      (+ (/ 1.0 (* a (+ a 2))) 
+         (pi-sum (+ a 4) b))))</pre>
+<p>These three procedures clearly share a common underlying pattern.  They are for
+the most part identical, differing only in the name of the procedure, the
+function of <code>a</code> used to compute the term to be added, and the function
+that provides the next value of <code>a</code>.  We could generate each of the
+procedures by filling in slots in the same template:
+</p>
+<pre class="lisp">(define (⟨name⟩ a b)
+  (if (&gt; a b)
+      0
+      (+ (⟨term⟩ a) 
+         (⟨name⟩ (⟨next⟩ a) b))))</pre>
+<p>The presence of such a common pattern is strong evidence that there is a useful
+abstraction waiting to be brought to the surface.  Indeed, mathematicians long
+ago identified the abstraction of 
+<em>summation of a series</em> and invented
+“sigma notation,” for example
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <munderover>
+      <mo>∑</mo>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>=</mo>
+        <mi>a</mi>
+      </mrow>
+      <mi>b</mi>
+    </munderover>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>a</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+  <mo>+</mo>
+  <mo>⋯</mo>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+    <mo stretchy="false">)</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+
+to express this concept.  The power of sigma notation is that it allows
+mathematicians to deal with the concept of summation itself rather than only
+with particular sums—for example, to formulate general results about sums
+that are independent of the particular series being summed.
+</p>
+<p>Similarly, as program designers, we would like our language to be powerful
+enough so that we can write a procedure that expresses the concept of summation
+itself rather than only procedures that compute particular sums.  We can do so
+readily in our procedural language by taking the common template shown above
+and transforming the “slots” into formal parameters:
+</p>
+<pre class="lisp">(define (sum term a next b)
+  (if (&gt; a b)
+      0
+      (+ (term a)
+         (sum term (next a) next b))))</pre>
+<p>Notice that <code>sum</code> takes as its arguments the lower and upper bounds
+<code>a</code> and <code>b</code> together with the procedures <code>term</code> and <code>next</code>.
+We can use <code>sum</code> just as we would any procedure.  For example, we can use
+it (along with a procedure <code>inc</code> that increments its argument by 1) to
+define <code>sum-cubes</code>:
+</p>
+<pre class="lisp">(define (inc n) (+ n 1))
+
+(define (sum-cubes a b)
+  (sum cube a inc b))</pre>
+<p>Using this, we can compute the sum of the cubes of the integers from 1 to 10:
+</p>
+<pre class="lisp">(sum-cubes 1 10)
+<i>3025</i></pre>
+<p>With the aid of an identity procedure to compute the term, we can define
+<code>sum-integers</code> in terms of <code>sum</code>:
+</p>
+<pre class="lisp">(define (identity x) x)
+
+(define (sum-integers a b)
+  (sum identity a inc b))</pre>
+<p>Then we can add up the integers from 1 to 10:
+</p>
+<pre class="lisp">(sum-integers 1 10)
+<i>55</i></pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0022-1"><p>This series, usually
+written in the equivalent form 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mi>π</mi>
+      <mn>4</mn>
+    </mfrac>
+  </mrow>
+  <mo>=</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>−</mo>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mn>3</mn>
+      </mfrac>
+    </mrow>
+    <mo>+</mo>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mn>5</mn>
+      </mfrac>
+    </mrow>
+  </mrow>
+  <mo>−</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mn>7</mn>
+      </mfrac>
+    </mrow>
+    <mo>+</mo>
+    <mo>…</mo>
+  </mrow>
+</math>, 
+is due to Leibniz.  We’ll see how to use this as the basis for some
+fancy numerical tricks in <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e3" target="_blank" rel="noopener">3.5.3</a>. <a class="rback" href="#fr-0022-1" aria-label="Back to text">↩</a></p></li></ol></aside>

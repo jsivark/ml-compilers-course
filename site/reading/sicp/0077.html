@@ -1,0 +1,180 @@
+<h4 class="rsec"><span class="rnum">3.1.2</span> The Benefits of Introducing Assignment <span class="rpart">part 1 of 2</span></h4>
+<p>As we shall see, introducing assignment into our programming language leads us
+into a thicket of difficult conceptual issues.  Nevertheless, viewing systems
+as collections of objects with local state is a powerful technique for
+maintaining a modular design.  As a simple example, consider the design of a
+procedure <code>rand</code> that, whenever it is called, returns an integer chosen at
+random.
+</p>
+<p>It is not at all clear what is meant by “chosen at random.”  What we
+presumably want is for successive calls to <code>rand</code> to produce a sequence of
+numbers that has statistical properties of uniform distribution.  We will not
+discuss methods for generating suitable sequences here.  Rather, let us assume
+that we have a procedure <code>rand-update</code> that has the property that if we
+start with a given number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>x</mi>
+    <mn>1</mn>
+  </msub>
+</math> and form
+</p>
+<pre class="lisp">x₂ = (rand-update x₁)
+x₃ = (rand-update x₂)</pre>
+<p>then the sequence of values <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>x</mi>
+    <mn>1</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>x</mi>
+    <mn>2</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>x</mi>
+    <mn>3</mn>
+  </msub>
+</math>, … will have the
+desired statistical properties.<a class="rfn" href="#fn-0077-1" id="fr-0077-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>We can implement <code>rand</code> as a procedure with a local state variable
+<code>x</code> that is initialized to some fixed value <code>random-init</code>.  Each call
+to <code>rand</code> computes <code>rand-update</code> of the current value of <code>x</code>,
+returns this as the random number, and also stores this as the new value of
+<code>x</code>.
+</p>
+<pre class="lisp">(define rand
+  (let ((x random-init))
+    (lambda () (set! x (rand-update x)) x)))</pre>
+<p>Of course, we could generate the same sequence of random numbers without using
+assignment by simply calling <code>rand-update</code> directly.  However, this would
+mean that any part of our program that used random numbers would have to
+explicitly remember the current value of <code>x</code> to be passed as an argument
+to <code>rand-update</code>.  To realize what an annoyance this would be, consider
+using random numbers to implement a technique called 
+<em>Monte Carlo simulation</em>.
+</p>
+<p>The Monte Carlo method consists of choosing sample experiments at random from a
+large set and then making deductions on the basis of the probabilities
+estimated from tabulating the results of those experiments.  For example, we
+can approximate <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>π</mi>
+</math> using the fact that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>6</mn>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msup>
+      <mi>π</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math> is the probability
+that two integers chosen at random will have no factors in common; that is,
+that their greatest common divisor will be 1.<a class="rfn" href="#fn-0077-2" id="fr-0077-2" aria-label="Note 2"><sup>2</sup></a> To
+obtain the approximation to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>π</mi>
+</math>, we perform a large number of experiments.
+In each experiment we choose two integers at random and perform a test to see
+if their <abbr>GCD</abbr> is 1.  The fraction of times that the test is passed
+gives us our estimate of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>6</mn>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msup>
+      <mi>π</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>, and from this we obtain our
+approximation to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>π</mi>
+</math>.
+</p>
+<p>The heart of our program is a procedure <code>monte-carlo</code>, which takes as
+arguments the number of times to try an experiment, together with the
+experiment, represented as a no-argument procedure that will return either true
+or false each time it is run.  <code>Monte-carlo</code> runs the experiment for the
+designated number of trials and returns a number telling the fraction of the
+trials in which the experiment was found to be true.
+</p>
+<pre class="lisp">(define (estimate-pi trials)
+  (sqrt (/ 6 (monte-carlo trials 
+                          cesaro-test))))
+(define (cesaro-test)
+   (= (gcd (rand) (rand)) 1))
+
+(define (monte-carlo trials experiment)
+  (define (iter trials-remaining trials-passed)
+    (cond ((= trials-remaining 0)
+           (/ trials-passed trials))
+          ((experiment)
+           (iter (- trials-remaining 1) 
+                 (+ trials-passed 1)))
+          (else
+           (iter (- trials-remaining 1) 
+                 trials-passed))))
+  (iter trials 0))</pre>
+<p>Now let us try the same computation using <code>rand-update</code> directly rather
+than <code>rand</code>, the way we would be forced to proceed if we did not use
+assignment to model local state:
+</p>
+<pre class="lisp">(define (estimate-pi trials)
+  (sqrt (/ 6 (random-gcd-test trials 
+                              random-init))))
+
+(define (random-gcd-test trials initial-x)
+  (define (iter trials-remaining 
+                trials-passed 
+                x)
+    (let ((x1 (rand-update x)))
+      (let ((x2 (rand-update x1)))
+        (cond ((= trials-remaining 0)
+               (/ trials-passed trials))
+              ((= (gcd x1 x2) 1)
+               (iter (- trials-remaining 1)
+                     (+ trials-passed 1)
+                     x2))
+              (else
+               (iter (- trials-remaining 1)
+                     trials-passed
+                     x2))))))
+  (iter trials 0 initial-x))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0077-1"><p>One common way to implement
+<code>rand-update</code> is to use the rule that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is updated to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>b</mi>
+  </mrow>
+</math> 
+modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>, where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math> are appropriately chosen
+integers.  Chapter 3 of <a href="https://sarabander.github.io/sicp/html/References.xhtml#Knuth-1981" target="_blank" rel="noopener">Knuth 1981</a> includes an extensive discussion of
+techniques for generating sequences of random numbers and establishing their
+statistical properties.  Notice that the <code>rand-update</code> procedure computes
+a mathematical function: Given the same input twice, it produces the same
+output.  Therefore, the number sequence produced by <code>rand-update</code>
+certainly is not “random,” if by “random” we insist that each number in the
+sequence is unrelated to the preceding number.  The relation between “real
+randomness” and so-called 
+<em>pseudo-random</em> sequences, which are
+produced by well-determined computations and yet have suitable statistical
+properties, is a complex question involving difficult issues in mathematics and
+philosophy.  Kolmogorov, Solomonoff, and Chaitin have made great progress in
+clarifying these issues; a discussion can be found in <a href="https://sarabander.github.io/sicp/html/References.xhtml#Chaitin-1975" target="_blank" rel="noopener">Chaitin 1975</a>. <a class="rback" href="#fr-0077-1" aria-label="Back to text">↩</a></p></li><li id="fn-0077-2"><p>This theorem is due to
+E. Cesàro.  See section 4.5.2 of <a href="https://sarabander.github.io/sicp/html/References.xhtml#Knuth-1981" target="_blank" rel="noopener">Knuth 1981</a> for a discussion and a proof. <a class="rback" href="#fr-0077-2" aria-label="Back to text">↩</a></p></li></ol></aside>

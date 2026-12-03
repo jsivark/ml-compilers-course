@@ -1,0 +1,131 @@
+<h4 class="rsec"><span id="r0199-g_t5_002e5_002e7"></span><span class="rnum">5.5.7</span> Interfacing Compiled Code to the Evaluator <span class="rpart">part 1 of 3</span></h4>
+<p>We have not yet explained how to load compiled code into the evaluator machine
+or how to run it.  We will assume that the explicit-control-evaluator machine
+has been defined as in <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e4" target="_blank" rel="noopener">5.4.4</a>, with the additional operations
+specified in Footnote 323.  We will implement a procedure
+<code>compile-and-go</code> that compiles a Scheme expression, loads the resulting
+object code into the evaluator machine, and causes the machine to run the code
+in the evaluator global environment, print the result, and enter the
+evaluator’s driver loop.  We will also modify the evaluator so that interpreted
+expressions can call compiled procedures as well as interpreted ones.  We can
+then put a compiled procedure into the machine and use the evaluator to call
+it:
+</p>
+<pre class="lisp">(compile-and-go
+ '(define (factorial n)
+    (if (= n 1)
+        1
+        (* (factorial (- n 1)) n))))
+
+<i>;;; EC-Eval value:</i>
+<i>ok</i>
+
+<i>;;; EC-Eval input:</i>
+(factorial 5)
+
+<i>;;; EC-Eval value:</i>
+<i>120</i></pre>
+<p>To allow the evaluator to handle compiled procedures (for example, to evaluate
+the call to <code>factorial</code> above), we need to change the code at
+<code>apply-dispatch</code> (<a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e1" target="_blank" rel="noopener">5.4.1</a>) so that it recognizes compiled
+procedures (as distinct from compound or primitive procedures) and transfers
+control directly to the entry point of the compiled code:<a class="rfn" href="#fn-0199-1" id="fr-0199-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">apply-dispatch
+  (test (op primitive-procedure?) (reg proc))
+  (branch (label primitive-apply))
+  (test (op compound-procedure?) (reg proc))
+  (branch (label compound-apply))
+  (test (op compiled-procedure?) (reg proc))
+  (branch (label compiled-apply))
+  (goto (label unknown-procedure-type))
+
+compiled-apply
+  (restore continue)
+  (assign val
+          (op compiled-procedure-entry)
+          (reg proc))
+  (goto (reg val))</pre>
+<p>Note the restore of <code>continue</code> at <code>compiled-apply</code>.  Recall that the
+evaluator was arranged so that at <code>apply-dispatch</code>, the continuation would
+be at the top of the stack.  The compiled code entry point, on the other hand,
+expects the continuation to be in <code>continue</code>, so <code>continue</code> must be
+restored before the compiled code is executed.
+</p>
+<p>To enable us to run some compiled code when we start the evaluator machine, we
+add a <code>branch</code> instruction at the beginning of the evaluator machine,
+which causes the machine to go to a new entry point if the <code>flag</code> register
+is set.<a class="rfn" href="#fn-0199-2" id="fr-0199-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">;; branches if flag is set:
+(branch (label external-entry)) 
+read-eval-print-loop
+  (perform (op initialize-stack))
+  …</pre>
+<p><code>External-entry</code> assumes that the machine is started with <code>val</code>
+containing the location of an instruction sequence that puts a result into
+<code>val</code> and ends with <code>(goto (reg continue))</code>.  Starting at this entry
+point jumps to the location designated by <code>val</code>, but first assigns
+<code>continue</code> so that execution will return to <code>print-result</code>, which
+prints the value in <code>val</code> and then goes to the beginning of the
+evaluator’s read-eval-print loop.<a class="rfn" href="#fn-0199-3" id="fr-0199-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">external-entry
+  (perform (op initialize-stack))
+  (assign env (op get-global-environment))
+  (assign continue (label print-result))
+  (goto (reg val))</pre>
+<p>Now we can use the following procedure to compile a procedure definition,
+execute the compiled code, and run the read-eval-print loop so we can try the
+procedure.  Because we want the compiled code to return to the location in
+<code>continue</code> with its result in <code>val</code>, we compile the expression with a
+target of <code>val</code> and a linkage of <code>return</code>.  In order to transform the
+object code produced by the compiler into executable instructions for the
+evaluator register machine, we use the procedure <code>assemble</code> from the
+register-machine simulator (<a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2_002e2" target="_blank" rel="noopener">5.2.2</a>).  We then initialize the
+<code>val</code> register to point to the list of instructions, set the <code>flag</code>
+so that the evaluator will go to <code>external-entry</code>, and start the
+evaluator.
+</p>
+<pre class="lisp">(define (compile-and-go expression)
+  (let ((instructions
+         (assemble 
+          (statements
+           (compile 
+            expression 'val 'return))
+          eceval)))
+    (set! the-global-environment
+          (setup-environment))
+    (set-register-contents! 
+     eceval 'val instructions)
+    (set-register-contents! 
+     eceval 'flag true)
+    (start eceval)))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0199-1"><p>Of course,
+compiled procedures as well as interpreted procedures are compound
+(nonprimitive).  For compatibility with the terminology used in the
+explicit-control evaluator, in this section we will use “compound” to mean
+interpreted (as opposed to compiled). <a class="rback" href="#fr-0199-1" aria-label="Back to text">↩</a></p></li><li id="fn-0199-2"><p>Now that the evaluator machine starts with a <code>branch</code>, we
+must always initialize the <code>flag</code> register before starting the evaluator
+machine.  To start the machine at its ordinary read-eval-print loop, we could
+use
+</p>
+<pre class="lisp">(define (start-eceval)
+  (set! the-global-environment
+        (setup-environment))
+  (set-register-contents! eceval 'flag false)
+  (start eceval))</pre> <a class="rback" href="#fr-0199-2" aria-label="Back to text">↩</a></li><li id="fn-0199-3"><p>Since a compiled procedure is an
+object that the system may try to print, we also modify the system print
+operation <code>user-print</code> (from <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e4" target="_blank" rel="noopener">4.1.4</a>) so that it will not
+attempt to print the components of a compiled procedure:
+</p>
+<pre class="lisp">(define (user-print object)
+  (cond ((compound-procedure? object)
+         (display 
+          (list 'compound-procedure
+                (procedure-parameters object)
+                (procedure-body object)
+                '&lt;procedure-env&gt;)))
+        ((compiled-procedure? object)
+         (display '&lt;compiled-procedure&gt;))
+        (else (display object))))</pre> <a class="rback" href="#fr-0199-3" aria-label="Back to text">↩</a></li></ol></aside>

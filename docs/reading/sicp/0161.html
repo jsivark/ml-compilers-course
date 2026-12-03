@@ -1,0 +1,117 @@
+<h4 class="rsec"><span id="r0161-g_t5_002e1_002e1"></span><span class="rnum">5.1.1</span> A Language for Describing Register Machines <span class="rpart">part 1 of 2</span></h4>
+<p>Data-path and controller diagrams are adequate for representing simple machines
+such as <abbr>GCD</abbr>, but they are unwieldy for describing large machines such
+as a Lisp interpreter.  To make it possible to deal with complex machines, we
+will create a language that presents, in textual form, all the information
+given by the data-path and controller diagrams.  We will start with a notation
+that directly mirrors the diagrams.
+</p>
+<p>We define the data paths of a machine by describing the registers and the
+operations.  To describe a register, we give it a name and specify the buttons
+that control assignment to it.  We give each of these buttons a name and
+specify the source of the data that enters the register under the button’s
+control.  (The source is a register, a constant, or an operation.)  To describe
+an operation, we give it a name and specify its inputs (registers or
+constants).
+</p>
+<p>We define the controller of a machine as a sequence of 
+<em>instructions</em>
+together with 
+<em>labels</em> that identify 
+<em>entry points</em> in the
+sequence. An instruction is one of the following:
+</p>
+<ul>
+<li> The name of a data-path button to push to assign a value to a register.  (This
+corresponds to a box in the controller diagram.)
+
+</li><li> A <code>test</code> instruction, that performs a specified test.
+
+</li><li> A conditional branch (<code>branch</code> instruction) to a location indicated by a
+controller label, based on the result of the previous test.  (The test and
+branch together correspond to a diamond in the controller diagram.)  If the
+test is false, the controller should continue with the next instruction in the
+sequence.  Otherwise, the controller should continue with the instruction after
+the label.
+
+</li><li> An unconditional branch (<code>goto</code> instruction) naming a controller label at
+which to continue execution.
+
+</li></ul>
+<p>The machine starts at the beginning of the controller instruction sequence and
+stops when execution reaches the end of the sequence.  Except when a branch
+changes the flow of control, instructions are executed in the order in which
+they are listed.
+</p>
+<p><a href="#r0161-Figure-5_002e3">Figure 5.3</a> shows the <abbr>GCD</abbr> machine described in this way.  This
+example only hints at the generality of these descriptions, since the
+<abbr>GCD</abbr> machine is a very simple case: Each register has only one button,
+and each button and test is used only once in the controller.
+</p>
+<blockquote>
+<p><strong><span id="r0161-Figure-5_002e3"></span>Figure 5.3:</strong> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">↓</mo>
+</math> A specification of the <abbr>GCD</abbr>
+machine.
+</p>
+<pre class="lisp">(data-paths
+ (registers
+  ((name a)
+   (buttons ((name a&lt;-b) 
+             (source (register b)))))
+  ((name b)
+   (buttons ((name b&lt;-t)
+             (source (register t)))))
+  ((name t)
+   (buttons ((name t&lt;-r)
+             (source (operation rem))))))
+ (operations
+  ((name rem)
+   (inputs (register a) (register b)))
+  ((name =)
+   (inputs (register b) (constant 0)))))
+
+(controller
+ test-b                ; label
+   (test =)            ; test
+   (branch 
+    (label gcd-done))  ; conditional branch
+   (t&lt;-r)              ; button push
+   (a&lt;-b)              ; button push
+   (b&lt;-t)              ; button push
+   (goto 
+    (label test-b))    ; unconditional branch
+ gcd-done)             ; label</pre>
+
+</blockquote>
+<p>Unfortunately, it is difficult to read such a description.  In order to
+understand the controller instructions we must constantly refer back to the
+definitions of the button names and the operation names, and to understand what
+the buttons do we may have to refer to the definitions of the operation names.
+We will thus transform our notation to combine the information from the
+data-path and controller descriptions so that we see it all together.
+</p>
+<p>To obtain this form of description, we will replace the arbitrary button and
+operation names by the definitions of their behavior.  That is, instead of
+saying (in the controller) “Push button <code>t&lt;-r</code>” and separately saying
+(in the data paths) “Button <code>t&lt;-r</code> assigns the value of the <code>rem</code>
+operation to register <code>t</code>” and “The <code>rem</code> operation’s inputs are
+the contents of registers <code>a</code> and <code>b</code>,” we will say (in the
+controller) “Push the button that assigns to register <code>t</code> the value of
+the <code>rem</code> operation on the contents of registers <code>a</code> and <code>b</code>.”
+Similarly, instead of saying (in the controller) “Perform the <code>=</code> test”
+and separately saying (in the data paths) “The <code>=</code> test operates on the
+contents of register <code>b</code> and the constant 0,” we will say “Perform the
+<code>=</code> test on the contents of register <code>b</code> and the constant 0.”  We
+will omit the data-path description, leaving only the controller sequence.
+Thus, the <abbr>GCD</abbr> machine is described as follows:
+</p>
+<pre class="lisp">(controller
+ test-b
+   (test (op =) (reg b) (const 0))
+   (branch (label gcd-done))
+   (assign t (op rem) (reg a) (reg b))
+   (assign a (reg b))
+   (assign b (reg t))
+   (goto (label test-b))
+ gcd-done)</pre>

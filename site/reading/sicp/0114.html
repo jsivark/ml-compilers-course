@@ -1,0 +1,442 @@
+<h4 class="rsec"><span class="rnum">3.5.4</span> Streams and Delayed Evaluation <span class="rpart">part 2 of 2</span></h4>
+<figure class="rfig" id="r0114-Figure-3_002e35"><img src="reading/sicp/fig/chap3/Fig3.35b.std.svg" alt="Figure 3.35" width="402" height="350" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.35:</strong> Signal-flow diagram for the solution to a second-order linear differential equation.</p>
+</figcaption></figure>
+<blockquote>
+<p><strong>Exercise 3.79:</strong> Generalize the <code>solve-2nd</code>
+procedure of <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e78" target="_blank" rel="noopener">Exercise 3.78</a> so that it can be used to solve general
+second-order differential equations <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>d</mi>
+      <mn>2</mn>
+    </msup>
+    <mi>y</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>d</mi>
+    <msup>
+      <mi>t</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>=</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>d</mi>
+    <mi>y</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>d</mi>
+    <mi>t</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.
+</p></blockquote>
+<figure class="rfig" id="r0114-Figure-3_002e36"><img src="reading/sicp/fig/chap3/Fig3.36.std.svg" alt="Figure 3.36" width="364" height="196" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.36:</strong> A series RLC circuit.</p>
+</figcaption></figure>
+<blockquote>
+<p><strong>Exercise 3.80:</strong> A 
+<em>series RLC circuit</em>
+consists of a resistor, a capacitor, and an inductor connected in series, as
+shown in <a href="#r0114-Figure-3_002e36">Figure 3.36</a>.  If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>R</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>L</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math> are the resistance,
+inductance, and capacitance, then the relations between voltage <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>v</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> and
+current <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> for the three components are described by the equations
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>v</mi>
+          <mi>R</mi>
+        </msub>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <msub>
+          <mi>i</mi>
+          <mi>R</mi>
+        </msub>
+        <mi>R</mi>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>v</mi>
+          <mi>L</mi>
+        </msub>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mi>L</mi>
+        <mspace width="thinmathspace"/>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <msub>
+                <mi>i</mi>
+                <mi>L</mi>
+              </msub>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>t</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>i</mi>
+          <mi>C</mi>
+        </msub>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mi>C</mi>
+        <mspace width="thinmathspace"/>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <msub>
+                <mi>v</mi>
+                <mi>C</mi>
+              </msub>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>t</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+and the circuit connections dictate the relations
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>i</mi>
+          <mi>R</mi>
+        </msub>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <msub>
+          <mi>i</mi>
+          <mi>L</mi>
+        </msub>
+        <mo>=</mo>
+        <mo>−</mo>
+        <msub>
+          <mi>i</mi>
+          <mi>C</mi>
+        </msub>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msub>
+          <mi>v</mi>
+          <mi>C</mi>
+        </msub>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <msub>
+          <mi>v</mi>
+          <mi>L</mi>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>v</mi>
+          <mi>R</mi>
+        </msub>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+Combining these equations shows that the state of the circuit (summarized by
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>v</mi>
+    <mi>C</mi>
+  </msub>
+</math>, the voltage across the capacitor, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>i</mi>
+    <mi>L</mi>
+  </msub>
+</math>, the current in
+the inductor) is described by the pair of differential equations
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <msub>
+                <mi>v</mi>
+                <mi>C</mi>
+              </msub>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>t</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mo>−</mo>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>i</mi>
+              <mi>L</mi>
+            </msub>
+            <mi>C</mi>
+          </mfrac>
+        </mrow>
+        <mspace width="thinmathspace"/>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <msub>
+                <mi>i</mi>
+                <mi>L</mi>
+              </msub>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>t</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mn>1</mn>
+            <mi>L</mi>
+          </mfrac>
+        </mrow>
+        <mspace width="thinmathspace"/>
+        <msub>
+          <mi>v</mi>
+          <mi>C</mi>
+        </msub>
+        <mo>−</mo>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mi>R</mi>
+            <mi>L</mi>
+          </mfrac>
+        </mrow>
+        <mspace width="thinmathspace"/>
+        <msub>
+          <mi>i</mi>
+          <mi>L</mi>
+        </msub>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+The signal-flow diagram representing this system of differential equations is
+shown in <a href="#r0114-Figure-3_002e37">Figure 3.37</a>.
+</p></blockquote>
+<figure class="rfig" id="r0114-Figure-3_002e37"><img src="reading/sicp/fig/chap3/Fig3.37.std.svg" alt="Figure 3.37" width="382" height="444" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.37:</strong> A signal-flow diagram for the solution to a series RLC circuit.</p>
+</figcaption></figure>
+<blockquote>
+<p>Write a procedure <code>RLC</code> that takes as arguments the parameters <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>R</mi>
+</math>,
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>L</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math> of the circuit and the time increment <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>t</mi>
+  </mrow>
+</math>.  In a manner
+similar to that of the <code>RC</code> procedure of <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e73" target="_blank" rel="noopener">Exercise 3.73</a>, <code>RLC</code>
+should produce a procedure that takes the initial values of the state
+variables, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>v</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <msub>
+        <mi>C</mi>
+        <mn>0</mn>
+      </msub>
+    </mrow>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>i</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <msub>
+        <mi>L</mi>
+        <mn>0</mn>
+      </msub>
+    </mrow>
+  </msub>
+</math>, and produces a pair (using
+<code>cons</code>) of the streams of states <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>v</mi>
+    <mi>C</mi>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>i</mi>
+    <mi>L</mi>
+  </msub>
+</math>.  Using
+<code>RLC</code>, generate the pair of streams that models the behavior of a series
+RLC circuit with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>R</mi>
+</math> = 1 ohm, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math> = 0.2 farad, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>L</mi>
+</math> = 1 henry, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>t</mi>
+  </mrow>
+</math>
+= 0.1 second, and initial values <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>i</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <msub>
+        <mi>L</mi>
+        <mn>0</mn>
+      </msub>
+    </mrow>
+  </msub>
+</math> = 0 amps and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>v</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <msub>
+        <mi>C</mi>
+        <mn>0</mn>
+      </msub>
+    </mrow>
+  </msub>
+</math> =
+10 volts.
+</p></blockquote>
+<h5 class="rsub">Normal-order evaluation</h5>
+<p>The examples in this section illustrate how the explicit use of <code>delay</code>
+and <code>force</code> provides great programming flexibility, but the same examples
+also show how this can make our programs more complex.  Our new <code>integral</code>
+procedure, for instance, gives us the power to model systems with loops, but we
+must now remember that <code>integral</code> should be called with a delayed
+integrand, and every procedure that uses <code>integral</code> must be aware of this.
+In effect, we have created two classes of procedures: ordinary procedures and
+procedures that take delayed arguments.  In general, creating separate classes
+of procedures forces us to create separate classes of higher-order procedures
+as well.<a class="rfn" href="#fn-0114-1" id="fr-0114-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>One way to avoid the need for two different classes of procedures is to make
+all procedures take delayed arguments.  We could adopt a model of evaluation in
+which all arguments to procedures are automatically delayed and arguments are
+forced only when they are actually needed (for example, when they are required
+by a primitive operation).  This would transform our language to use
+normal-order evaluation, which we first described when we introduced the
+substitution model for evaluation in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e5" target="_blank" rel="noopener">1.1.5</a>.  Converting to
+normal-order evaluation provides a uniform and elegant way to simplify the use
+of delayed evaluation, and this would be a natural strategy to adopt if we were
+concerned only with stream processing.  In <a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#g_t4_002e2" target="_blank" rel="noopener">4.2</a>, after we have
+studied the evaluator, we will see how to transform our language in just this
+way.  Unfortunately, including delays in procedure calls wreaks havoc with our
+ability to design programs that depend on the order of events, such as programs
+that use assignment, mutate data, or perform input or output.  Even the single
+<code>delay</code> in <code>cons-stream</code> can cause great confusion, as illustrated by
+<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e51" target="_blank" rel="noopener">Exercise 3.51</a> and <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e52" target="_blank" rel="noopener">Exercise 3.52</a>.  As far as anyone knows,
+mutability and delayed evaluation do not mix well in programming languages, and
+devising ways to deal with both of these at once is an active area of research.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0114-1"><p>This is a small reflection, in Lisp, of the difficulties that
+conventional strongly typed languages such as Pascal have in coping with
+higher-order procedures.  In such languages, the programmer must specify the
+data types of the arguments and the result of each procedure: number, logical
+value, sequence, and so on.  Consequently, we could not express an abstraction
+such as “map a given procedure <code>proc</code> over all the elements in a
+sequence” by a single higher-order procedure such as <code>stream-map</code>.
+Rather, we would need a different mapping procedure for each different
+combination of argument and result data types that might be specified for a
+<code>proc</code>.  Maintaining a practical notion of “data type” in the presence
+of higher-order procedures raises many difficult issues.  One way of dealing
+with this problem is illustrated by the language ML (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Gordon-et-al_002e-1979" target="_blank" rel="noopener">Gordon et al. 1979</a>), 
+whose “polymorphic data types” include templates for
+higher-order transformations between data types.  Moreover, data types for most
+procedures in ML are never explicitly declared by the programmer.  Instead, ML
+includes a 
+<em>type-inferencing</em> mechanism that uses information in the
+environment to deduce the data types for newly defined procedures. <a class="rback" href="#fr-0114-1" aria-label="Back to text">↩</a></p></li></ol></aside>

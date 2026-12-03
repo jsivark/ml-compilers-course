@@ -1,0 +1,147 @@
+<h4 class="rsec"><span id="r0041-g_t2_002e2_002e2"></span><span class="rnum">2.2.2</span> Hierarchical Structures <span class="rpart">part 1 of 2</span></h4>
+<p>The representation of sequences in terms of lists generalizes naturally to
+represent sequences whose elements may themselves be sequences.  For example,
+we can regard the object <code>((1 2) 3 4)</code> constructed by
+</p>
+<pre class="lisp">(cons (list 1 2) (list 3 4))</pre>
+<p>as a list of three items, the first of which is itself a list, <code>(1 2)</code>.
+Indeed, this is suggested by the form in which the result is printed by the
+interpreter.  <a href="#r0041-Figure-2_002e5">Figure 2.5</a> shows the representation of
+this structure in terms of pairs.
+</p>
+<figure class="rfig" id="r0041-Figure-2_002e5"><img src="reading/sicp/fig/chap2/Fig2.5e.std.svg" alt="Figure 2.5" width="467" height="232" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.5:</strong> Structure formed by <code>(cons (list 1 2) (list 3 4))</code>.</p>
+</figcaption></figure>
+<p>Another way to think of sequences whose elements are sequences is as
+
+<em>trees</em>.  The elements of the sequence are the branches of the tree,
+and elements that are themselves sequences are subtrees.  <a href="#r0041-Figure-2_002e6">Figure 2.6</a>
+shows the structure in <a href="#r0041-Figure-2_002e5">Figure 2.5</a> viewed as a tree.
+</p>
+<figure class="rfig" id="r0041-Figure-2_002e6"><img src="reading/sicp/fig/chap2/Fig2.6b.std.svg" alt="Figure 2.6" width="135" height="153" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.6:</strong> The list structure in <a href="#r0041-Figure-2_002e5">Figure 2.5</a> viewed as a tree.</p>
+</figcaption></figure>
+<p>Recursion is a natural tool for dealing with tree structures, since we can
+often reduce operations on trees to operations on their branches, which reduce
+in turn to operations on the branches of the branches, and so on, until we
+reach the leaves of the tree.  As an example, compare the <code>length</code>
+procedure of <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e1" target="_blank" rel="noopener">2.2.1</a> with the <code>count-leaves</code> procedure, which
+returns the total number of leaves of a tree:
+</p>
+<pre class="lisp">(define x (cons (list 1 2) (list 3 4)))</pre>
+<pre class="lisp">(length x)
+<i>3</i></pre>
+<pre class="lisp">(count-leaves x)
+<i>4</i>
+
+(list x x)
+<i>(((1 2) 3 4) ((1 2) 3 4))</i>
+
+(length (list x x))
+<i>2</i>
+
+(count-leaves (list x x))
+<i>8</i></pre>
+<p>To implement <code>count-leaves</code>, recall the recursive plan for computing
+<code>length</code>:
+</p>
+<ul>
+<li> <code>Length</code> of a list <code>x</code> is 1 plus <code>length</code> of the
+<code>cdr</code> of <code>x</code>.
+
+</li><li> <code>Length</code> of the empty list is 0.
+
+</li></ul>
+<p><code>Count-leaves</code> is similar.  The value for the empty list is the same:
+</p>
+<ul>
+<li> <code>Count-leaves</code> of the empty list is 0.
+
+</li></ul>
+<p>But in the reduction step, where we strip off the <code>car</code> of the list, we
+must take into account that the <code>car</code> may itself be a tree whose leaves we
+need to count.  Thus, the appropriate reduction step is
+</p>
+<ul>
+<li> <code>Count-leaves</code> of a tree <code>x</code> is <code>count-leaves</code> of the <code>car</code>
+of <code>x</code> plus <code>count-leaves</code> of the <code>cdr</code> of <code>x</code>.
+
+</li></ul>
+<p>Finally, by taking <code>car</code>s we reach actual leaves, so we need another base
+case:
+</p>
+<ul>
+<li> <code>Count-leaves</code> of a leaf is 1.
+
+</li></ul>
+<p>To aid in writing recursive procedures on trees, Scheme provides the primitive
+predicate <code>pair?</code>, which tests whether its argument is a pair.  Here is
+the complete procedure:<a class="rfn" href="#fn-0041-1" id="fr-0041-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (count-leaves x)
+  (cond ((null? x) 0)
+        ((not (pair? x)) 1)
+        (else (+ (count-leaves (car x))
+                 (count-leaves (cdr x))))))</pre>
+<blockquote>
+<p><strong>Exercise 2.24:</strong> Suppose we evaluate the
+expression <code>(list 1 (list 2 (list 3 4)))</code>.  Give the result printed by the
+interpreter, the corresponding box-and-pointer structure, and the
+interpretation of this as a tree (as in <a href="#r0041-Figure-2_002e6">Figure 2.6</a>).
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.25:</strong> Give combinations of <code>car</code>s
+and <code>cdr</code>s that will pick 7 from each of the following lists:
+</p>
+<pre class="lisp">(1 3 (5 7) 9)
+((7))
+(1 (2 (3 (4 (5 (6 7))))))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.26:</strong> Suppose we define <code>x</code> and
+<code>y</code> to be two lists:
+</p>
+<pre class="lisp">(define x (list 1 2 3))
+(define y (list 4 5 6))</pre>
+
+<p>What result is printed by the interpreter in response to evaluating each of the
+following expressions:
+</p>
+<pre class="lisp">(append x y)
+(cons x y)
+(list x y)</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.27:</strong> Modify your <code>reverse</code>
+procedure of <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e18" target="_blank" rel="noopener">Exercise 2.18</a> to produce a <code>deep-reverse</code> procedure
+that takes a list as argument and returns as its value the list with its
+elements reversed and with all sublists deep-reversed as well.  For example,
+</p>
+<pre class="lisp">(define x 
+  (list (list 1 2) (list 3 4)))
+
+x
+<i>((1 2) (3 4))</i>
+
+(reverse x)
+<i>((3 4) (1 2))</i>
+
+(deep-reverse x)
+<i>((4 3) (2 1))</i></pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0041-Exercise-2_002e28"></span>Exercise 2.28:</strong> Write a procedure <code>fringe</code>
+that takes as argument a tree (represented as a list) and returns a list whose
+elements are all the leaves of the tree arranged in left-to-right order.  For
+example,
+</p>
+<pre class="lisp">(define x 
+  (list (list 1 2) (list 3 4)))
+
+(fringe x)
+<i>(1 2 3 4)</i>
+
+(fringe (list x x))
+<i>(1 2 3 4 1 2 3 4)</i></pre>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0041-1"><p>The order of the first two clauses in the
+<code>cond</code> matters, since the empty list satisfies <code>null?</code> and also is
+not a pair. <a class="rback" href="#fr-0041-1" aria-label="Back to text">↩</a></p></li></ol></aside>

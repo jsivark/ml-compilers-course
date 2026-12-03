@@ -1,0 +1,140 @@
+<h4 class="rsec"><span class="rnum">3.1.3</span> The Costs of Introducing Assignment <span class="rpart">part 2 of 2</span></h4>
+<p>In the first situation, the two bank accounts are distinct.  Transactions made
+by Peter will not affect Paul’s account, and vice versa.  In the second
+situation, however, we have defined <code>paul-acc</code> to be <em>the same thing</em>
+as <code>peter-acc</code>.  In effect, Peter and Paul now have a joint bank account,
+and if Peter makes a withdrawal from <code>peter-acc</code> Paul will observe less
+money in <code>paul-acc</code>.  These two similar but distinct situations can cause
+confusion in building computational models.  With the shared account, in
+particular, it can be especially confusing that there is one object (the bank
+account) that has two different names (<code>peter-acc</code> and <code>paul-acc</code>);
+if we are searching for all the places in our program where <code>paul-acc</code> can
+be changed, we must remember to look also at things that change
+<code>peter-acc</code>.<a class="rfn" href="#fn-0080-1" id="fr-0080-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>With reference to the above remarks on “sameness” and “change,” observe
+that if Peter and Paul could only examine their bank balances, and could not
+perform operations that changed the balance, then the issue of whether the two
+accounts are distinct would be moot.  In general, so long as we never modify
+data objects, we can regard a compound data object to be precisely the totality
+of its pieces.  For example, a rational number is determined by giving its
+numerator and its denominator.  But this view is no longer valid in the
+presence of change, where a compound data object has an “identity” that is
+something different from the pieces of which it is composed.  A bank account is
+still “the same” bank account even if we change the balance by making a
+withdrawal; conversely, we could have two different bank accounts with the same
+state information.  This complication is a consequence, not of our programming
+language, but of our perception of a bank account as an object.  We do not, for
+example, ordinarily regard a rational number as a changeable object with
+identity, such that we could change the numerator and still have “the same”
+rational number.
+</p>
+<h5 class="rsub">Pitfalls of imperative programming</h5>
+<p>In contrast to functional programming, programming that makes extensive use of
+assignment is known as 
+<em>imperative programming</em>.  In addition to
+raising complications about computational models, programs written in
+imperative style are susceptible to bugs that cannot occur in functional
+programs.  For example, recall the iterative factorial program from 
+<a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e1" target="_blank" rel="noopener">1.2.1</a>:
+</p>
+<pre class="lisp">(define (factorial n)
+  (define (iter product counter)
+    (if (&gt; counter n)
+        product
+        (iter (* counter product)
+              (+ counter 1))))
+  (iter 1 1))</pre>
+<p>Instead of passing arguments in the internal iterative loop, we could adopt a
+more imperative style by using explicit assignment to update the values of the
+variables <code>product</code> and <code>counter</code>:
+</p>
+<pre class="lisp">(define (factorial n)
+  (let ((product 1)
+        (counter 1))
+    (define (iter)
+      (if (&gt; counter n)
+          product
+          (begin (set! product (* counter 
+                                  product))
+                 (set! counter (+ counter 1))
+                 (iter))))
+    (iter)))</pre>
+<p>This does not change the results produced by the program, but it does introduce
+a subtle trap.  How do we decide the order of the assignments?  As it happens,
+the program is correct as written.  But writing the assignments in the opposite
+order
+</p>
+<pre class="lisp">(set! counter (+ counter 1))
+(set! product (* counter product))</pre>
+<p>would have produced a different, incorrect result.  In general, programming
+with assignment forces us to carefully consider the relative orders of the
+assignments to make sure that each statement is using the correct version of
+the variables that have been changed.  This issue simply does not arise in
+functional programs.<a class="rfn" href="#fn-0080-2" id="fr-0080-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>The complexity of imperative programs becomes even worse if we consider
+applications in which several processes execute concurrently.  We will return
+to this in <a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#g_t3_002e4" target="_blank" rel="noopener">3.4</a>.  First, however, we will address the issue of
+providing a computational model for expressions that involve assignment, and
+explore the uses of objects with local state in designing simulations.
+</p>
+<blockquote>
+<p><strong>Exercise 3.7:</strong> Consider the bank account objects
+created by <code>make-account</code>, with the password modification described in
+<a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#Exercise-3_002e3" target="_blank" rel="noopener">Exercise 3.3</a>.  Suppose that our banking system requires the ability to
+make joint accounts.  Define a procedure <code>make-joint</code> that accomplishes
+this.  <code>Make-joint</code> should take three arguments.  The first is a
+password-protected account.  The second argument must match the password with
+which the account was defined in order for the <code>make-joint</code> operation to
+proceed.  The third argument is a new password.  <code>Make-joint</code> is to create
+an additional access to the original account using the new password.  For
+example, if <code>peter-acc</code> is a bank account with password
+<code>open-sesame</code>, then
+</p>
+<pre class="lisp">(define paul-acc
+  (make-joint peter-acc 
+              'open-sesame 
+              'rosebud))</pre>
+
+<p>will allow one to make transactions on <code>peter-acc</code> using the name
+<code>paul-acc</code> and the password <code>rosebud</code>.  You may wish to modify your
+solution to <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#Exercise-3_002e3" target="_blank" rel="noopener">Exercise 3.3</a> to accommodate this new feature.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.8:</strong> When we defined the evaluation
+model in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e3" target="_blank" rel="noopener">1.1.3</a>, we said that the first step in evaluating an
+expression is to evaluate its subexpressions.  But we never specified the order
+in which the subexpressions should be evaluated (e.g., left to right or right
+to left).  When we introduce assignment, the order in which the arguments to a
+procedure are evaluated can make a difference to the result.  Define a simple
+procedure <code>f</code> such that evaluating 
+</p>
+<pre class="lisp">(+ (f 0) (f 1))</pre>
+
+<p>will return 0 if
+the arguments to <code>+</code> are evaluated from left to right but will return 1 if
+the arguments are evaluated from right to left.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0080-1"><p>The phenomenon of a single computational object
+being accessed by more than one name is known as 
+<em>aliasing</em>.  The joint
+bank account situation illustrates a very simple example of an alias.  In
+<a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3" target="_blank" rel="noopener">3.3</a> we will see much more complex examples, such as “distinct”
+compound data structures that share parts.  Bugs can occur in our programs if
+we forget that a change to an object may also, as a “side effect,” change a
+“different” object because the two “different” objects are actually a
+single object appearing under different aliases.  These so-called
+
+<em>side-effect bugs</em> are so difficult to locate and to analyze that some
+people have proposed that programming languages be designed in such a way as to
+not allow side effects or aliasing (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Lampson-et-al_002e-1981" target="_blank" rel="noopener">Lampson et al. 1981</a>; 
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Morris-et-al_002e-1980" target="_blank" rel="noopener">Morris et al. 1980</a>). <a class="rback" href="#fr-0080-1" aria-label="Back to text">↩</a></p></li><li id="fn-0080-2"><p>In view of this, it is ironic that introductory
+programming is most often taught in a highly imperative style.  This may be a
+vestige of a belief, common throughout the 1960s and 1970s, that programs that
+call procedures must inherently be less efficient than programs that perform
+assignments.  (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Steele-1977" target="_blank" rel="noopener">Steele 1977</a> debunks this argument.)  Alternatively it may
+reflect a view that step-by-step assignment is easier for beginners to
+visualize than procedure call.  Whatever the reason, it often saddles beginning
+programmers with “should I set this variable before or after that one”
+concerns that can complicate programming and obscure the important ideas. <a class="rback" href="#fr-0080-2" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,178 @@
+<h4 class="rsec"><span class="rnum">2.2.1</span> Representing Sequences <span class="rpart">part 2 of 3</span></h4>
+<p>Often we <code>cdr</code> down the whole list.  To aid in this, Scheme includes a
+primitive predicate <code>null?</code>, which tests whether its argument is the empty
+list.  The procedure <code>length</code>, which returns the number of items in a
+list, illustrates this typical pattern of use:
+</p>
+<pre class="lisp">(define (length items)
+  (if (null? items)
+      0
+      (+ 1 (length (cdr items)))))
+
+(define odds
+  (list 1 3 5 7))
+
+(length odds)
+<i>4</i></pre>
+<p>The <code>length</code> procedure implements a simple recursive plan. The reduction
+step is:
+</p>
+<ul>
+<li> The <code>length</code> of any list is 1 plus the <code>length</code> of the <code>cdr</code> of
+the list.
+
+</li></ul>
+<p>This is applied successively until we reach the base case:
+</p>
+<ul>
+<li> The <code>length</code> of the empty list is 0.
+
+</li></ul>
+<p>We could also compute <code>length</code> in an iterative style:
+</p>
+<pre class="lisp">(define (length items)
+  (define (length-iter a count)
+    (if (null? a)
+        count
+        (length-iter (cdr a) 
+                     (+ 1 count))))
+  (length-iter items 0))</pre>
+<p>Another conventional programming technique is to “<code>cons</code> up” an answer
+list while <code>cdr</code>ing down a list, as in the procedure <code>append</code>, which
+takes two lists as arguments and combines their elements to make a new list:
+</p>
+<pre class="lisp">(append squares odds)
+<i>(1 4 9 16 25 1 3 5 7)</i>
+
+(append odds squares)
+<i>(1 3 5 7 1 4 9 16 25)</i></pre>
+<p><code>Append</code> is also implemented using a recursive plan.  To <code>append</code>
+lists <code>list1</code> and <code>list2</code>, do the following:
+</p>
+<ul>
+<li> If <code>list1</code> is the empty list, then the result is just <code>list2</code>.
+
+</li><li> Otherwise, <code>append</code> the <code>cdr</code> of <code>list1</code> and <code>list2</code>, and
+<code>cons</code> the <code>car</code> of <code>list1</code> onto the result:
+
+</li></ul>
+<pre class="lisp">(define (append list1 list2)
+  (if (null? list1)
+      list2
+      (cons (car list1) 
+            (append (cdr list1) 
+                    list2))))</pre>
+<blockquote>
+<p><strong>Exercise 2.17:</strong> Define a procedure
+<code>last-pair</code> that returns the list that contains only the last element of a
+given (nonempty) list:
+</p>
+<pre class="lisp">(last-pair (list 23 72 149 34))
+<i>(34)</i></pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0039-Exercise-2_002e18"></span>Exercise 2.18:</strong> Define a procedure <code>reverse</code>
+that takes a list as argument and returns a list of the same elements in
+reverse order:
+</p>
+<pre class="lisp">(reverse (list 1 4 9 16 25))
+<i>(25 16 9 4 1)</i></pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.19:</strong> Consider the change-counting
+program of <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e2" target="_blank" rel="noopener">1.2.2</a>.  It would be nice to be able to easily change
+the currency used by the program, so that we could compute the number of ways
+to change a British pound, for example.  As the program is written, the
+knowledge of the currency is distributed partly into the procedure
+<code>first-denomination</code> and partly into the procedure <code>count-change</code>
+(which knows that there are five kinds of U.S. coins).  It would be nicer to be
+able to supply a list of coins to be used for making change.
+</p>
+<p>We want to rewrite the procedure <code>cc</code> so that its second argument is a
+list of the values of the coins to use rather than an integer specifying which
+coins to use.  We could then have lists that defined each kind of currency:
+</p>
+<pre class="lisp">(define us-coins 
+  (list 50 25 10 5 1))
+
+(define uk-coins 
+  (list 100 50 20 10 5 2 1 0.5))</pre>
+
+<p>We could then call <code>cc</code> as follows:
+</p>
+<pre class="lisp">(cc 100 us-coins)
+<i>292</i></pre>
+
+<p>To do this will require changing the program <code>cc</code> somewhat.  It will still
+have the same form, but it will access its second argument differently, as
+follows:
+</p>
+<pre class="lisp">(define (cc amount coin-values)
+  (cond ((= amount 0) 
+         1)
+        ((or (&lt; amount 0) 
+             (no-more? coin-values)) 
+         0)
+        (else
+         (+ (cc 
+             amount
+             (except-first-denomination 
+              coin-values))
+            (cc 
+             (- amount
+                (first-denomination 
+                 coin-values))
+             coin-values)))))</pre>
+
+<p>Define the procedures <code>first-denomination</code>,
+<code>except-first-denomination</code> and <code>no-more?</code> in terms of primitive
+operations on list structures.  Does the order of the list <code>coin-values</code>
+affect the answer produced by <code>cc</code>?  Why or why not?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.20:</strong> The procedures <code>+</code>,
+<code>*</code>, and <code>list</code> take arbitrary numbers of arguments. One way to
+define such procedures is to use <code>define</code> with 
+<em>dotted-tail notation</em>.  
+In a procedure definition, a parameter list that has a dot before
+the last parameter name indicates that, when the procedure is called, the
+initial parameters (if any) will have as values the initial arguments, as
+usual, but the final parameter’s value will be a 
+<em>list</em> of any
+remaining arguments.  For instance, given the definition
+</p>
+<pre class="lisp">(define (f x y . z) ⟨body⟩)</pre>
+
+<p>the procedure <code>f</code> can be called with two or more arguments.  If we
+evaluate
+</p>
+<pre class="lisp">(f 1 2 3 4 5 6)</pre>
+
+<p>then in the body of <code>f</code>, <code>x</code> will be 1, <code>y</code> will be 2, and
+<code>z</code> will be the list <code>(3 4 5 6)</code>.  Given the definition
+</p>
+<pre class="lisp">(define (g . w) ⟨body⟩)</pre>
+
+<p>the procedure <code>g</code> can be called with zero or more arguments.  If we
+evaluate
+</p>
+<pre class="lisp">(g 1 2 3 4 5 6)</pre>
+
+<p>then in the body of <code>g</code>, <code>w</code> will be the list <code>(1 2 3 4 5
+6)</code>.<a class="rfn" href="#fn-0039-1" id="fr-0039-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>Use this notation to write a procedure <code>same-parity</code> that takes one or
+more integers and returns a list of all the arguments that have the same
+even-odd parity as the first argument.  For example,
+</p>
+<pre class="lisp">(same-parity 1 2 3 4 5 6 7)
+<i>(1 3 5 7)</i>
+
+(same-parity 2 3 4 5 6 7)
+<i>(2 4 6)</i></pre>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0039-1"><p>To define <code>f</code> and <code>g</code> using <code>lambda</code> we would
+write
+</p>
+<pre class="lisp">(define f (lambda (x y . z) ⟨body⟩))
+(define g (lambda w ⟨body⟩))</pre> <a class="rback" href="#fr-0039-1" aria-label="Back to text">↩</a></li></ol></aside>

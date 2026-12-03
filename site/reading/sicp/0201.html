@@ -1,0 +1,154 @@
+<h4 class="rsec"><span class="rnum">5.5.7</span> Interfacing Compiled Code to the Evaluator <span class="rpart">part 3 of 3</span></h4>
+<blockquote>
+<p><strong><span id="r0201-Exercise-5_002e45"></span>Exercise 5.45:</strong> By comparing the stack operations
+used by compiled code to the stack operations used by the evaluator for the
+same computation, we can determine the extent to which the compiler optimizes
+use of the stack, both in speed (reducing the total number of stack operations)
+and in space (reducing the maximum stack depth).  Comparing this optimized
+stack use to the performance of a special-purpose machine for the same
+computation gives some indication of the quality of the compiler.
+</p>
+<ol>
+<li> <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#Exercise-5_002e27" target="_blank" rel="noopener">Exercise 5.27</a> asked you to determine, as a function of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, the number
+of pushes and the maximum stack depth needed by the evaluator to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math>
+using the recursive factorial procedure given above.  <a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#Exercise-5_002e14" target="_blank" rel="noopener">Exercise 5.14</a> asked
+you to do the same measurements for the special-purpose factorial machine shown
+in <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Figure-5_002e11" target="_blank" rel="noopener">Figure 5.11</a>. Now perform the same analysis using the compiled
+<code>factorial</code> procedure.
+
+<p>Take the ratio of the number of pushes in the compiled version to the number of
+pushes in the interpreted version, and do the same for the maximum stack depth.
+Since the number of operations and the stack depth used to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math>  are
+linear in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, these ratios should approach constants as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> becomes large.
+What are these constants?  Similarly, find the ratios of the stack usage in the
+special-purpose machine to the usage in the interpreted version.
+</p>
+<p>Compare the ratios for special-purpose versus interpreted code to the ratios
+for compiled versus interpreted code.  You should find that the special-purpose
+machine does much better than the compiled code, since the hand-tailored
+controller code should be much better than what is produced by our rudimentary
+general-purpose compiler.
+</p>
+</li><li> Can you suggest improvements to the compiler that would help it generate code
+that would come closer in performance to the hand-tailored version?
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.46:</strong> Carry out an analysis like the
+one in <a href="#r0201-Exercise-5_002e45">Exercise 5.45</a> to determine the effectiveness of compiling the
+tree-recursive Fibonacci procedure
+</p>
+<pre class="lisp">(define (fib n)
+  (if (&lt; n 2)
+      n
+      (+ (fib (- n 1)) (fib (- n 2)))))</pre>
+
+<p>compared to the effectiveness of using the special-purpose Fibonacci machine of
+<a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Figure-5_002e12" target="_blank" rel="noopener">Figure 5.12</a>.  (For measurement of the interpreted performance, see
+<a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#Exercise-5_002e29" target="_blank" rel="noopener">Exercise 5.29</a>.)  For Fibonacci, the time resource used is not linear in
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>;</mo>
+  </mrow>
+</math> hence the ratios of stack operations will not approach a limiting value
+that is independent of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0201-Exercise-5_002e47"></span>Exercise 5.47:</strong> This section described how to
+modify the explicit-control evaluator so that interpreted code can call
+compiled procedures.  Show how to modify the compiler so that compiled
+procedures can call not only primitive procedures and compiled procedures, but
+interpreted procedures as well.  This requires modifying
+<code>compile-procedure-call</code> to handle the case of compound (interpreted)
+procedures.  Be sure to handle all the same <code>target</code> and <code>linkage</code>
+combinations as in <code>compile-proc-appl</code>.  To do the actual procedure
+application, the code needs to jump to the evaluator’s <code>compound-apply</code>
+entry point.  This label cannot be directly referenced in object code (since
+the assembler requires that all labels referenced by the code it is assembling
+be defined there), so we will add a register called <code>compapp</code> to the
+evaluator machine to hold this entry point, and add an instruction to
+initialize it:
+</p>
+<pre class="lisp">  (assign compapp (label compound-apply))
+  ;; branches if flag is set:
+  (branch (label external-entry))
+read-eval-print-loop …</pre>
+
+<p>To test your code, start by defining a procedure <code>f</code> that calls a
+procedure <code>g</code>.  Use <code>compile-and-go</code> to compile the definition of
+<code>f</code> and start the evaluator.  Now, typing at the evaluator, define
+<code>g</code> and try to call <code>f</code>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.48:</strong> The <code>compile-and-go</code>
+interface implemented in this section is awkward, since the compiler can be
+called only once (when the evaluator machine is started).  Augment the
+compiler-interpreter interface by providing a <code>compile-and-run</code> primitive
+that can be called from within the explicit-control evaluator as follows:
+</p>
+<pre class="lisp"><i>;;; EC-Eval input:</i>
+(compile-and-run
+ '(define (factorial n)
+    (if (= n 1)
+        1
+        (* (factorial (- n 1)) n))))
+
+<i>;;; EC-Eval value:</i>
+<i>ok</i>
+
+<i>;;; EC-Eval input:</i>
+(factorial 5)
+
+<i>;;; EC-Eval value:</i>
+<i>120</i></pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.49:</strong> As an alternative to using the
+explicit-control evaluator’s read-eval-print loop, design a register machine
+that performs a read-compile-execute-print loop.  That is, the machine should
+run a loop that reads an expression, compiles it, assembles and executes the
+resulting code, and prints the result.  This is easy to run in our simulated
+setup, since we can arrange to call the procedures <code>compile</code> and
+<code>assemble</code> as “register-machine operations.”
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.50:</strong> Use the compiler to compile the
+metacircular evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a> and run this program using the
+register-machine simulator.  (To compile more than one definition at a time,
+you can package the definitions in a <code>begin</code>.)  The resulting interpreter
+will run very slowly because of the multiple levels of interpretation, but
+getting all the details to work is an instructive exercise.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0201-Exercise-5_002e51"></span>Exercise 5.51:</strong> Develop a rudimentary
+implementation of Scheme in C (or some other low-level language of your choice)
+by translating the explicit-control evaluator of <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a> into C.  In
+order to run this code you will need to also provide appropriate
+storage-allocation routines and other run-time support.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.52:</strong> As a counterpoint to 
+<a href="#r0201-Exercise-5_002e51">Exercise 5.51</a>, modify the compiler so that it compiles Scheme procedures
+into sequences of C instructions.  Compile the metacircular evaluator of
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a> to produce a Scheme interpreter written in C.
+</p></blockquote>

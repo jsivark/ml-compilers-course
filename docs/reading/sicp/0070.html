@@ -1,0 +1,278 @@
+<h4 class="rsec"><span class="rnum">2.5.3</span> Example: Symbolic Algebra <span class="rpart">part 1 of 4</span></h4>
+<p>The manipulation of symbolic algebraic expressions is a complex process that
+illustrates many of the hardest problems that occur in the design of
+large-scale systems.  An algebraic expression, in general, can be viewed as a
+hierarchical structure, a tree of operators applied to operands.  We can
+construct algebraic expressions by starting with a set of primitive objects,
+such as constants and variables, and combining these by means of algebraic
+operators, such as addition and multiplication.  As in other languages, we form
+abstractions that enable us to refer to compound objects in simple terms.
+Typical abstractions in symbolic algebra are ideas such as linear combination,
+polynomial, rational function, or trigonometric function.  We can regard these
+as compound “types,” which are often useful for directing the processing of
+expressions.  For example, we could describe the expression
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+    <mi>sin</mi>
+    <mo>⁡</mo>
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mi>cos</mi>
+    <mo>⁡</mo>
+    <mn>2</mn>
+    <mi>y</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>cos</mi>
+    <mo>⁡</mo>
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>y</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>−</mo>
+    <mn>2</mn>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>
+as a polynomial in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> with coefficients that are trigonometric functions of
+polynomials in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> whose coefficients are integers.
+</p>
+<p>We will not attempt to develop a complete algebraic-manipulation system here.
+Such systems are exceedingly complex programs, embodying deep algebraic
+knowledge and elegant algorithms.  What we will do is look at a simple but
+important part of algebraic manipulation: the arithmetic of polynomials.  We
+will illustrate the kinds of decisions the designer of such a system faces, and
+how to apply the ideas of abstract data and generic operations to help organize
+this effort.
+</p>
+<h5 class="rsub">Arithmetic on polynomials</h5>
+<p>Our first task in designing a system for performing arithmetic on polynomials
+is to decide just what a polynomial is.  Polynomials are normally defined
+relative to certain variables (the 
+<em>indeterminates</em> of the polynomial).
+For simplicity, we will restrict ourselves to polynomials having just one
+indeterminate (
+<em>univariate polynomials</em>).<a class="rfn" href="#fn-0070-1" id="fr-0070-1" aria-label="Note 1"><sup>1</sup></a> We will define a polynomial to be a sum of terms, each of
+which is either a coefficient, a power of the indeterminate, or a product of a
+coefficient and a power of the indeterminate.  A coefficient is defined as an
+algebraic expression that is not dependent upon the indeterminate of the
+polynomial.  For example,
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>5</mn>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>3</mn>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mn>7</mn>
+</math>
+is a simple polynomial in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, and
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mn>2</mn>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math>
+is a polynomial in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> whose coefficients are polynomials in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math>.
+</p>
+<p>Already we are skirting some thorny issues.  Is the first of these polynomials
+the same as the polynomial <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>5</mn>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mn>3</mn>
+    <mi>y</mi>
+    <mo>+</mo>
+    <mn>7</mn>
+  </mrow>
+</math>, or not?  A reasonable answer
+might be “yes, if we are considering a polynomial purely as a mathematical
+function, but no, if we are considering a polynomial to be a syntactic form.”
+The second polynomial is algebraically equivalent to a polynomial in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math>
+whose coefficients are polynomials in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>.  Should our system recognize this,
+or not?  Furthermore, there are other ways to represent a polynomial—for
+example, as a product of factors, or (for a univariate polynomial) as the set
+of roots, or as a listing of the values of the polynomial at a specified set of
+points.<a class="rfn" href="#fn-0070-2" id="fr-0070-2" aria-label="Note 2"><sup>2</sup></a>  We can finesse these questions by
+deciding that in our algebraic-manipulation system a “polynomial” will be a
+particular syntactic form, not its underlying mathematical meaning.
+</p>
+<p>Now we must consider how to go about doing arithmetic on polynomials.  In this
+simple system, we will consider only addition and multiplication.  Moreover, we
+will insist that two polynomials to be combined must have the same
+indeterminate.
+</p>
+<p>We will approach the design of our system by following the familiar discipline
+of data abstraction.  We will represent polynomials using a data structure
+called a 
+<em>poly</em>, which consists of a variable and a collection of
+terms.  We assume that we have selectors <code>variable</code> and <code>term-list</code>
+that extract those parts from a poly and a constructor <code>make-poly</code> that
+assembles a poly from a given variable and a term list.  A variable will be
+just a symbol, so we can use the <code>same-variable?</code>  procedure of 
+<a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e2" target="_blank" rel="noopener">2.3.2</a> to compare variables.  The following procedures define addition and
+multiplication of polys:
+</p>
+<pre class="lisp">(define (add-poly p1 p2)
+  (if (same-variable? (variable p1) 
+                      (variable p2))
+      (make-poly 
+       (variable p1)
+       (add-terms (term-list p1)
+                  (term-list p2)))
+      (error "Polys not in same var: 
+              ADD-POLY"
+             (list p1 p2))))
+
+(define (mul-poly p1 p2)
+  (if (same-variable? (variable p1) 
+                      (variable p2))
+      (make-poly 
+       (variable p1)
+       (mul-terms (term-list p1)
+                  (term-list p2)))
+      (error "Polys not in same var: 
+              MUL-POLY"
+             (list p1 p2))))</pre>
+<p>To incorporate polynomials into our generic arithmetic system, we need to
+supply them with type tags.  We’ll use the tag <code>polynomial</code>, and install
+appropriate operations on tagged polynomials in the operation table.  We’ll
+embed all our code in an installation procedure for the polynomial package,
+similar to the ones in <a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#g_t2_002e5_002e1" target="_blank" rel="noopener">2.5.1</a>:
+</p>
+<pre class="lisp">(define (install-polynomial-package)
+  ;; internal procedures
+  ;; representation of poly
+  (define (make-poly variable term-list)
+    (cons variable term-list))
+  (define (variable p) (car p))
+  (define (term-list p) (cdr p))
+  ⟨procedures same-variable? 
+   and variable? from section 2.3.2⟩
+
+  ;; representation of terms and term lists
+  ⟨procedures adjoin-term … coeff 
+  from text below⟩
+
+  (define (add-poly p1 p2) …)
+  ⟨procedures used by add-poly⟩
+  (define (mul-poly p1 p2) …)
+  ⟨procedures used by mul-poly⟩
+
+  ;; interface to rest of the system
+  (define (tag p) (attach-tag 'polynomial p))
+  (put 'add '(polynomial polynomial)
+       (lambda (p1 p2) 
+         (tag (add-poly p1 p2))))
+  (put 'mul '(polynomial polynomial)
+       (lambda (p1 p2) 
+         (tag (mul-poly p1 p2))))
+  (put 'make 'polynomial
+       (lambda (var terms) 
+         (tag (make-poly var terms))))
+  'done)</pre>
+<p>Polynomial addition is performed termwise.  Terms of the same order (i.e., with
+the same power of the indeterminate) must be combined.  This is done by forming
+a new term of the same order whose coefficient is the sum of the coefficients
+of the addends.  Terms in one addend for which there are no terms of the same
+order in the other addend are simply accumulated into the sum polynomial being
+constructed.
+</p>
+<p>In order to manipulate term lists, we will assume that we have a constructor
+<code>the-empty-termlist</code> that returns an empty term list and a constructor
+<code>adjoin-term</code> that adjoins a new term to a term list.  We will also assume
+that we have a predicate <code>empty-termlist?</code> that tells if a given term list
+is empty, a selector <code>first-term</code> that extracts the highest-order term
+from a term list, and a selector <code>rest-terms</code> that returns all but the
+highest-order term.  To manipulate terms, we will suppose that we have a
+constructor <code>make-term</code> that constructs a term with given order and
+coefficient, and selectors <code>order</code> and <code>coeff</code> that return,
+respectively, the order and the coefficient of the term.  These operations
+allow us to consider both terms and term lists as data abstractions, whose
+concrete representations we can worry about separately.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0070-1"><p>On the other hand,
+we will allow polynomials whose coefficients are themselves polynomials in
+other variables.  This will give us essentially the same representational power
+as a full multivariate system, although it does lead to coercion problems, as
+discussed below. <a class="rback" href="#fr-0070-1" aria-label="Back to text">↩</a></p></li><li id="fn-0070-2"><p>For univariate polynomials, giving the value of a polynomial
+at a given set of points can be a particularly good representation.  This makes
+polynomial arithmetic extremely simple.  To obtain, for example, the sum of two
+polynomials represented in this way, we need only add the values of the
+polynomials at corresponding points.  To transform back to a more familiar
+representation, we can use the Lagrange interpolation formula, which shows how
+to recover the coefficients of a polynomial of degree <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> given the values of
+the polynomial at <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math> points. <a class="rback" href="#fr-0070-2" aria-label="Back to text">↩</a></p></li></ol></aside>

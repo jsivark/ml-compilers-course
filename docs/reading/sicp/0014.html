@@ -1,0 +1,338 @@
+<h4 class="rsec"><span id="r0014-g_t1_002e2_002e2"></span><span class="rnum">1.2.2</span> Tree Recursion <span class="rpart">part 1 of 2</span></h4>
+<p>Another common pattern of computation is called 
+<em>tree recursion</em>.  As
+an example, consider computing the sequence of Fibonacci numbers, in which each
+number is the sum of the preceding two:
+</p>
+<p class="rcenter">0, 1, 1, 2, 3, 5, 8, 13, 21, ….
+</p>
+<p>In general, the Fibonacci numbers can be defined by the rule
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtext>Fib</mtext>
+  <mo stretchy="false">(</mo>
+  <mi>n</mi>
+  <mo stretchy="false">)</mo>
+  <mspace width="thickmathspace"/>
+  <mo>=</mo>
+  <mspace width="thickmathspace"/>
+  <mrow>
+    <mo>{</mo>
+    <mtable columnalign="left left" rowspacing="4pt" columnspacing="1em">
+      <mtr>
+        <mtd>
+          <mn>0</mn>
+        </mtd>
+        <mtd>
+          <mspace width="thickmathspace"/>
+          <mtext>if</mtext>
+          <mspace width="thickmathspace"/>
+          <mspace width="thickmathspace"/>
+          <mi>n</mi>
+          <mo>=</mo>
+          <mn>0</mn>
+          <mo>,</mo>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <mn>1</mn>
+        </mtd>
+        <mtd>
+          <mspace width="thickmathspace"/>
+          <mtext>if</mtext>
+          <mspace width="thickmathspace"/>
+          <mspace width="thickmathspace"/>
+          <mi>n</mi>
+          <mo>=</mo>
+          <mn>1</mn>
+          <mo>,</mo>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <mtext>Fib</mtext>
+          <mo stretchy="false">(</mo>
+          <mi>n</mi>
+          <mo>−</mo>
+          <mn>1</mn>
+          <mo stretchy="false">)</mo>
+          <mo>+</mo>
+          <mtext>Fib</mtext>
+          <mo stretchy="false">(</mo>
+          <mi>n</mi>
+          <mo>−</mo>
+          <mn>2</mn>
+          <mo stretchy="false">)</mo>
+        </mtd>
+        <mtd>
+          <mspace width="thickmathspace"/>
+          <mtext>otherwise</mtext>
+          <mo>.</mo>
+        </mtd>
+      </mtr>
+    </mtable>
+  </mrow>
+</math>
+
+We can immediately translate this definition into a recursive procedure for
+computing Fibonacci numbers:
+</p>
+<pre class="lisp">(define (fib n)
+  (cond ((= n 0) 0)
+        ((= n 1) 1)
+        (else (+ (fib (- n 1))
+                 (fib (- n 2))))))</pre>
+<p>Consider the pattern of this computation.  To compute <code>(fib 5)</code>, we
+compute <code>(fib 4)</code> and <code>(fib 3)</code>.  To compute <code>(fib 4)</code>, we
+compute <code>(fib 3)</code> and <code>(fib 2)</code>.  In general, the evolved process
+looks like a tree, as shown in <a href="#r0014-Figure-1_002e5">Figure 1.5</a>.  Notice that the branches
+split into two at each level (except at the bottom); this reflects the fact
+that the <code>fib</code> procedure calls itself twice each time it is invoked.
+</p>
+<figure class="rfig" id="r0014-Figure-1_002e5"><img src="reading/sicp/fig/chap1/Fig1.5d.std.svg" alt="Figure 1.5" width="523" height="326" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 1.5:</strong> The tree-recursive process generated in computing <code>(fib 5)</code>.</p>
+</figcaption></figure>
+<p>This procedure is instructive as a prototypical tree recursion, but it is a
+terrible way to compute Fibonacci numbers because it does so much redundant
+computation.  Notice in <a href="#r0014-Figure-1_002e5">Figure 1.5</a> that the entire computation of
+<code>(fib 3)</code>—almost half the work—is duplicated.  In fact, it is not hard
+to show that the number of times the procedure will compute <code>(fib 1)</code> or
+<code>(fib 0)</code> (the number of leaves in the above tree, in general) is
+precisely <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  To get an idea of how bad this is, one can
+show that the value of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> grows exponentially with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  More
+precisely (see <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#Exercise-1_002e13" target="_blank" rel="noopener">Exercise 1.13</a>), <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is the closest integer
+to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>φ</mi>
+      <mi>n</mi>
+    </msup>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msqrt>
+      <mn>5</mn>
+    </msqrt>
+  </mrow>
+</math>, where
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>φ</mi>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mfrac>
+    <mrow>
+      <mn>1</mn>
+      <mo>+</mo>
+      <msqrt>
+        <mn>5</mn>
+      </msqrt>
+    </mrow>
+    <mn>2</mn>
+  </mfrac>
+  <mspace width="thinmathspace"/>
+  <mo>≈</mo>
+  <mspace width="thinmathspace"/>
+  <mn>1.6180</mn>
+</math>
+
+is the 
+<em>golden ratio</em>, which satisfies the equation
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msup>
+    <mi>φ</mi>
+    <mn>2</mn>
+  </msup>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>φ</mi>
+    <mo>+</mo>
+    <mn>1.</mn>
+  </mrow>
+</math>
+
+Thus, the process uses a number of steps that grows exponentially with the
+input.  On the other hand, the space required grows only linearly with the
+input, because we need keep track only of which nodes are above us in the tree
+at any point in the computation.  In general, the number of steps required by a
+tree-recursive process will be proportional to the number of nodes in the tree,
+while the space required will be proportional to the maximum depth of the tree.
+</p>
+<p>We can also formulate an iterative process for computing the Fibonacci numbers.
+The idea is to use a pair of integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>, initialized to
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib(1) = 1</mtext>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib(0) = 0</mtext>
+  </mrow>
+</math>, and to repeatedly apply the
+simultaneous transformations
+</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="left" rowspacing="4pt" columnspacing="1em">
+    <mtr>
+      <mtd>
+        <mi>a</mi>
+        <mspace width="thickmathspace"/>
+        <mo stretchy="false">←</mo>
+        <mspace width="thickmathspace"/>
+        <mi>a</mi>
+        <mo>+</mo>
+        <mi>b</mi>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>b</mi>
+        <mspace width="thickmathspace"/>
+        <mo stretchy="false">←</mo>
+        <mspace width="thickmathspace"/>
+        <mi>a</mi>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+<p>It is not hard to show that, after applying this transformation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> times,
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math> will be equal, respectively, to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  Thus, we can compute Fibonacci numbers iteratively using
+the procedure
+</p>
+<pre class="lisp">(define (fib n) 
+  (fib-iter 1 0 n))
+
+(define (fib-iter a b count)
+  (if (= count 0)
+      b
+      (fib-iter (+ a b) a (- count 1))))</pre>
+<p>This second method for computing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is a linear iteration.  The
+difference in number of steps required by the two methods—one linear in
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, one growing as fast as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> itself—is enormous, even for
+small inputs.
+</p>
+<p>One should not conclude from this that tree-recursive processes are useless.
+When we consider processes that operate on hierarchically structured data
+rather than numbers, we will find that tree recursion is a natural and powerful
+tool.<a class="rfn" href="#fn-0014-1" id="fr-0014-1" aria-label="Note 1"><sup>1</sup></a> But
+even in numerical operations, tree-recursive processes can be useful in helping
+us to understand and design programs.  For instance, although the first
+<code>fib</code> procedure is much less efficient than the second one, it is more
+straightforward, being little more than a translation into Lisp of the
+definition of the Fibonacci sequence.  To formulate the iterative algorithm
+required noticing that the computation could be recast as an iteration with
+three state variables.
+</p>
+<h5 class="rsub">Example: Counting change</h5>
+<p>It takes only a bit of cleverness to come up with the iterative Fibonacci
+algorithm.  In contrast, consider the following problem: How many different
+ways can we make change of $1.00, given half-dollars, quarters, dimes,
+nickels, and pennies?  More generally, can we write a procedure to compute the
+number of ways to change any given amount of money?
+</p>
+<p>This problem has a simple solution as a recursive procedure.  Suppose we think
+of the types of coins available as arranged in some order.  Then the following
+relation holds:
+</p>
+<p>The number of ways to change amount <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> using <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> kinds of coins equals
+</p>
+<ul>
+<li> the number of ways to change amount <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> using all but the first kind of coin,
+plus
+
+</li><li> the number of ways to change amount <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>−</mo>
+    <mi>d</mi>
+  </mrow>
+</math> using all <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> kinds of
+coins, where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>d</mi>
+</math> is the denomination of the first kind of coin.
+
+</li></ul>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0014-1"><p>An example of this was hinted at in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e3" target="_blank" rel="noopener">1.1.3</a>. The
+interpreter itself evaluates expressions using a tree-recursive process. <a class="rback" href="#fr-0014-1" aria-label="Back to text">↩</a></p></li></ol></aside>

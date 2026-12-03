@@ -1,0 +1,135 @@
+<h4 class="rsec"><span class="rnum">2.5.2</span> Combining Data of Different Types <span class="rpart">part 2 of 3</span></h4>
+<p>This coercion scheme has many advantages over the method of defining explicit
+cross-type operations, as outlined above.  Although we still need to write
+coercion procedures to relate the types (possibly <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mn>2</mn>
+  </msup>
+</math> procedures for a
+system with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> types), we need to write only one procedure for each pair of
+types rather than a different procedure for each collection of types and each
+generic operation.<a class="rfn" href="#fn-0068-1" id="fr-0068-1" aria-label="Note 1"><sup>1</sup></a>  What we are counting on here is the fact
+that the appropriate transformation between types depends only on the types
+themselves, not on the operation to be applied.
+</p>
+<p>On the other hand, there may be applications for which our coercion scheme is
+not general enough.  Even when neither of the objects to be combined can be
+converted to the type of the other it may still be possible to perform the
+operation by converting both objects to a third type.  In order to deal with
+such complexity and still preserve modularity in our programs, it is usually
+necessary to build systems that take advantage of still further structure in
+the relations among types, as we discuss next.
+</p>
+<h5 class="rsub">Hierarchies of types</h5>
+<p>The coercion scheme presented above relied on the existence of natural
+relations between pairs of types.  Often there is more “global” structure in
+how the different types relate to each other.  For instance, suppose we are
+building a generic arithmetic system to handle integers, rational numbers, real
+numbers, and complex numbers.  In such a system, it is quite natural to regard
+an integer as a special kind of rational number, which is in turn a special
+kind of real number, which is in turn a special kind of complex number.  What
+we actually have is a so-called 
+<em>hierarchy of types</em>, in which, for
+example, integers are a 
+<em>subtype</em> of rational numbers (i.e., any
+operation that can be applied to a rational number can automatically be applied
+to an integer).  Conversely, we say that rational numbers form a
+
+<em>supertype</em> of integers.  The particular hierarchy we have here is of a
+very simple kind, in which each type has at most one supertype and at most one
+subtype.  Such a structure, called a 
+<em>tower</em>, is illustrated in
+<a href="#r0068-Figure-2_002e25">Figure 2.25</a>.
+</p>
+<figure class="rfig" id="r0068-Figure-2_002e25"><img src="reading/sicp/fig/chap2/Fig2.25.std.svg" alt="Figure 2.25" width="76" height="204" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.25:</strong> A tower of types.</p>
+</figcaption></figure>
+<p>If we have a tower structure, then we can greatly simplify the problem of
+adding a new type to the hierarchy, for we need only specify how the new type
+is embedded in the next supertype above it and how it is the supertype of the
+type below it.  For example, if we want to add an integer to a complex number,
+we need not explicitly define a special coercion procedure
+<code>integer-&gt;complex</code>.  Instead, we define how an integer can be transformed
+into a rational number, how a rational number is transformed into a real
+number, and how a real number is transformed into a complex number.  We then
+allow the system to transform the integer into a complex number through these
+steps and then add the two complex numbers.
+</p>
+<p>We can redesign our <code>apply-generic</code> procedure in the following way: For
+each type, we need to supply a <code>raise</code> procedure, which “raises” objects
+of that type one level in the tower.  Then when the system is required to
+operate on objects of different types it can successively raise the lower types
+until all the objects are at the same level in the tower.  (<a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#Exercise-2_002e83" target="_blank" rel="noopener">Exercise 2.83</a>
+and <a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#Exercise-2_002e84" target="_blank" rel="noopener">Exercise 2.84</a> concern the details of implementing such a strategy.)
+</p>
+<p>Another advantage of a tower is that we can easily implement the notion that
+every type “inherits” all operations defined on a supertype.  For instance,
+if we do not supply a special procedure for finding the real part of an
+integer, we should nevertheless expect that <code>real-part</code> will be defined
+for integers by virtue of the fact that integers are a subtype of complex
+numbers.  In a tower, we can arrange for this to happen in a uniform way by
+modifying <code>apply-generic</code>.  If the required operation is not directly
+defined for the type of the object given, we raise the object to its supertype
+and try again.  We thus crawl up the tower, transforming our argument as we go,
+until we either find a level at which the desired operation can be performed or
+hit the top (in which case we give up).
+</p>
+<p>Yet another advantage of a tower over a more general hierarchy is that it gives
+us a simple way to “lower” a data object to the simplest representation.  For
+example, if we add <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <mo>+</mo>
+    <mn>3</mn>
+    <mi>i</mi>
+  </mrow>
+</math> to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>4</mn>
+    <mo>−</mo>
+    <mn>3</mn>
+    <mi>i</mi>
+  </mrow>
+</math>, it would be nice to obtain the
+answer as the integer 6 rather than as the complex number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>6</mn>
+    <mo>+</mo>
+    <mn>0</mn>
+    <mi>i</mi>
+  </mrow>
+</math>.
+<a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#Exercise-2_002e85" target="_blank" rel="noopener">Exercise 2.85</a> discusses a way to implement such a lowering operation.
+(The trick is that we need a general way to distinguish those objects that can
+be lowered, such as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>6</mn>
+    <mo>+</mo>
+    <mn>0</mn>
+    <mi>i</mi>
+  </mrow>
+</math>, from those that cannot, such as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>6</mn>
+    <mo>+</mo>
+    <mn>2</mn>
+    <mi>i</mi>
+  </mrow>
+</math>.)
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0068-1"><p>If we are clever, we can usually get by with fewer
+than <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mn>2</mn>
+  </msup>
+</math> coercion procedures.  For instance, if we know how to convert from
+type 1 to type 2 and from type 2 to type 3, then we can use this knowledge to
+convert from type 1 to type 3.  This can greatly decrease the number of
+coercion procedures we need to supply explicitly when we add a new type to the
+system.  If we are willing to build the required amount of sophistication into
+our system, we can have it search the “graph” of relations among types and
+automatically generate those coercion procedures that can be inferred from the
+ones that are supplied explicitly. <a class="rback" href="#fr-0068-1" aria-label="Back to text">↩</a></p></li></ol></aside>

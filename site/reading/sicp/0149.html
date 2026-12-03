@@ -1,0 +1,127 @@
+<h4 class="rsec"><span class="rnum">4.4.2</span> How the Query System Works <span class="rpart">part 2 of 3</span></h4>
+<h5 class="rsub">Compound queries</h5>
+<p>The real elegance of the stream-of-frames implementation is evident when we
+deal with compound queries.  The processing of compound queries makes use of
+the ability of our matcher to demand that a match be consistent with a
+specified frame.  For example, to handle the <code>and</code> of two queries, such as
+</p>
+<pre class="lisp">(and (can-do-job 
+      ?x 
+      (computer programmer trainee))
+     (job ?person ?x))</pre>
+<p>(informally, “Find all people who can do the job of a computer programmer
+trainee”), we first find all entries that match the pattern
+</p>
+<pre class="lisp">(can-do-job ?x (computer programmer trainee))</pre>
+<p>This produces a stream of frames, each of which contains a binding for
+<code>?x</code>.  Then for each frame in the stream we find all entries that match
+</p>
+<pre class="lisp">(job ?person ?x)</pre>
+<p>in a way that is consistent with the given binding for <code>?x</code>.  Each such
+match will produce a frame containing bindings for <code>?x</code> and
+<code>?person</code>.  The <code>and</code> of two queries can be viewed as a series
+combination of the two component queries, as shown in <a href="#r0149-Figure-4_002e5">Figure 4.5</a>.  The
+frames that pass through the first query filter are filtered and further
+extended by the second query.
+</p>
+<figure class="rfig" id="r0149-Figure-4_002e5"><img src="reading/sicp/fig/chap4/Fig4.5a.std.svg" alt="Figure 4.5" width="501" height="201" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 4.5:</strong> The <code>and</code> combination of two queries is produced by operating on the stream of frames in series.</p>
+</figcaption></figure>
+<p><a href="#r0149-Figure-4_002e6">Figure 4.6</a> shows the analogous method for computing the <code>or</code> of two
+queries as a parallel combination of the two component queries.  The input
+stream of frames is extended separately by each query.  The two resulting
+streams are then merged to produce the final output stream.
+</p>
+<figure class="rfig" id="r0149-Figure-4_002e6"><img src="reading/sicp/fig/chap4/Fig4.6a.std.svg" alt="Figure 4.6" width="522" height="323" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 4.6:</strong> The <code>or</code> combination of two queries is produced by operating on the stream of frames in parallel and merging the results.</p>
+</figcaption></figure>
+<p>Even from this high-level description, it is apparent that the processing of
+compound queries can be slow.  For example, since a query may produce more than
+one output frame for each input frame, and each query in an <code>and</code> gets its
+input frames from the previous query, an <code>and</code> query could, in the worst
+case, have to perform a number of matches that is exponential in the number of
+queries (see <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e76" target="_blank" rel="noopener">Exercise 4.76</a>).<a class="rfn" href="#fn-0149-1" id="fr-0149-1" aria-label="Note 1"><sup>1</sup></a> Though systems for
+handling only simple queries are quite practical, dealing with complex queries
+is extremely difficult.<a class="rfn" href="#fn-0149-2" id="fr-0149-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>From the stream-of-frames viewpoint, the <code>not</code> of some query acts as a
+filter that removes all frames for which the query can be satisfied.  For
+instance, given the pattern
+</p>
+<pre class="lisp">(not (job ?x (computer programmer)))</pre>
+<p>we attempt, for each frame in the input stream, to produce extension frames
+that satisfy <code>(job ?x (computer programmer))</code>.  We remove from the input
+stream all frames for which such extensions exist.  The result is a stream
+consisting of only those frames in which the binding for <code>?x</code> does not
+satisfy <code>(job ?x (computer programmer))</code>.  For example, in processing the
+query
+</p>
+<pre class="lisp">(and (supervisor ?x ?y)
+     (not (job ?x (computer programmer))))</pre>
+<p>the first clause will generate frames with bindings for <code>?x</code> and
+<code>?y</code>.  The <code>not</code> clause will then filter these by removing all frames
+in which the binding for <code>?x</code> satisfies the restriction that <code>?x</code> is
+a computer programmer.<a class="rfn" href="#fn-0149-3" id="fr-0149-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>The <code>lisp-value</code> special form is implemented as a similar filter on frame
+streams.  We use each frame in the stream to instantiate any variables in the
+pattern, then apply the Lisp predicate.  We remove from the input stream all
+frames for which the predicate fails.
+</p>
+<h5 class="rsub">Unification</h5>
+<p>In order to handle rules in the query language, we must be able to find the
+rules whose conclusions match a given query pattern.  Rule conclusions are like
+assertions except that they can contain variables, so we will need a
+generalization of pattern matching—called 
+<em>unification</em>—in which
+both the “pattern” and the “datum” may contain variables.
+</p>
+<p>A unifier takes two patterns, each containing constants and variables, and
+determines whether it is possible to assign values to the variables that will
+make the two patterns equal.  If so, it returns a frame containing these
+bindings.  For example, unifying <code>(?x a ?y)</code> and <code>(?y ?z a)</code> will
+specify a frame in which <code>?x</code>, <code>?y</code>, and <code>?z</code> must all be bound
+to <code>a</code>.  On the other hand, unifying <code>(?x ?y a)</code> and <code>(?x b ?y)</code>
+will fail, because there is no value for <code>?y</code> that can make the two
+patterns equal.  (For the second elements of the patterns to be equal,
+<code>?y</code> would have to be <code>b</code>; however, for the third elements to be
+equal, <code>?y</code> would have to be <code>a</code>.)  The unifier used in the query
+system, like the pattern matcher, takes a frame as input and performs
+unifications that are consistent with this frame.
+</p>
+<p>The unification algorithm is the most technically difficult part of the query
+system.  With complex patterns, performing unification may seem to require
+deduction.  To unify <code>(?x ?x)</code> and <code>((a ?y c) (a b ?z))</code>, for
+example, the algorithm must infer that <code>?x</code> should be <code>(a b c)</code>,
+<code>?y</code> should be <code>b</code>, and <code>?z</code> should be <code>c</code>.  We may think
+of this process as solving a set of equations among the pattern components.  In
+general, these are simultaneous equations, which may require substantial
+manipulation to solve.<a class="rfn" href="#fn-0149-4" id="fr-0149-4" aria-label="Note 4"><sup>4</sup></a> For example, unifying <code>(?x ?x)</code> and
+<code>((a ?y c) (a b ?z))</code> may be thought of as specifying the simultaneous
+equations
+</p>
+<pre class="lisp">?x = (a ?y c)
+?x = (a b ?z)</pre>
+<p>These equations imply that
+</p>
+<pre class="lisp">(a ?y c) = (a b ?z)</pre>
+<p>which in turn implies that
+</p>
+<pre class="lisp">a = a, ?y = b, c = ?z,</pre>
+<p>and hence that
+</p>
+<pre class="lisp">?x = (a b c)</pre>
+<p>In a successful pattern match, all pattern variables become bound, and the
+values to which they are bound contain only constants.  This is also true of
+all the examples of unification we have seen so far.  In general, however, a
+successful unification may not completely determine the variable values; some
+variables may remain unbound and others may be bound to values that contain
+variables.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0149-1"><p>But this kind of exponential
+explosion is not common in <code>and</code> queries because the added conditions tend
+to reduce rather than expand the number of frames produced. <a class="rback" href="#fr-0149-1" aria-label="Back to text">↩</a></p></li><li id="fn-0149-2"><p>There is a large literature on
+data-base-management systems that is concerned with how to handle complex
+queries efficiently. <a class="rback" href="#fr-0149-2" aria-label="Back to text">↩</a></p></li><li id="fn-0149-3"><p>There is a subtle difference between this
+filter implementation of <code>not</code> and the usual meaning of <code>not</code> in
+mathematical logic.  See <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e3" target="_blank" rel="noopener">4.4.3</a>. <a class="rback" href="#fr-0149-3" aria-label="Back to text">↩</a></p></li><li id="fn-0149-4"><p>In one-sided pattern matching, all the
+equations that contain pattern variables are explicit and already solved for
+the unknown (the pattern variable). <a class="rback" href="#fr-0149-4" aria-label="Back to text">↩</a></p></li></ol></aside>

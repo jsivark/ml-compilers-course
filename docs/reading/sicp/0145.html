@@ -1,0 +1,217 @@
+<h4 class="rsec"><span id="r0145-g_t4_002e4_002e1"></span><span class="rnum">4.4.1</span> Deductive Information Retrieval <span class="rpart">part 1 of 3</span></h4>
+<p>Logic programming excels in providing interfaces to data bases for information
+retrieval.  The query language we shall implement in this chapter is designed
+to be used in this way.
+</p>
+<p>In order to illustrate what the query system does, we will show how it can be
+used to manage the data base of personnel records for Microshaft, a thriving
+high-technology company in the Boston area.  The language provides
+pattern-directed access to personnel information and can also take advantage of
+general rules in order to make logical deductions.
+</p>
+<h5 class="rsub">A sample data base</h5>
+<p>The personnel data base for Microshaft contains 
+<em>assertions</em> about
+company personnel.  Here is the information about Ben Bitdiddle, the resident
+computer wizard:
+</p>
+<pre class="lisp">(address (Bitdiddle Ben) 
+         (Slumerville (Ridge Road) 10))
+(job (Bitdiddle Ben) (computer wizard))
+(salary (Bitdiddle Ben) 60000)</pre>
+<p>Each assertion is a list (in this case a triple) whose elements can themselves
+be lists.
+</p>
+<p>As resident wizard, Ben is in charge of the company’s computer division, and he
+supervises two programmers and one technician.  Here is the information about
+them:
+</p>
+<pre class="lisp">(address (Hacker Alyssa P) 
+         (Cambridge (Mass Ave) 78))
+(job (Hacker Alyssa P) (computer programmer))
+(salary (Hacker Alyssa P) 40000)
+(supervisor (Hacker Alyssa P) (Bitdiddle Ben))
+
+(address (Fect Cy D) 
+         (Cambridge (Ames Street) 3))
+(job (Fect Cy D) (computer programmer))
+(salary (Fect Cy D) 35000)
+(supervisor (Fect Cy D) (Bitdiddle Ben))
+
+(address (Tweakit Lem E) 
+         (Boston (Bay State Road) 22))
+(job (Tweakit Lem E) (computer technician))
+(salary (Tweakit Lem E) 25000)
+(supervisor (Tweakit Lem E) (Bitdiddle Ben))</pre>
+<p>There is also a programmer trainee, who is supervised by Alyssa:
+</p>
+<pre class="lisp">(address (Reasoner Louis) 
+         (Slumerville (Pine Tree Road) 80))
+(job (Reasoner Louis) 
+     (computer programmer trainee))
+(salary (Reasoner Louis) 30000)
+(supervisor (Reasoner Louis) 
+            (Hacker Alyssa P))</pre>
+<p>All of these people are in the computer division, as indicated by the word
+<code>computer</code> as the first item in their job descriptions.
+</p>
+<p>Ben is a high-level employee.  His supervisor is the company’s big wheel
+himself:
+</p>
+<pre class="lisp">(supervisor (Bitdiddle Ben) (Warbucks Oliver))
+(address (Warbucks Oliver) 
+         (Swellesley (Top Heap Road)))
+(job (Warbucks Oliver) 
+     (administration big wheel))
+(salary (Warbucks Oliver) 150000)</pre>
+<p>Besides the computer division supervised by Ben, the company has an accounting
+division, consisting of a chief accountant and his assistant:
+</p>
+<pre class="lisp">(address (Scrooge Eben) 
+         (Weston (Shady Lane) 10))
+(job (Scrooge Eben) 
+     (accounting chief accountant))
+(salary (Scrooge Eben) 75000)
+(supervisor (Scrooge Eben) (Warbucks Oliver))
+
+(address (Cratchet Robert) 
+         (Allston (N Harvard Street) 16))
+(job (Cratchet Robert) (accounting scrivener))
+(salary (Cratchet Robert) 18000)
+(supervisor (Cratchet Robert) (Scrooge Eben))</pre>
+<p>There is also a secretary for the big wheel:
+</p>
+<pre class="lisp">(address (Aull DeWitt) 
+         (Slumerville (Onion Square) 5))
+(job (Aull DeWitt) (administration secretary))
+(salary (Aull DeWitt) 25000)
+(supervisor (Aull DeWitt) (Warbucks Oliver))</pre>
+<p>The data base also contains assertions about which kinds of jobs can be done by
+people holding other kinds of jobs.  For instance, a computer wizard can do the
+jobs of both a computer programmer and a computer technician:
+</p>
+<pre class="lisp">(can-do-job (computer wizard) 
+            (computer programmer))
+
+(can-do-job (computer wizard) 
+            (computer technician))</pre>
+<p>A computer programmer could fill in for a trainee:
+</p>
+<pre class="lisp">(can-do-job (computer programmer)
+            (computer programmer trainee))</pre>
+<p>Also, as is well known,
+</p>
+<pre class="lisp">(can-do-job (administration secretary)
+            (administration big wheel))</pre>
+<h5 class="rsub">Simple queries</h5>
+<p>The query language allows users to retrieve information from the data base by
+posing queries in response to the system’s prompt.  For example, to find all
+computer programmers one can say
+</p>
+<pre class="lisp"><i>;;; Query input:</i>
+(job ?x (computer programmer))</pre>
+<p>The system will respond with the following items:
+</p>
+<pre class="lisp"><i>;;; Query results:</i>
+(job (Hacker Alyssa P) (computer programmer))
+(job (Fect Cy D) (computer programmer))</pre>
+<p>The input query specifies that we are looking for entries in the data base that
+match a certain 
+<em>pattern</em>.  In this example, the pattern specifies
+entries consisting of three items, of which the first is the literal symbol
+<code>job</code>, the second can be anything, and the third is the literal list
+<code>(computer programmer)</code>.  The “anything” that can be the second item in
+the matching list is specified by a 
+<em>pattern variable</em>, <code>?x</code>.  The
+general form of a pattern variable is a symbol, taken to be the name of the
+variable, preceded by a question mark.  We will see below why it is useful to
+specify names for pattern variables rather than just putting <code>?</code> into
+patterns to represent “anything.”  The system responds to a simple query by
+showing all entries in the data base that match the specified pattern.
+</p>
+<p>A pattern can have more than one variable.  For example, the query
+</p>
+<pre class="lisp">(address ?x ?y)</pre>
+<p>will list all the employees’ addresses.
+</p>
+<p>A pattern can have no variables, in which case the query simply determines
+whether that pattern is an entry in the data base.  If so, there will be one
+match; if not, there will be no matches.
+</p>
+<p>The same pattern variable can appear more than once in a query, specifying that
+the same “anything” must appear in each position.  This is why variables have
+names.  For example,
+</p>
+<pre class="lisp">(supervisor ?x ?x)</pre>
+<p>finds all people who supervise themselves (though there are no such assertions
+in our sample data base).
+</p>
+<p>The query
+</p>
+<pre class="lisp">(job ?x (computer ?type))</pre>
+<p>matches all job entries whose third item is a two-element list whose first item
+is <code>computer</code>:
+</p>
+<pre class="lisp">(job (Bitdiddle Ben) (computer wizard))
+(job (Hacker Alyssa P) (computer programmer))
+(job (Fect Cy D) (computer programmer))
+(job (Tweakit Lem E) (computer technician))</pre>
+<p>This same pattern does <em>not</em> match
+</p>
+<pre class="lisp">(job (Reasoner Louis) 
+     (computer programmer trainee))</pre>
+<p>because the third item in the entry is a list of three elements, and the
+pattern’s third item specifies that there should be two elements.  If we wanted
+to change the pattern so that the third item could be any list beginning with
+<code>computer</code>, we could specify<a class="rfn" href="#fn-0145-1" id="fr-0145-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(job ?x (computer . ?type))</pre>
+<p>For example,
+</p>
+<pre class="lisp">(computer . ?type)</pre>
+<p>matches the data
+</p>
+<pre class="lisp">(computer programmer trainee)</pre>
+<p>with <code>?type</code> as the list <code>(programmer trainee)</code>.  It also
+matches the data
+</p>
+<pre class="lisp">(computer programmer)</pre>
+<p>with <code>?type</code> as the list <code>(programmer)</code>, and matches the data
+</p>
+<pre class="lisp">(computer)</pre>
+<p>with <code>?type</code> as the empty list <code>()</code>.
+</p>
+<p>We can describe the query language’s processing of simple queries as follows:
+</p>
+<ul>
+<li> The system finds all assignments to variables in the query pattern that
+
+<em>satisfy</em> the pattern—that is, all sets of values for the variables
+such that if the pattern variables are 
+<em>instantiated with</em> (replaced
+by) the values, the result is in the data base.
+
+</li><li> The system responds to the query by listing all instantiations of the query
+pattern with the variable assignments that satisfy it.
+
+</li></ul>
+<p>Note that if the pattern has no variables, the query reduces to a determination
+of whether that pattern is in the data base.  If so, the empty assignment,
+which assigns no values to variables, satisfies that pattern for that data
+base.
+</p>
+<blockquote>
+<p><strong>Exercise 4.55:</strong> Give simple queries that retrieve
+the following information from the data base:
+</p>
+<ol>
+<li> all people supervised by Ben Bitdiddle;
+
+</li><li> the names and jobs of all people in the accounting division;
+
+</li><li> the names and addresses of all people who live in Slumerville.
+
+</li></ol>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0145-1"><p>This uses the dotted-tail notation
+introduced in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e20" target="_blank" rel="noopener">Exercise 2.20</a>. <a class="rback" href="#fr-0145-1" aria-label="Back to text">↩</a></p></li></ol></aside>

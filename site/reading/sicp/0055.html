@@ -1,0 +1,204 @@
+<h4 class="rsec"><span class="rnum">2.3.3</span> Example: Representing Sets <span class="rpart">part 3 of 3</span></h4>
+<p>The above claim that searching the tree can be performed in a logarithmic
+number of steps rests on the assumption that the tree is “balanced,” i.e.,
+that the left and the right subtree of every tree have approximately the same
+number of elements, so that each subtree contains about half the elements of
+its parent.  But how can we be certain that the trees we construct will be
+balanced?  Even if we start with a balanced tree, adding elements with
+<code>adjoin-set</code> may produce an unbalanced result.  Since the position of a
+newly adjoined element depends on how the element compares with the items
+already in the set, we can expect that if we add elements “randomly” the tree
+will tend to be balanced on the average.  But this is not a guarantee.  For
+example, if we start with an empty set and adjoin the numbers 1 through 7 in
+sequence we end up with the highly unbalanced tree shown in <a href="#r0055-Figure-2_002e17">Figure 2.17</a>.
+In this tree all the left subtrees are empty, so it has no advantage over a
+simple ordered list.  One way to solve this problem is to define an operation
+that transforms an arbitrary tree into a balanced tree with the same elements.
+Then we can perform this transformation after every few <code>adjoin-set</code>
+operations to keep our set in balance.  There are also other ways to solve this
+problem, most of which involve designing new data structures for which
+searching and insertion both can be done in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>
+steps.<a class="rfn" href="#fn-0055-1" id="fr-0055-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<figure class="rfig" id="r0055-Figure-2_002e17"><img src="reading/sicp/fig/chap2/Fig2.17a.std.svg" alt="Figure 2.17" width="240" height="239" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.17:</strong> Unbalanced tree produced by adjoining 1 through 7 in sequence.</p>
+</figcaption></figure>
+<blockquote>
+<p><strong><span id="r0055-Exercise-2_002e63"></span>Exercise 2.63:</strong> Each of the following two
+procedures converts a binary tree to a list.
+</p>
+<pre class="lisp">(define (tree-&gt;list-1 tree)
+  (if (null? tree)
+      '()
+      (append 
+       (tree-&gt;list-1 
+        (left-branch tree))
+       (cons (entry tree)
+             (tree-&gt;list-1 
+              (right-branch tree))))))
+
+(define (tree-&gt;list-2 tree)
+  (define (copy-to-list tree result-list)
+    (if (null? tree)
+        result-list
+        (copy-to-list 
+         (left-branch tree)
+         (cons (entry tree)
+               (copy-to-list 
+                (right-branch tree)
+                result-list)))))
+  (copy-to-list tree '()))</pre>
+
+<ol>
+<li> Do the two procedures produce the same result for every tree?  If not, how do
+the results differ?  What lists do the two procedures produce for the trees in
+<a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#Figure-2_002e16" target="_blank" rel="noopener">Figure 2.16</a>?
+
+</li><li> Do the two procedures have the same order of growth in the number of steps
+required to convert a balanced tree with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> elements to a list?  If not,
+which one grows more slowly?
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0055-Exercise-2_002e64"></span>Exercise 2.64:</strong> The following procedure
+<code>list-&gt;tree</code> converts an ordered list to a balanced binary tree.  The
+helper procedure <code>partial-tree</code> takes as arguments an integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> and
+list of at least <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> elements and constructs a balanced tree containing the
+first <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> elements of the list.  The result returned by <code>partial-tree</code>
+is a pair (formed with <code>cons</code>) whose <code>car</code> is the constructed tree
+and whose <code>cdr</code> is the list of elements not included in the tree.
+</p>
+<pre class="lisp">(define (list-&gt;tree elements)
+  (car (partial-tree 
+        elements (length elements))))
+
+(define (partial-tree elts n)
+  (if (= n 0)
+      (cons '() elts)
+      (let ((left-size 
+             (quotient (- n 1) 2)))
+        (let ((left-result 
+               (partial-tree 
+                elts left-size)))
+          (let ((left-tree 
+                 (car left-result))
+                (non-left-elts 
+                 (cdr left-result))
+                (right-size 
+                 (- n (+ left-size 1))))
+            (let ((this-entry 
+                   (car non-left-elts))
+                  (right-result 
+                   (partial-tree 
+                    (cdr non-left-elts)
+                    right-size)))
+              (let ((right-tree 
+                     (car right-result))
+                    (remaining-elts 
+                     (cdr right-result)))
+                (cons (make-tree this-entry 
+                                 left-tree 
+                                 right-tree)
+                      remaining-elts))))))))</pre>
+
+<ol>
+<li> Write a short paragraph explaining as clearly as you can how
+<code>partial-tree</code> works.  Draw the tree produced by <code>list-&gt;tree</code> for
+the list <code>(1 3 5 7 9 11)</code>.
+
+</li><li> What is the order of growth in the number of steps required by
+<code>list-&gt;tree</code> to convert a list of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> elements?
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0055-Exercise-2_002e65"></span>Exercise 2.65:</strong> Use the results of <a href="#r0055-Exercise-2_002e63">Exercise 2.63</a> 
+and <a href="#r0055-Exercise-2_002e64">Exercise 2.64</a> to give <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> implementations of
+<code>union-set</code> and <code>intersection-set</code> for sets implemented as (balanced)
+binary trees.<a class="rfn" href="#fn-0055-2" id="fr-0055-2" aria-label="Note 2"><sup>2</sup></a>
+</p></blockquote>
+<h5 class="rsub">Sets and information retrieval</h5>
+<p>We have examined options for using lists to represent sets and have seen how
+the choice of representation for a data object can have a large impact on the
+performance of the programs that use the data.  Another reason for
+concentrating on sets is that the techniques discussed here appear again and
+again in applications involving information retrieval.
+</p>
+<p>Consider a data base containing a large number of individual records, such as
+the personnel files for a company or the transactions in an accounting system.
+A typical data-management system spends a large amount of time accessing or
+modifying the data in the records and therefore requires an efficient method
+for accessing records.  This is done by identifying a part of each record to
+serve as an identifying 
+<em>key</em>.  A key can be anything that uniquely
+identifies the record.  For a personnel file, it might be an employee’s ID
+number.  For an accounting system, it might be a transaction number.  Whatever
+the key is, when we define the record as a data structure we should include a
+<code>key</code> selector procedure that retrieves the key associated with a given
+record.
+</p>
+<p>Now we represent the data base as a set of records. To locate the record with a
+given key we use a procedure <code>lookup</code>, which takes as arguments a key and
+a data base and which returns the record that has that key, or false if there
+is no such record.  <code>Lookup</code> is implemented in almost the same way as
+<code>element-of-set?</code>.  For example, if the set of records is implemented as
+an unordered list, we could use
+</p>
+<pre class="lisp">(define (lookup given-key set-of-records)
+  (cond ((null? set-of-records) false)
+        ((equal? given-key 
+                 (key (car set-of-records)))
+         (car set-of-records))
+        (else 
+         (lookup given-key 
+                 (cdr set-of-records)))))</pre>
+<p>Of course, there are better ways to represent large sets than as unordered
+lists.  Information-retrieval systems in which records have to be “randomly
+accessed” are typically implemented by a tree-based method, such as the
+binary-tree representation discussed previously.  In designing such a system
+the methodology of data abstraction can be a great help.  The designer can
+create an initial implementation using a simple, straightforward representation
+such as unordered lists.  This will be unsuitable for the eventual system, but
+it can be useful in providing a “quick and dirty” data base with which to
+test the rest of the system.  Later on, the data representation can be modified
+to be more sophisticated.  If the data base is accessed in terms of abstract
+selectors and constructors, this change in representation will not require any
+changes to the rest of the system.
+</p>
+<blockquote>
+<p><strong>Exercise 2.66:</strong> Implement the <code>lookup</code>
+procedure for the case where the set of records is structured as a binary tree,
+ordered by the numerical values of the keys.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0055-1"><p>Examples of such structures include 
+<em>B-trees</em> and
+
+<em>red-black trees</em>.  There is a large literature on data structures
+devoted to this problem.  See <a href="https://sarabander.github.io/sicp/html/References.xhtml#Cormen-et-al_002e-1990" target="_blank" rel="noopener">Cormen et al. 1990</a>. <a class="rback" href="#fr-0055-1" aria-label="Back to text">↩</a></p></li><li id="fn-0055-2"><p><a href="#r0055-Exercise-2_002e63">Exercise 2.63</a> through <a href="#r0055-Exercise-2_002e65">Exercise 2.65</a> are due
+to Paul Hilfinger. <a class="rback" href="#fr-0055-2" aria-label="Back to text">↩</a></p></li></ol></aside>

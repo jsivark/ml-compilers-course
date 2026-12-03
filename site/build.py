@@ -47,7 +47,7 @@ def page(title, body, depth=0, here="", part=""):
   return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><link rel="icon" type="image/svg+xml" href="{up}favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&display=swap">
 <link rel="stylesheet" href="{up}style.css">{THEME_JS}{f'<meta name="base" content="{up}"><script src="{up}app.js" defer></script>' if PREVIEW else ''}</head>
 <body data-part="{part}"{' class="has-map"' if (PREVIEW and part) else ''}>{'<div class="art-bg" aria-hidden="true"></div>' if PREVIEW else ''}<header class="top"><div class="bar">{'<button class="map-btn" type="button" aria-label="Course map">☰</button>' if (PREVIEW and part) else ''}<a class="brand" href="{up}index.html">ML Compilers From Zero</a>{'<button class="menu-btn" type="button" aria-label="Menu">Menu</button>' if PREVIEW else ''}
 <nav><a href="{up}index.html#modules"{' class="on"' if here=='modules' else ''}>Modules</a><a href="{up}assignments.html"{' class="on"' if here=='assign' else ''}>Assignments</a><a href="{up}portfolio.html"{' class="on"' if here=='portfolio' else ''}>Portfolio</a><a href="{up}projects.html"{' class="on"' if here=='projects' else ''}>Capstone</a><a href="{up}library.html"{' class="on"' if here=='library' else ''}>Library</a><a href="{up}about.html"{' class="on"' if here=='about' else ''}>About</a><a href="https://github.com/jsivark/ml-compilers-course">GitHub</a>{'<button class="search-open" type="button" aria-label="Search">Search <kbd>⌘K</kbd></button>' if PREVIEW else ''}{TOGGLE}</nav></div></header>
@@ -174,6 +174,14 @@ def part_of(i):
 
 KILN = {}
 
+def lede_split(t):
+  t = str(t or "")
+  ss = [x for x in LEAD_SENT.split(t) if x.strip()]
+  if len(t) < 260 or len(ss) < 2: return f'<p class="lede">{E(t)}</p>'
+  k = 1 if len(ss[0]) >= 110 else 2
+  head, rest = " ".join(ss[:k]), " ".join(ss[k:])
+  return f'<p class="lede">{E(head)}</p>' + (f'<p class="lede-more">{E(rest)}</p>' if rest else "")
+
 def module_page(m, mods):
   i = m["id"]; p = part_of(i)
   def step(j, s):
@@ -202,7 +210,7 @@ def module_page(m, mods):
       f'<li>{link(x["title"], x.get("url"))}{" <span class=n>· " + E(x["by"]) + "</span>" if x.get("by") else ""}{"<br><span class=n>" + E(x["note"]) + "</span>" if x.get("note") else ""}</li>' for x in groups[k]) + "</ul>"
     for k in sorted(groups, key=lambda k: KO.index(k) if k in KO else 99))
   cw = f' · 10-411 week {int(m["course_week"])}' if m.get("course_week") else ""
-  meta = " · ".join(x for x in [m.get("effort") and f'about {E(m["effort"])}', m.get("difficulty") and "difficulty " + "●"*int(m["difficulty"]) + "○"*(5-int(m["difficulty"]))] if x)
+  meta = " · ".join(x for x in [m.get("effort") and f'about {E(m["effort"])}', m.get("difficulty") and f'difficulty {int(m["difficulty"])} of 5'] if x)
   outcomes = "".join(f"<li>{E(o)}</li>" for o in m.get("outcomes", []))
   def tip(o):
     h, r = lead(o)
@@ -255,7 +263,7 @@ def module_page(m, mods):
   nxt = f'<a href="{i+1:02d}.html">{i+1:02d} {E(mods[i+1]["title"])} →</a>' if i+1 in mods else "<span></span>"
   body = f"""<nav class="pn top">{prev}{nxt}</nav><p class="crumb"><a href="../index.html#{p[0]}">{p[1]} · {p[2]}</a>{cw}</p>
 <h1><span class="num">{i:02d}</span>{E(m["title"])}</h1>
-<p class="lede">{E(m.get("why"))}</p>
+{lede_split(m.get("why"))}
 <div class="mhead">{f'<p class="mmeta">{meta}</p>' if meta else ''}{f'<button class="mark" type="button" data-mod="{i}">Mark module done</button>' if PREVIEW else ''}</div>
 <nav class="toc"><a href="#steps">Steps</a><a href="#build">Build</a>{'<a href="#project">Project</a>' if proj else ''}<a href="#help">Help</a>{'<a href="#deeper">Go deeper</a>' if (deeper or extra) else ''}{'<a href="#stretch">Stretch</a>' if m.get("stretch") else ''}</nav>
 {f'<h2>After this module you can</h2><ul class="ogrid">{outcomes}</ul>' if outcomes else ''}
@@ -279,13 +287,15 @@ def index(mods):
   parts = ""
   for pid, pn, name, rng, blurb in PARTS:
     rows = "".join(
-      f'<li><a href="modules/{i:02d}.html" data-mod="{i}"><span class="num">{i:02d}</span>{E(mods[i]["title"])}</a>'
-      f'<span class="meta">{E((mods[i].get("effort") or "").split(" (")[0] or str(len(mods[i]["steps"])) + " steps")}{" · " + "●"*int(mods[i]["difficulty"]) if mods[i].get("difficulty") else ""}</span></li>'
+      f'<li><a href="modules/{i:02d}.html" data-mod="{i}" data-steps="{len(mods[i]["steps"])}" data-psteps="{len((mods[i].get("project") or {}).get("steps", []))}"><span class="num">{i:02d}</span>{E(mods[i]["title"])}</a>'
+      f'<span class="meta">{E((mods[i].get("effort") or "").split(" (")[0] or str(len(mods[i]["steps"])) + " steps")}{" · level " + str(int(mods[i]["difficulty"])) if mods[i].get("difficulty") else ""}</span></li>'
       for i in rng if i in mods)
     pp = f' <span class="pp" data-part-progress="{",".join(str(i) for i in rng)}"></span>' if PREVIEW else ""
     parts += f'<section id="{pid}"><h2>{pn} · {name}{pp}</h2><p class="sub">{E(blurb)}</p><ol class="mods">{rows}</ol></section>'
   body = f"""<h1>ML Compilers From Zero</h1>
 <p class="lede">A free, self-paced path from intermediate Python and basic C to writing your own machine-learning compiler, modelled on CMU 10-411 <i>Compilers for Machine Learning</i>. Every module is a short, ordered list of specific lectures, chapters, problems and projects. Each one ends with something you build.</p>
+<p class="cont" data-continue hidden></p>
+<section class="daily" data-daily hidden aria-label="Today's reading"></section>
 <h2>How to use this</h2>
 <ul class="how">
 <li><b>Go in order.</b> Each module assumes the ones before it. If you already know a topic, do its <i>Build</i> step anyway. If it's easy, skip ahead.</li>
@@ -407,6 +417,8 @@ def main():
     open(os.path.join(OUT, p), "w").write(s)
   w("style.css", static(STYLE))
   w("favicon.svg", static("favicon.svg"))
+  rd = os.path.join(ROOT, "site", "reading")
+  if PREVIEW and os.path.isdir(rd): shutil.copytree(rd, os.path.join(OUT, "reading"))  # daily reading card data (raw, no page wrapper)
   if PREVIEW:
     w("app.js", static("app.js"))
     idx = []

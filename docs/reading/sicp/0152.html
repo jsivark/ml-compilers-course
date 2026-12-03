@@ -1,0 +1,155 @@
+<h4 class="rsec"><span class="rnum">4.4.3</span> Is Logic Programming Mathematical Logic? <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">Problems with <code>not</code></h5>
+<p>Another quirk in the query system concerns <code>not</code>.  Given the data base of
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e1" target="_blank" rel="noopener">4.4.1</a>, consider the following two queries:
+</p>
+<pre class="lisp">(and (supervisor ?x ?y)
+     (not (job ?x (computer programmer))))
+
+(and (not (job ?x (computer programmer)))
+     (supervisor ?x ?y))</pre>
+<p>These two queries do not produce the same result.  The first query begins by
+finding all entries in the data base that match <code>(supervisor ?x ?y)</code>, and
+then filters the resulting frames by removing the ones in which the value of
+<code>?x</code> satisfies <code>(job ?x (computer programmer))</code>.  The second query
+begins by filtering the incoming frames to remove those that can satisfy
+<code>(job ?x (computer programmer))</code>.  Since the only incoming frame is empty,
+it checks the data base to see if there are any patterns that satisfy
+<code>(job ?x (computer programmer))</code>.  Since there generally are entries of
+this form, the <code>not</code> clause filters out the empty frame and returns an
+empty stream of frames.  Consequently, the entire compound query returns an
+empty stream.
+</p>
+<p>The trouble is that our implementation of <code>not</code> really is meant to serve
+as a filter on values for the variables.  If a <code>not</code> clause is processed
+with a frame in which some of the variables remain unbound (as does <code>?x</code>
+in the example above), the system will produce unexpected results. Similar
+problems occur with the use of <code>lisp-value</code>—the Lisp predicate can’t
+work if some of its arguments are unbound.  See <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e77" target="_blank" rel="noopener">Exercise 4.77</a>.
+</p>
+<p>There is also a much more serious way in which the <code>not</code> of the query
+language differs from the <code>not</code> of mathematical logic.  In logic, we
+interpret the statement “not <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math>” to mean that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math> is not true.  In the
+query system, however, “not <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math>” means that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>P</mi>
+</math> is not deducible from the
+knowledge in the data base.  For example, given the personnel data base of
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e1" target="_blank" rel="noopener">4.4.1</a>, the system would happily deduce all sorts of <code>not</code>
+statements, such as that Ben Bitdiddle is not a baseball fan, that it is not
+raining outside, and that 2 + 2 is not 4.<a class="rfn" href="#fn-0152-1" id="fr-0152-1" aria-label="Note 1"><sup>1</sup></a> In other words, the <code>not</code> of logic programming
+languages reflects the so-called 
+<em>closed world assumption</em> that all
+relevant information has been included in the data base.<a class="rfn" href="#fn-0152-2" id="fr-0152-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<blockquote>
+<p><strong><span id="r0152-Exercise-4_002e64"></span>Exercise 4.64:</strong> Louis Reasoner mistakenly deletes
+the <code>outranked-by</code> rule (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e1" target="_blank" rel="noopener">4.4.1</a>) from the data base.  When he
+realizes this, he quickly reinstalls it.  Unfortunately, he makes a slight
+change in the rule, and types it in as
+</p>
+<pre class="lisp">(rule (outranked-by ?staff-person ?boss)
+  (or (supervisor ?staff-person ?boss)
+      (and (outranked-by ?middle-manager
+                         ?boss)
+           (supervisor ?staff-person 
+                       ?middle-manager))))</pre>
+
+<p>Just after Louis types this information into the system, DeWitt Aull comes by
+to find out who outranks Ben Bitdiddle. He issues the query
+</p>
+<pre class="lisp">(outranked-by (Bitdiddle Ben) ?who)</pre>
+
+<p>After answering, the system goes into an infinite loop.  Explain why.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0152-Exercise-4_002e65"></span>Exercise 4.65:</strong> Cy D. Fect, looking forward to
+the day when he will rise in the organization, gives a query to find all the
+wheels (using the <code>wheel</code> rule of <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e1" target="_blank" rel="noopener">4.4.1</a>):
+</p>
+<pre class="lisp">(wheel ?who)</pre>
+
+<p>To his surprise, the system responds
+</p>
+<pre class="lisp"><i>;;; Query results:</i>
+(wheel (Warbucks Oliver))
+(wheel (Bitdiddle Ben))
+(wheel (Warbucks Oliver))
+(wheel (Warbucks Oliver))
+(wheel (Warbucks Oliver))</pre>
+
+<p>Why is Oliver Warbucks listed four times?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.66:</strong> Ben has been generalizing the
+query system to provide statistics about the company.  For example, to find the
+total salaries of all the computer programmers one will be able to say
+</p>
+<pre class="lisp">(sum ?amount
+     (and (job ?x (computer programmer))
+          (salary ?x ?amount)))</pre>
+
+<p>In general, Ben’s new system allows expressions of the form
+</p>
+<pre class="lisp">(accumulation-function ⟨variable⟩
+                       ⟨query pattern⟩)</pre>
+
+<p>where <code>accumulation-function</code> can be things like <code>sum</code>,
+<code>average</code>, or <code>maximum</code>.  Ben reasons that it should be a cinch to
+implement this.  He will simply feed the query pattern to <code>qeval</code>.  This
+will produce a stream of frames.  He will then pass this stream through a
+mapping function that extracts the value of the designated variable from each
+frame in the stream and feed the resulting stream of values to the accumulation
+function.  Just as Ben completes the implementation and is about to try it out,
+Cy walks by, still puzzling over the <code>wheel</code> query result in 
+<a href="#r0152-Exercise-4_002e65">Exercise 4.65</a>.  When Cy shows Ben the system’s response, Ben groans,
+“Oh, no, my simple accumulation scheme won’t work!”
+</p>
+<p>What has Ben just realized?  Outline a method he can use to salvage the
+situation.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0152-Exercise-4_002e67"></span>Exercise 4.67:</strong> Devise a way to install a loop
+detector in the query system so as to avoid the kinds of simple loops
+illustrated in the text and in <a href="#r0152-Exercise-4_002e64">Exercise 4.64</a>.  The general idea is that
+the system should maintain some sort of history of its current chain of
+deductions and should not begin processing a query that it is already working
+on.  Describe what kind of information (patterns and frames) is included in
+this history, and how the check should be made.  (After you study the details
+of the query-system implementation in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4" target="_blank" rel="noopener">4.4.4</a>, you may want to
+modify the system to include your loop detector.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.68:</strong> Define rules to implement the
+<code>reverse</code> operation of <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e18" target="_blank" rel="noopener">Exercise 2.18</a>, which returns a list
+containing the same elements as a given list in reverse order.  (Hint: Use
+<code>append-to-form</code>.)  Can your rules answer both <code>(reverse (1 2 3) ?x)</code>
+and <code>(reverse ?x (1 2 3))</code>?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0152-Exercise-4_002e69"></span>Exercise 4.69:</strong> Beginning with the data base and
+the rules you formulated in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e63" target="_blank" rel="noopener">Exercise 4.63</a>, devise a rule for adding
+“greats” to a grandson relationship. This should enable the system to deduce
+that Irad is the great-grandson of Adam, or that Jabal and Jubal are the
+great-great-great-great-great-grandsons of Adam.  (Hint: Represent the fact
+about Irad, for example, as <code>((great grandson) Adam Irad)</code>.  Write rules
+that determine if a list ends in the word <code>grandson</code>.  Use this to express
+a rule that allows one to derive the relationship <code>((great .  ?rel) ?x
+?y)</code>, where <code>?rel</code> is a list ending in <code>grandson</code>.)  Check your rules
+on queries such as <code>((great grandson) ?g ?ggs)</code> and <code>(?relationship
+Adam Irad)</code>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0152-1"><p>Consider the query
+<code>(not (baseball-fan (Bitdiddle Ben)))</code>.  The system finds that
+<code>(baseball-fan (Bitdiddle Ben))</code> is not in the data base, so the empty
+frame does not satisfy the pattern and is not filtered out of the initial
+stream of frames.  The result of the query is thus the empty frame, which is
+used to instantiate the input query to produce <code>(not (baseball-fan
+(Bitdiddle Ben)))</code>. <a class="rback" href="#fr-0152-1" aria-label="Back to text">↩</a></p></li><li id="fn-0152-2"><p>A discussion
+and justification of this treatment of <code>not</code> can be found in the article
+by <a href="https://sarabander.github.io/sicp/html/References.xhtml#Clark-_00281978_0029" target="_blank" rel="noopener">Clark (1978)</a>. <a class="rback" href="#fr-0152-2" aria-label="Back to text">↩</a></p></li></ol></aside>

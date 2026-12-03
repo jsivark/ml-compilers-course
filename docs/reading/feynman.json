@@ -1,0 +1,697 @@
+{
+  "title": "The Feynman Lectures on Physics",
+  "authors": "Richard P. Feynman, Robert B. Leighton, Matthew Sands",
+  "site": "https://www.feynmanlectures.caltech.edu/",
+  "chapters": [
+    {
+      "vol": "I",
+      "ch": 1,
+      "title": "Atoms in Motion",
+      "url": "https://www.feynmanlectures.caltech.edu/I_01.html"
+    },
+    {
+      "vol": "I",
+      "ch": 2,
+      "title": "Basic Physics",
+      "url": "https://www.feynmanlectures.caltech.edu/I_02.html"
+    },
+    {
+      "vol": "I",
+      "ch": 3,
+      "title": "The Relation of Physics to Other Sciences",
+      "url": "https://www.feynmanlectures.caltech.edu/I_03.html"
+    },
+    {
+      "vol": "I",
+      "ch": 4,
+      "title": "Conservation of Energy",
+      "url": "https://www.feynmanlectures.caltech.edu/I_04.html"
+    },
+    {
+      "vol": "I",
+      "ch": 5,
+      "title": "Time and Distance",
+      "url": "https://www.feynmanlectures.caltech.edu/I_05.html"
+    },
+    {
+      "vol": "I",
+      "ch": 6,
+      "title": "Probability",
+      "url": "https://www.feynmanlectures.caltech.edu/I_06.html"
+    },
+    {
+      "vol": "I",
+      "ch": 7,
+      "title": "The Theory of Gravitation",
+      "url": "https://www.feynmanlectures.caltech.edu/I_07.html"
+    },
+    {
+      "vol": "I",
+      "ch": 8,
+      "title": "Motion",
+      "url": "https://www.feynmanlectures.caltech.edu/I_08.html"
+    },
+    {
+      "vol": "I",
+      "ch": 9,
+      "title": "Newton's Laws of Dynamics",
+      "url": "https://www.feynmanlectures.caltech.edu/I_09.html"
+    },
+    {
+      "vol": "I",
+      "ch": 10,
+      "title": "Conservation of Momentum",
+      "url": "https://www.feynmanlectures.caltech.edu/I_10.html"
+    },
+    {
+      "vol": "I",
+      "ch": 11,
+      "title": "Vectors",
+      "url": "https://www.feynmanlectures.caltech.edu/I_11.html"
+    },
+    {
+      "vol": "I",
+      "ch": 12,
+      "title": "Characteristics of Force",
+      "url": "https://www.feynmanlectures.caltech.edu/I_12.html"
+    },
+    {
+      "vol": "I",
+      "ch": 13,
+      "title": "Work and Potential Energy (A)",
+      "url": "https://www.feynmanlectures.caltech.edu/I_13.html"
+    },
+    {
+      "vol": "I",
+      "ch": 14,
+      "title": "Work and Potential Energy (Conclusion)",
+      "url": "https://www.feynmanlectures.caltech.edu/I_14.html"
+    },
+    {
+      "vol": "I",
+      "ch": 15,
+      "title": "The Special Theory of Relativity",
+      "url": "https://www.feynmanlectures.caltech.edu/I_15.html"
+    },
+    {
+      "vol": "I",
+      "ch": 16,
+      "title": "Relativistic Energy and Momentum",
+      "url": "https://www.feynmanlectures.caltech.edu/I_16.html"
+    },
+    {
+      "vol": "I",
+      "ch": 17,
+      "title": "Space-Time",
+      "url": "https://www.feynmanlectures.caltech.edu/I_17.html"
+    },
+    {
+      "vol": "I",
+      "ch": 18,
+      "title": "Rotation in Two Dimensions",
+      "url": "https://www.feynmanlectures.caltech.edu/I_18.html"
+    },
+    {
+      "vol": "I",
+      "ch": 19,
+      "title": "Center of Mass; Moment of Inertia",
+      "url": "https://www.feynmanlectures.caltech.edu/I_19.html"
+    },
+    {
+      "vol": "I",
+      "ch": 20,
+      "title": "Rotation in Space",
+      "url": "https://www.feynmanlectures.caltech.edu/I_20.html"
+    },
+    {
+      "vol": "I",
+      "ch": 21,
+      "title": "The Harmonic Oscillator",
+      "url": "https://www.feynmanlectures.caltech.edu/I_21.html"
+    },
+    {
+      "vol": "I",
+      "ch": 22,
+      "title": "Algebra",
+      "url": "https://www.feynmanlectures.caltech.edu/I_22.html"
+    },
+    {
+      "vol": "I",
+      "ch": 23,
+      "title": "Resonance",
+      "url": "https://www.feynmanlectures.caltech.edu/I_23.html"
+    },
+    {
+      "vol": "I",
+      "ch": 24,
+      "title": "Transients",
+      "url": "https://www.feynmanlectures.caltech.edu/I_24.html"
+    },
+    {
+      "vol": "I",
+      "ch": 25,
+      "title": "Linear Systems and Review",
+      "url": "https://www.feynmanlectures.caltech.edu/I_25.html"
+    },
+    {
+      "vol": "I",
+      "ch": 26,
+      "title": "Optics: The Principle of Least Time",
+      "url": "https://www.feynmanlectures.caltech.edu/I_26.html"
+    },
+    {
+      "vol": "I",
+      "ch": 27,
+      "title": "Geometrical Optics",
+      "url": "https://www.feynmanlectures.caltech.edu/I_27.html"
+    },
+    {
+      "vol": "I",
+      "ch": 28,
+      "title": "Electromagnetic Radiation",
+      "url": "https://www.feynmanlectures.caltech.edu/I_28.html"
+    },
+    {
+      "vol": "I",
+      "ch": 29,
+      "title": "Interference",
+      "url": "https://www.feynmanlectures.caltech.edu/I_29.html"
+    },
+    {
+      "vol": "I",
+      "ch": 30,
+      "title": "Diffraction",
+      "url": "https://www.feynmanlectures.caltech.edu/I_30.html"
+    },
+    {
+      "vol": "I",
+      "ch": 31,
+      "title": "The Origin of the Refractive Index",
+      "url": "https://www.feynmanlectures.caltech.edu/I_31.html"
+    },
+    {
+      "vol": "I",
+      "ch": 32,
+      "title": "Radiation Damping. Light Scattering",
+      "url": "https://www.feynmanlectures.caltech.edu/I_32.html"
+    },
+    {
+      "vol": "I",
+      "ch": 33,
+      "title": "Polarization",
+      "url": "https://www.feynmanlectures.caltech.edu/I_33.html"
+    },
+    {
+      "vol": "I",
+      "ch": 34,
+      "title": "Relativistic Effects in Radiation",
+      "url": "https://www.feynmanlectures.caltech.edu/I_34.html"
+    },
+    {
+      "vol": "I",
+      "ch": 35,
+      "title": "Color Vision",
+      "url": "https://www.feynmanlectures.caltech.edu/I_35.html"
+    },
+    {
+      "vol": "I",
+      "ch": 36,
+      "title": "Mechanisms of Seeing",
+      "url": "https://www.feynmanlectures.caltech.edu/I_36.html"
+    },
+    {
+      "vol": "I",
+      "ch": 37,
+      "title": "Quantum Behavior",
+      "url": "https://www.feynmanlectures.caltech.edu/I_37.html"
+    },
+    {
+      "vol": "I",
+      "ch": 38,
+      "title": "The Relation of Wave and Particle Viewpoints",
+      "url": "https://www.feynmanlectures.caltech.edu/I_38.html"
+    },
+    {
+      "vol": "I",
+      "ch": 39,
+      "title": "The Kinetic Theory of Gases",
+      "url": "https://www.feynmanlectures.caltech.edu/I_39.html"
+    },
+    {
+      "vol": "I",
+      "ch": 40,
+      "title": "The Principles of Statistical Mechanics",
+      "url": "https://www.feynmanlectures.caltech.edu/I_40.html"
+    },
+    {
+      "vol": "I",
+      "ch": 41,
+      "title": "The Brownian Movement",
+      "url": "https://www.feynmanlectures.caltech.edu/I_41.html"
+    },
+    {
+      "vol": "I",
+      "ch": 42,
+      "title": "Applications of Kinetic Theory",
+      "url": "https://www.feynmanlectures.caltech.edu/I_42.html"
+    },
+    {
+      "vol": "I",
+      "ch": 43,
+      "title": "Diffusion",
+      "url": "https://www.feynmanlectures.caltech.edu/I_43.html"
+    },
+    {
+      "vol": "I",
+      "ch": 44,
+      "title": "The Laws of Thermodynamics",
+      "url": "https://www.feynmanlectures.caltech.edu/I_44.html"
+    },
+    {
+      "vol": "I",
+      "ch": 45,
+      "title": "Illustrations of Thermodynamics",
+      "url": "https://www.feynmanlectures.caltech.edu/I_45.html"
+    },
+    {
+      "vol": "I",
+      "ch": 46,
+      "title": "Ratchet and Pawl",
+      "url": "https://www.feynmanlectures.caltech.edu/I_46.html"
+    },
+    {
+      "vol": "I",
+      "ch": 47,
+      "title": "Sound. The Wave Equation",
+      "url": "https://www.feynmanlectures.caltech.edu/I_47.html"
+    },
+    {
+      "vol": "I",
+      "ch": 48,
+      "title": "Beats",
+      "url": "https://www.feynmanlectures.caltech.edu/I_48.html"
+    },
+    {
+      "vol": "I",
+      "ch": 49,
+      "title": "Modes",
+      "url": "https://www.feynmanlectures.caltech.edu/I_49.html"
+    },
+    {
+      "vol": "I",
+      "ch": 50,
+      "title": "Harmonics",
+      "url": "https://www.feynmanlectures.caltech.edu/I_50.html"
+    },
+    {
+      "vol": "I",
+      "ch": 51,
+      "title": "Waves",
+      "url": "https://www.feynmanlectures.caltech.edu/I_51.html"
+    },
+    {
+      "vol": "I",
+      "ch": 52,
+      "title": "Symmetry in Physical Laws",
+      "url": "https://www.feynmanlectures.caltech.edu/I_52.html"
+    },
+    {
+      "vol": "II",
+      "ch": 1,
+      "title": "Electromagnetism",
+      "url": "https://www.feynmanlectures.caltech.edu/II_01.html"
+    },
+    {
+      "vol": "II",
+      "ch": 2,
+      "title": "Differential Calculus of Vector Fields",
+      "url": "https://www.feynmanlectures.caltech.edu/II_02.html"
+    },
+    {
+      "vol": "II",
+      "ch": 3,
+      "title": "Vector Integral Calculus",
+      "url": "https://www.feynmanlectures.caltech.edu/II_03.html"
+    },
+    {
+      "vol": "II",
+      "ch": 4,
+      "title": "Electrostatics",
+      "url": "https://www.feynmanlectures.caltech.edu/II_04.html"
+    },
+    {
+      "vol": "II",
+      "ch": 5,
+      "title": "Application of Gauss' Law",
+      "url": "https://www.feynmanlectures.caltech.edu/II_05.html"
+    },
+    {
+      "vol": "II",
+      "ch": 6,
+      "title": "The Electric Field in Various Circumstances",
+      "url": "https://www.feynmanlectures.caltech.edu/II_06.html"
+    },
+    {
+      "vol": "II",
+      "ch": 7,
+      "title": "The Electric Field in Various Circumstances (Continued)",
+      "url": "https://www.feynmanlectures.caltech.edu/II_07.html"
+    },
+    {
+      "vol": "II",
+      "ch": 8,
+      "title": "Electrostatic Energy",
+      "url": "https://www.feynmanlectures.caltech.edu/II_08.html"
+    },
+    {
+      "vol": "II",
+      "ch": 9,
+      "title": "Electricity in the Atmosphere",
+      "url": "https://www.feynmanlectures.caltech.edu/II_09.html"
+    },
+    {
+      "vol": "II",
+      "ch": 10,
+      "title": "Dielectrics",
+      "url": "https://www.feynmanlectures.caltech.edu/II_10.html"
+    },
+    {
+      "vol": "II",
+      "ch": 11,
+      "title": "Inside Dielectrics",
+      "url": "https://www.feynmanlectures.caltech.edu/II_11.html"
+    },
+    {
+      "vol": "II",
+      "ch": 12,
+      "title": "Electrostatic Analogs",
+      "url": "https://www.feynmanlectures.caltech.edu/II_12.html"
+    },
+    {
+      "vol": "II",
+      "ch": 13,
+      "title": "Magnetostatics",
+      "url": "https://www.feynmanlectures.caltech.edu/II_13.html"
+    },
+    {
+      "vol": "II",
+      "ch": 14,
+      "title": "The Magnetic Field in Various Situations",
+      "url": "https://www.feynmanlectures.caltech.edu/II_14.html"
+    },
+    {
+      "vol": "II",
+      "ch": 15,
+      "title": "The Vector Potential",
+      "url": "https://www.feynmanlectures.caltech.edu/II_15.html"
+    },
+    {
+      "vol": "II",
+      "ch": 16,
+      "title": "Induced Currents",
+      "url": "https://www.feynmanlectures.caltech.edu/II_16.html"
+    },
+    {
+      "vol": "II",
+      "ch": 17,
+      "title": "The Laws of Induction",
+      "url": "https://www.feynmanlectures.caltech.edu/II_17.html"
+    },
+    {
+      "vol": "II",
+      "ch": 18,
+      "title": "The Maxwell Equations",
+      "url": "https://www.feynmanlectures.caltech.edu/II_18.html"
+    },
+    {
+      "vol": "II",
+      "ch": 19,
+      "title": "The Principle of Least Action",
+      "url": "https://www.feynmanlectures.caltech.edu/II_19.html"
+    },
+    {
+      "vol": "II",
+      "ch": 20,
+      "title": "Solutions of Maxwell's Equations in Free Space",
+      "url": "https://www.feynmanlectures.caltech.edu/II_20.html"
+    },
+    {
+      "vol": "II",
+      "ch": 21,
+      "title": "Solutions of Maxwell's Equations with Currents and Charges",
+      "url": "https://www.feynmanlectures.caltech.edu/II_21.html"
+    },
+    {
+      "vol": "II",
+      "ch": 22,
+      "title": "AC Circuits",
+      "url": "https://www.feynmanlectures.caltech.edu/II_22.html"
+    },
+    {
+      "vol": "II",
+      "ch": 23,
+      "title": "Cavity Resonators",
+      "url": "https://www.feynmanlectures.caltech.edu/II_23.html"
+    },
+    {
+      "vol": "II",
+      "ch": 24,
+      "title": "Waveguides",
+      "url": "https://www.feynmanlectures.caltech.edu/II_24.html"
+    },
+    {
+      "vol": "II",
+      "ch": 25,
+      "title": "Electrodynamics in Relativistic Notation",
+      "url": "https://www.feynmanlectures.caltech.edu/II_25.html"
+    },
+    {
+      "vol": "II",
+      "ch": 26,
+      "title": "Lorentz Transformations of the Fields",
+      "url": "https://www.feynmanlectures.caltech.edu/II_26.html"
+    },
+    {
+      "vol": "II",
+      "ch": 27,
+      "title": "Field Energy and Field Momentum",
+      "url": "https://www.feynmanlectures.caltech.edu/II_27.html"
+    },
+    {
+      "vol": "II",
+      "ch": 28,
+      "title": "Electromagnetic Mass",
+      "url": "https://www.feynmanlectures.caltech.edu/II_28.html"
+    },
+    {
+      "vol": "II",
+      "ch": 29,
+      "title": "The Motion of Charges in Electric and Magnetic Fields",
+      "url": "https://www.feynmanlectures.caltech.edu/II_29.html"
+    },
+    {
+      "vol": "II",
+      "ch": 30,
+      "title": "The Internal Geometry of Crystals",
+      "url": "https://www.feynmanlectures.caltech.edu/II_30.html"
+    },
+    {
+      "vol": "II",
+      "ch": 31,
+      "title": "Tensors",
+      "url": "https://www.feynmanlectures.caltech.edu/II_31.html"
+    },
+    {
+      "vol": "II",
+      "ch": 32,
+      "title": "Refractive Index of Dense Materials",
+      "url": "https://www.feynmanlectures.caltech.edu/II_32.html"
+    },
+    {
+      "vol": "II",
+      "ch": 33,
+      "title": "Reflection from Surfaces",
+      "url": "https://www.feynmanlectures.caltech.edu/II_33.html"
+    },
+    {
+      "vol": "II",
+      "ch": 34,
+      "title": "The Magnetism of Matter",
+      "url": "https://www.feynmanlectures.caltech.edu/II_34.html"
+    },
+    {
+      "vol": "II",
+      "ch": 35,
+      "title": "Paramagnetism and Magnetic Resonance",
+      "url": "https://www.feynmanlectures.caltech.edu/II_35.html"
+    },
+    {
+      "vol": "II",
+      "ch": 36,
+      "title": "Ferromagnetism",
+      "url": "https://www.feynmanlectures.caltech.edu/II_36.html"
+    },
+    {
+      "vol": "II",
+      "ch": 37,
+      "title": "Magnetic Materials",
+      "url": "https://www.feynmanlectures.caltech.edu/II_37.html"
+    },
+    {
+      "vol": "II",
+      "ch": 38,
+      "title": "Elasticity",
+      "url": "https://www.feynmanlectures.caltech.edu/II_38.html"
+    },
+    {
+      "vol": "II",
+      "ch": 39,
+      "title": "Elastic Materials",
+      "url": "https://www.feynmanlectures.caltech.edu/II_39.html"
+    },
+    {
+      "vol": "II",
+      "ch": 40,
+      "title": "The Flow of Dry Water",
+      "url": "https://www.feynmanlectures.caltech.edu/II_40.html"
+    },
+    {
+      "vol": "II",
+      "ch": 41,
+      "title": "The Flow of Wet Water",
+      "url": "https://www.feynmanlectures.caltech.edu/II_41.html"
+    },
+    {
+      "vol": "II",
+      "ch": 42,
+      "title": "Curved Space",
+      "url": "https://www.feynmanlectures.caltech.edu/II_42.html"
+    },
+    {
+      "vol": "III",
+      "ch": 1,
+      "title": "Quantum Behavior",
+      "url": "https://www.feynmanlectures.caltech.edu/III_01.html"
+    },
+    {
+      "vol": "III",
+      "ch": 2,
+      "title": "The Relation of Wave and Particle Viewpoints",
+      "url": "https://www.feynmanlectures.caltech.edu/III_02.html"
+    },
+    {
+      "vol": "III",
+      "ch": 3,
+      "title": "Probability Amplitudes",
+      "url": "https://www.feynmanlectures.caltech.edu/III_03.html"
+    },
+    {
+      "vol": "III",
+      "ch": 4,
+      "title": "Identical Particles",
+      "url": "https://www.feynmanlectures.caltech.edu/III_04.html"
+    },
+    {
+      "vol": "III",
+      "ch": 5,
+      "title": "Spin One",
+      "url": "https://www.feynmanlectures.caltech.edu/III_05.html"
+    },
+    {
+      "vol": "III",
+      "ch": 6,
+      "title": "Spin One-Half",
+      "url": "https://www.feynmanlectures.caltech.edu/III_06.html"
+    },
+    {
+      "vol": "III",
+      "ch": 7,
+      "title": "The Dependence of Amplitudes on Time",
+      "url": "https://www.feynmanlectures.caltech.edu/III_07.html"
+    },
+    {
+      "vol": "III",
+      "ch": 8,
+      "title": "The Hamiltonian Matrix",
+      "url": "https://www.feynmanlectures.caltech.edu/III_08.html"
+    },
+    {
+      "vol": "III",
+      "ch": 9,
+      "title": "The Ammonia Maser",
+      "url": "https://www.feynmanlectures.caltech.edu/III_09.html"
+    },
+    {
+      "vol": "III",
+      "ch": 10,
+      "title": "Other Two-State Systems",
+      "url": "https://www.feynmanlectures.caltech.edu/III_10.html"
+    },
+    {
+      "vol": "III",
+      "ch": 11,
+      "title": "More Two-State Systems",
+      "url": "https://www.feynmanlectures.caltech.edu/III_11.html"
+    },
+    {
+      "vol": "III",
+      "ch": 12,
+      "title": "The Hyperfine Splitting in Hydrogen",
+      "url": "https://www.feynmanlectures.caltech.edu/III_12.html"
+    },
+    {
+      "vol": "III",
+      "ch": 13,
+      "title": "Propagation in a Crystal Lattice",
+      "url": "https://www.feynmanlectures.caltech.edu/III_13.html"
+    },
+    {
+      "vol": "III",
+      "ch": 14,
+      "title": "Semiconductors",
+      "url": "https://www.feynmanlectures.caltech.edu/III_14.html"
+    },
+    {
+      "vol": "III",
+      "ch": 15,
+      "title": "The Independent Particle Approximation",
+      "url": "https://www.feynmanlectures.caltech.edu/III_15.html"
+    },
+    {
+      "vol": "III",
+      "ch": 16,
+      "title": "The Dependence of Amplitudes on Position",
+      "url": "https://www.feynmanlectures.caltech.edu/III_16.html"
+    },
+    {
+      "vol": "III",
+      "ch": 17,
+      "title": "Symmetry and Conservation Laws",
+      "url": "https://www.feynmanlectures.caltech.edu/III_17.html"
+    },
+    {
+      "vol": "III",
+      "ch": 18,
+      "title": "Angular Momentum",
+      "url": "https://www.feynmanlectures.caltech.edu/III_18.html"
+    },
+    {
+      "vol": "III",
+      "ch": 19,
+      "title": "The Hydrogen Atom and the Periodic Table",
+      "url": "https://www.feynmanlectures.caltech.edu/III_19.html"
+    },
+    {
+      "vol": "III",
+      "ch": 20,
+      "title": "Operators",
+      "url": "https://www.feynmanlectures.caltech.edu/III_20.html"
+    },
+    {
+      "vol": "III",
+      "ch": 21,
+      "title": "The Schrödinger Equation in a Classical Context: A Seminar on Superconductivity",
+      "url": "https://www.feynmanlectures.caltech.edu/III_21.html"
+    }
+  ]
+}

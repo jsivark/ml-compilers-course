@@ -1,0 +1,161 @@
+<h4 class="rsec"><span id="r0151-g_t4_002e4_002e3"></span><span class="rnum">4.4.3</span> Is Logic Programming Mathematical Logic? <span class="rpart">part 1 of 2</span></h4>
+<p>The means of combination used in the query language may at first seem identical
+to the operations <code>and</code>, <code>or</code>, and <code>not</code> of mathematical logic,
+and the application of query-language rules is in fact accomplished through a
+legitimate method of inference.<a class="rfn" href="#fn-0151-1" id="fr-0151-1" aria-label="Note 1"><sup>1</sup></a> This
+identification of the query language with mathematical logic is not really
+valid, though, because the query language provides a 
+<em>control structure</em> 
+that interprets the logical statements procedurally.  We can often
+take advantage of this control structure.  For example, to find all of the
+supervisors of programmers we could formulate a query in either of two
+logically equivalent forms:
+</p>
+<pre class="lisp">(and (job ?x (computer programmer))
+     (supervisor ?x ?y))</pre>
+<p>or
+</p>
+<pre class="lisp">(and (supervisor ?x ?y)
+     (job ?x (computer programmer)))</pre>
+<p>If a company has many more supervisors than programmers (the usual case), it is
+better to use the first form rather than the second because the data base must
+be scanned for each intermediate result (frame) produced by the first clause of
+the <code>and</code>.
+</p>
+<p>The aim of logic programming is to provide the programmer with techniques for
+decomposing a computational problem into two separate problems: “what” is to
+be computed, and “how” this should be computed.  This is accomplished by
+selecting a subset of the statements of mathematical logic that is powerful
+enough to be able to describe anything one might want to compute, yet weak
+enough to have a controllable procedural interpretation.  The intention here is
+that, on the one hand, a program specified in a logic programming language
+should be an effective program that can be carried out by a computer.  Control
+(“how” to compute) is effected by using the order of evaluation of the
+language.  We should be able to arrange the order of clauses and the order of
+subgoals within each clause so that the computation is done in an order deemed
+to be effective and efficient.  At the same time, we should be able to view the
+result of the computation (“what” to compute) as a simple consequence of the
+laws of logic.
+</p>
+<p>Our query language can be regarded as just such a procedurally interpretable
+subset of mathematical logic.  An assertion represents a simple fact (an atomic
+proposition).  A rule represents the implication that the rule conclusion holds
+for those cases where the rule body holds.  A rule has a natural procedural
+interpretation: To establish the conclusion of the rule, establish the body of
+the rule.  Rules, therefore, specify computations.  However, because rules can
+also be regarded as statements of mathematical logic, we can justify any
+“inference” accomplished by a logic program by asserting that the same result
+could be obtained by working entirely within mathematical logic.<a class="rfn" href="#fn-0151-2" id="fr-0151-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<h5 class="rsub">Infinite loops</h5>
+<p>A consequence of the procedural interpretation of logic programs is that it is
+possible to construct hopelessly inefficient programs for solving certain
+problems.  An extreme case of inefficiency occurs when the system falls into
+infinite loops in making deductions.  As a simple example, suppose we are
+setting up a data base of famous marriages, including
+</p>
+<pre class="lisp">(assert! (married Minnie Mickey))</pre>
+<p>If we now ask
+</p>
+<pre class="lisp">(married Mickey ?who)</pre>
+<p>we will get no response, because the system doesn’t know that if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> is
+married to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math>, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math> is married to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math>.  So we assert the rule
+</p>
+<pre class="lisp">(assert! (rule (married ?x ?y)
+               (married ?y ?x)))</pre>
+<p>and again query
+</p>
+<pre class="lisp">(married Mickey ?who)</pre>
+<p>Unfortunately, this will drive the system into an infinite loop, as follows:
+</p>
+<ul>
+<li> The system finds that the <code>married</code> rule is applicable; that is, the rule
+conclusion <code>(married ?x ?y)</code> successfully unifies with the query pattern
+<code>(married Mickey ?who)</code> to produce a frame in which <code>?x</code> is bound to
+<code>Mickey</code> and <code>?y</code> is bound to <code>?who</code>.  So the interpreter
+proceeds to evaluate the rule body <code>(married ?y ?x)</code> in this frame—in
+effect, to process the query <code>(married ?who Mickey)</code>.
+
+</li><li> One answer appears directly as an assertion in the data base: <code>(married
+Minnie Mickey)</code>.
+
+</li><li> The <code>married</code> rule is also applicable, so the interpreter again evaluates
+the rule body, which this time is equivalent to <code>(married Mickey ?who)</code>.
+
+</li></ul>
+<p>The system is now in an infinite loop.  Indeed, whether the system will find
+the simple answer <code>(married Minnie Mickey)</code> before it goes into the loop
+depends on implementation details concerning the order in which the system
+checks the items in the data base.  This is a very simple example of the kinds
+of loops that can occur.  Collections of interrelated rules can lead to loops
+that are much harder to anticipate, and the appearance of a loop can depend on
+the order of clauses in an <code>and</code> (see <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e64" target="_blank" rel="noopener">Exercise 4.64</a>) or on low-level
+details concerning the order in which the system processes
+queries.<a class="rfn" href="#fn-0151-3" id="fr-0151-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0151-1"><p>That a particular method of inference
+is legitimate is not a trivial assertion.  One must prove that if one starts
+with true premises, only true conclusions can be derived.  The method of
+inference represented by rule applications is 
+<em>modus ponens</em>, the
+familiar method of inference that says that if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> is true and <em>A
+implies B</em> is true, then we may conclude that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math> is true. <a class="rback" href="#fr-0151-1" aria-label="Back to text">↩</a></p></li><li id="fn-0151-2"><p>We
+must qualify this statement by agreeing that, in speaking of the “inference”
+accomplished by a logic program, we assume that the computation terminates.
+Unfortunately, even this qualified statement is false for our implementation of
+the query language (and also false for programs in Prolog and most other
+current logic programming languages) because of our use of <code>not</code> and
+<code>lisp-value</code>.  As we will describe below, the <code>not</code> implemented in
+the query language is not always consistent with the <code>not</code> of mathematical
+logic, and <code>lisp-value</code> introduces additional complications.  We could
+implement a language consistent with mathematical logic by simply removing
+<code>not</code> and <code>lisp-value</code> from the language and agreeing to write
+programs using only simple queries, <code>and</code>, and <code>or</code>.  However, this
+would greatly restrict the expressive power of the language.  One of the major
+concerns of research in logic programming is to find ways to achieve more
+consistency with mathematical logic without unduly sacrificing expressive
+power. <a class="rback" href="#fr-0151-2" aria-label="Back to text">↩</a></p></li><li id="fn-0151-3"><p>This is not a problem of the logic but one of the procedural
+interpretation of the logic provided by our interpreter.  We could write an
+interpreter that would not fall into a loop here.  For example, we could
+enumerate all the proofs derivable from our assertions and our rules in a
+breadth-first rather than a depth-first order.  However, such a system makes it
+more difficult to take advantage of the order of deductions in our programs.
+One attempt to build sophisticated control into such a program is described in
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#deKleer-et-al_002e-1977" target="_blank" rel="noopener">deKleer et al. 1977</a>.  Another technique, which does not lead to such serious
+control problems, is to put in special knowledge, such as detectors for
+particular kinds of loops (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e67" target="_blank" rel="noopener">Exercise 4.67</a>).  However, there can be no
+general scheme for reliably preventing a system from going down infinite paths
+in performing deductions.  Imagine a diabolical rule of the form “To show
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>P</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is true, show that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>P</mi>
+    <mo stretchy="false">(</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is true,” for some
+suitably chosen function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math>. <a class="rback" href="#fr-0151-3" aria-label="Back to text">↩</a></p></li></ol></aside>

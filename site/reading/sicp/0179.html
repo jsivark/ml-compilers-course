@@ -1,0 +1,150 @@
+<h4 class="rsec"><span id="r0179-g_t5_002e4_002e1"></span><span class="rnum">5.4.1</span> The Core of the Explicit-Control Evaluator <span class="rpart">part 1 of 2</span></h4>
+<p>The central element in the evaluator is the sequence of instructions beginning
+at <code>eval-dispatch</code>.  This corresponds to the <code>eval</code> procedure of the
+metacircular evaluator described in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a>.  When the controller
+starts at <code>eval-dispatch</code>, it evaluates the expression specified by
+<code>exp</code> in the environment specified by <code>env</code>.  When evaluation is
+complete, the controller will go to the entry point stored in <code>continue</code>,
+and the <code>val</code> register will hold the value of the expression.  As with the
+metacircular <code>eval</code>, the structure of <code>eval-dispatch</code> is a case
+analysis on the syntactic type of the expression to be evaluated.<a class="rfn" href="#fn-0179-1" id="fr-0179-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">eval-dispatch
+  (test (op self-evaluating?) (reg exp))
+  (branch (label ev-self-eval))
+  (test (op variable?) (reg exp))
+  (branch (label ev-variable))
+  (test (op quoted?) (reg exp))
+  (branch (label ev-quoted))
+  (test (op assignment?) (reg exp))
+  (branch (label ev-assignment))
+  (test (op definition?) (reg exp))
+  (branch (label ev-definition))
+  (test (op if?) (reg exp))
+  (branch (label ev-if))
+  (test (op lambda?) (reg exp))
+  (branch (label ev-lambda))
+  (test (op begin?) (reg exp))
+  (branch (label ev-begin))
+  (test (op application?) (reg exp))
+  (branch (label ev-application))
+  (goto (label unknown-expression-type))</pre>
+<h5 class="rsub">Evaluating simple expressions</h5>
+<p>Numbers and strings (which are self-evaluating), variables, quotations, and
+<code>lambda</code> expressions have no subexpressions to be evaluated.  For these,
+the evaluator simply places the correct value in the <code>val</code> register and
+continues execution at the entry point specified by <code>continue</code>.
+Evaluation of simple expressions is performed by the following controller code:
+</p>
+<pre class="lisp">ev-self-eval
+  (assign val (reg exp))
+  (goto (reg continue))
+ev-variable
+  (assign val
+          (op lookup-variable-value)
+          (reg exp)
+          (reg env))
+  (goto (reg continue))
+ev-quoted
+  (assign val
+          (op text-of-quotation)
+          (reg exp))
+  (goto (reg continue))
+ev-lambda
+  (assign unev
+          (op lambda-parameters)
+          (reg exp))
+  (assign exp 
+          (op lambda-body)
+          (reg exp))
+  (assign val 
+          (op make-procedure)
+          (reg unev)
+          (reg exp)
+          (reg env))
+  (goto (reg continue))</pre>
+<p>Observe how <code>ev-lambda</code> uses the <code>unev</code> and <code>exp</code> registers to
+hold the parameters and body of the lambda expression so that they can be
+passed to the <code>make-procedure</code> operation, along with the environment in
+<code>env</code>.
+</p>
+<h5 class="rsub">Evaluating procedure applications</h5>
+<p>A procedure application is specified by a combination containing an operator
+and operands.  The operator is a subexpression whose value is a procedure, and
+the operands are subexpressions whose values are the arguments to which the
+procedure should be applied.  The metacircular <code>eval</code> handles applications
+by calling itself recursively to evaluate each element of the combination, and
+then passing the results to <code>apply</code>, which performs the actual procedure
+application.  The explicit-control evaluator does the same thing; these
+recursive calls are implemented by <code>goto</code> instructions, together with use
+of the stack to save registers that will be restored after the recursive call
+returns.  Before each call we will be careful to identify which registers must
+be saved (because their values will be needed later).<a class="rfn" href="#fn-0179-2" id="fr-0179-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>We begin the evaluation of an application by evaluating the operator to produce
+a procedure, which will later be applied to the evaluated operands.  To
+evaluate the operator, we move it to the <code>exp</code> register and go to
+<code>eval-dispatch</code>.  The environment in the <code>env</code> register is already
+the correct one in which to evaluate the operator.  However, we save <code>env</code>
+because we will need it later to evaluate the operands.  We also extract the
+operands into <code>unev</code> and save this on the stack.  We set up
+<code>continue</code> so that <code>eval-dispatch</code> will resume at
+<code>ev-appl-did-operator</code> after the operator has been evaluated.  First,
+however, we save the old value of <code>continue</code>, which tells the controller
+where to continue after the application.
+</p>
+<pre class="lisp">ev-application
+  (save continue)
+  (save env)
+  (assign unev (op operands) (reg exp))
+  (save unev)
+  (assign exp (op operator) (reg exp))
+  (assign
+   continue (label ev-appl-did-operator))
+  (goto (label eval-dispatch))</pre>
+<p>Upon returning from evaluating the operator subexpression, we proceed to
+evaluate the operands of the combination and to accumulate the resulting
+arguments in a list, held in <code>argl</code>.  First we restore the unevaluated
+operands and the environment.  We initialize <code>argl</code> to an empty list.
+Then we assign to the <code>proc</code> register the procedure that was produced by
+evaluating the operator.  If there are no operands, we go directly to
+<code>apply-dispatch</code>.  Otherwise we save <code>proc</code> on the stack and start
+the argument-evaluation loop:<a class="rfn" href="#fn-0179-3" id="fr-0179-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">ev-appl-did-operator
+  (restore unev)             ; the operands
+  (restore env)
+  (assign argl (op empty-arglist))
+  (assign proc (reg val))    ; the operator
+  (test (op no-operands?) (reg unev))
+  (branch (label apply-dispatch))
+  (save proc)</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0179-1"><p>In
+our controller, the dispatch is written as a sequence of <code>test</code> and
+<code>branch</code> instructions.  Alternatively, it could have been written in a
+data-directed style (and in a real system it probably would have been) to avoid
+the need to perform sequential tests and to facilitate the definition of new
+expression types.  A machine designed to run Lisp would probably include a
+<code>dispatch-on-type</code> instruction that would efficiently execute such
+data-directed dispatches. <a class="rback" href="#fr-0179-1" aria-label="Back to text">↩</a></p></li><li id="fn-0179-2"><p>This is an
+important but subtle point in translating algorithms from a procedural
+language, such as Lisp, to a register-machine language.  As an alternative to
+saving only what is needed, we could save all the registers (except <code>val</code>)
+before each recursive call. This is called a 
+<em>framed-stack</em> discipline.
+This would work but might save more registers than necessary; this could be an
+important consideration in a system where stack operations are expensive.
+Saving registers whose contents will not be needed later may also hold onto
+useless data that could otherwise be garbage-collected, freeing space to be
+reused. <a class="rback" href="#fr-0179-2" aria-label="Back to text">↩</a></p></li><li id="fn-0179-3"><p>We add to the evaluator data-structure
+procedures in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e3" target="_blank" rel="noopener">4.1.3</a> the following two procedures for manipulating
+argument lists:
+</p>
+<pre class="lisp">(define (empty-arglist) '())
+(define (adjoin-arg arg arglist)
+  (append arglist (list arg)))</pre>
+
+<p>We also use an additional syntax procedure to test for the last operand in a
+combination:
+</p>
+<pre class="lisp">(define (last-operand? ops) (null? (cdr ops)))</pre> <a class="rback" href="#fr-0179-3" aria-label="Back to text">↩</a></li></ol></aside>

@@ -1,0 +1,433 @@
+<h4 class="rsec"><span class="rnum">1.3.4</span> Procedures as Returned Values <span class="rpart">part 2 of 2</span></h4>
+<p>Using this abstraction, we can recast the first square-root computation from
+this section (where we look for a fixed point of the average-damped version of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>y</mi>
+  </mrow>
+</math>) as an instance of this general method:
+</p>
+<pre class="lisp">(define (sqrt x)
+  (fixed-point-of-transform 
+   (lambda (y) (/ x y))
+   average-damp
+   1.0))</pre>
+<p>Similarly, we can express the second square-root computation from this section
+(an instance of Newton’s method that finds a fixed point of the Newton
+transform of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>−</mo>
+    <mi>x</mi>
+  </mrow>
+</math>) as
+</p>
+<pre class="lisp">(define (sqrt x)
+  (fixed-point-of-transform 
+   (lambda (y) (- (square y) x))
+   newton-transform
+   1.0))</pre>
+<p>We began section <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3" target="_blank" rel="noopener">1.3</a> with the observation that compound procedures are a
+crucial abstraction mechanism, because they permit us to express general
+methods of computing as explicit elements in our programming language.  Now
+we’ve seen how higher-order procedures permit us to manipulate these general
+methods to create further abstractions.
+</p>
+<p>As programmers, we should be alert to opportunities to identify the underlying
+abstractions in our programs and to build upon them and generalize them to
+create more powerful abstractions.  This is not to say that one should always
+write programs in the most abstract way possible; expert programmers know how
+to choose the level of abstraction appropriate to their task.  But it is
+important to be able to think in terms of these abstractions, so that we can be
+ready to apply them in new contexts.  The significance of higher-order
+procedures is that they enable us to represent these abstractions explicitly as
+elements in our programming language, so that they can be handled just like
+other computational elements.
+</p>
+<p>In general, programming languages impose restrictions on the ways in which
+computational elements can be manipulated.  Elements with the fewest
+restrictions are said to have 
+<em>first-class</em> status.  Some of the
+“rights and privileges” of first-class elements are:<a class="rfn" href="#fn-0028-1" id="fr-0028-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<ul>
+<li> They may be named by variables.
+
+</li><li> They may be passed as arguments to procedures.
+
+</li><li> They may be returned as the results of procedures.
+
+</li><li> They may be included in data structures.<a class="rfn" href="#fn-0028-2" id="fr-0028-2" aria-label="Note 2"><sup>2</sup></a>
+
+</li></ul>
+<p>Lisp, unlike other common programming languages, awards procedures full
+first-class status.  This poses challenges for efficient implementation, but
+the resulting gain in expressive power is enormous.<a class="rfn" href="#fn-0028-3" id="fr-0028-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<blockquote>
+<p><strong>Exercise 1.40:</strong> Define a procedure <code>cubic</code>
+that can be used together with the <code>newtons-method</code> procedure in
+expressions of the form
+</p>
+<pre class="lisp">(newtons-method (cubic a b c) 1)</pre>
+
+<p>to approximate zeros of the cubic <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>+</mo>
+    <mi>a</mi>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mi>b</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>c</mi>
+  </mrow>
+</math>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.41:</strong> Define a procedure <code>double</code>
+that takes a procedure of one argument as argument and returns a procedure that
+applies the original procedure twice.  For example, if <code>inc</code> is a
+procedure that adds 1 to its argument, then <code>(double inc)</code> should be a
+procedure that adds 2.  What value is returned by
+</p>
+<pre class="lisp">(((double (double double)) inc) 5)</pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0028-Exercise-1_002e42"></span>Exercise 1.42:</strong> Let <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>g</mi>
+</math> be two
+one-argument functions.  The 
+<em>composition</em> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> after <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>g</mi>
+</math> is defined
+to be the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>g</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  Define a procedure
+<code>compose</code> that implements composition.  For example, if <code>inc</code> is a
+procedure that adds 1 to its argument,
+</p>
+<pre class="lisp">((compose square inc) 6)
+<i>49</i></pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0028-Exercise-1_002e43"></span>Exercise 1.43:</strong> If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is a numerical function
+and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is a positive integer, then we can form the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> repeated
+application of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math>, which is defined to be the function whose value at <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>
+is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mo>…</mo>
+    <mo stretchy="false">(</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo>…</mo>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  For example, if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is the
+function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math>, then the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> repeated application of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is
+the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>n</mi>
+  </mrow>
+</math>.  If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is the operation of squaring a
+number, then the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> repeated application of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is the function that
+raises its argument to the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mn>2</mn>
+      <mi>n</mi>
+    </msup>
+    <mtext>-th</mtext>
+  </mrow>
+</math> power.  Write a procedure that takes as
+inputs a procedure that computes <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> and a positive integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> and returns
+the procedure that computes the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> repeated application of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math>.  Your
+procedure should be able to be used as follows:
+</p>
+<pre class="lisp">((repeated square 2) 5)
+<i>625</i></pre>
+
+<p>Hint: You may find it convenient to use <code>compose</code> from <a href="#r0028-Exercise-1_002e42">Exercise 1.42</a>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.44:</strong> The idea of 
+<em>smoothing</em> a
+function is an important concept in signal processing.  If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is a function
+and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>x</mi>
+  </mrow>
+</math> is some small number, then the smoothed version of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is the
+function whose value at a point <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is the average of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>−</mo>
+    <mi>d</mi>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>d</mi>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  Write a procedure
+<code>smooth</code> that takes as input a procedure that computes <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> and returns a
+procedure that computes the smoothed <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math>.  It is sometimes valuable to
+repeatedly smooth a function (that is, smooth the smoothed function, and so on)
+to obtain the 
+<em><i>n</i>-fold smoothed function</em>.  Show how to generate
+the <i>n</i>-fold smoothed function of any given function using <code>smooth</code> and
+<code>repeated</code> from <a href="#r0028-Exercise-1_002e43">Exercise 1.43</a>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0028-Exercise-1_002e45"></span>Exercise 1.45:</strong> We saw in <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3_002e3" target="_blank" rel="noopener">1.3.3</a>
+that attempting to compute square roots by naively finding a fixed point of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>y</mi>
+  </mrow>
+</math> does not converge, and that this can be fixed by average
+damping.  The same method works for finding cube roots as fixed points of the
+average-damped <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>.  Unfortunately, the process does not
+work for fourth roots—a single average damp is not enough to make a
+fixed-point search for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msup>
+      <mi>y</mi>
+      <mn>3</mn>
+    </msup>
+  </mrow>
+</math> converge.  On the other hand, if
+we average damp twice (i.e., use the average damp of the average damp of 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msup>
+      <mi>y</mi>
+      <mn>3</mn>
+    </msup>
+  </mrow>
+</math>) the fixed-point search does converge.  Do some experiments
+to determine how many average damps are required to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> roots as a
+fixed-point search based upon repeated average damping of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msup>
+      <mi>y</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mspace width="0.1em"/>
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msup>
+  </mrow>
+</math>.  
+Use this to implement a simple procedure for computing
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> roots using <code>fixed-point</code>, <code>average-damp</code>, and the
+<code>repeated</code> procedure of <a href="#r0028-Exercise-1_002e43">Exercise 1.43</a>.  Assume that any arithmetic
+operations you need are available as primitives.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.46:</strong> Several of the numerical methods
+described in this chapter are instances of an extremely general computational
+strategy known as 
+<em>iterative improvement</em>.  Iterative improvement says
+that, to compute something, we start with an initial guess for the answer, test
+if the guess is good enough, and otherwise improve the guess and continue the
+process using the improved guess as the new guess.  Write a procedure
+<code>iterative-improve</code> that takes two procedures as arguments: a method for
+telling whether a guess is good enough and a method for improving a guess.
+<code>Iterative-improve</code> should return as its value a procedure that takes a
+guess as argument and keeps improving the guess until it is good enough.
+Rewrite the <code>sqrt</code> procedure of <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e7" target="_blank" rel="noopener">1.1.7</a> and the
+<code>fixed-point</code> procedure of <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3_002e3" target="_blank" rel="noopener">1.3.3</a> in terms of
+<code>iterative-improve</code>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0028-1"><p>The notion of
+first-class status of programming-language elements is due to the British
+computer scientist Christopher Strachey (1916-1975). <a class="rback" href="#fr-0028-1" aria-label="Back to text">↩</a></p></li><li id="fn-0028-2"><p>We’ll see examples of this
+after we introduce data structures in <a href="https://sarabander.github.io/sicp/html/Chapter-2.xhtml#Chapter-2" target="_blank" rel="noopener">Chapter 2</a>. <a class="rback" href="#fr-0028-2" aria-label="Back to text">↩</a></p></li><li id="fn-0028-3"><p>The major
+implementation cost of first-class procedures is that allowing procedures to be
+returned as values requires reserving storage for a procedure’s free variables
+even while the procedure is not executing.  In the Scheme implementation we
+will study in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a>, these variables are stored in the procedure’s
+environment. <a class="rback" href="#fr-0028-3" aria-label="Back to text">↩</a></p></li></ol></aside>

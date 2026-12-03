@@ -1,0 +1,455 @@
+<h4 class="rsec"><span class="rnum">2.2.3</span> Sequences as Conventional Interfaces <span class="rpart">part 3 of 3</span></h4>
+<p>Here is a way to generate the sequence of pairs: For each integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>n</mi>
+  </mrow>
+</math>, 
+enumerate the integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>j</mi>
+    <mo>&lt;</mo>
+    <mi>i</mi>
+  </mrow>
+</math>, and for each such <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>j</mi>
+</math>
+generate the pair <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  In terms of sequence operations, we map along
+the sequence <code>(enumerate-interval 1 n)</code>.  For each <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> in this sequence,
+we map along the sequence <code>(enumerate-interval 1 (- i 1))</code>.  For each
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>j</mi>
+</math> in this latter sequence, we generate the pair <code>(list i j)</code>.  This
+gives us a sequence of pairs for each <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math>.  Combining all the sequences for
+all the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> (by accumulating with <code>append</code>) produces the required
+sequence of pairs:<a class="rfn" href="#fn-0045-1" id="fr-0045-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(accumulate 
+ append
+ nil
+ (map (lambda (i)
+        (map (lambda (j) 
+               (list i j))
+             (enumerate-interval 1 (- i 1))))
+      (enumerate-interval 1 n)))</pre>
+<p>The combination of mapping and accumulating with <code>append</code> is so common in
+this sort of program that we will isolate it as a separate procedure:
+</p>
+<pre class="lisp">(define (flatmap proc seq)
+  (accumulate append nil (map proc seq)))</pre>
+<p>Now filter this sequence of pairs to find those whose sum is prime. The filter
+predicate is called for each element of the sequence; its argument is a pair
+and it must extract the integers from the pair.  Thus, the predicate to apply
+to each element in the sequence is
+</p>
+<pre class="lisp">(define (prime-sum? pair)
+  (prime? (+ (car pair) (cadr pair))))</pre>
+<p>Finally, generate the sequence of results by mapping over the filtered pairs
+using the following procedure, which constructs a triple consisting of the two
+elements of the pair along with their sum:
+</p>
+<pre class="lisp">(define (make-pair-sum pair)
+  (list (car pair) 
+        (cadr pair) 
+        (+ (car pair) (cadr pair))))</pre>
+<p>Combining all these steps yields the complete procedure:
+</p>
+<pre class="lisp">(define (prime-sum-pairs n)
+  (map make-pair-sum
+       (filter 
+        prime-sum?
+        (flatmap
+         (lambda (i)
+           (map (lambda (j) 
+                  (list i j))
+                (enumerate-interval 
+                 1 
+                 (- i 1))))
+         (enumerate-interval 1 n)))))</pre>
+<p>Nested mappings are also useful for sequences other than those that enumerate
+intervals.  Suppose we wish to generate all the permutations of a set <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo>;</mo>
+  </mrow>
+</math>
+that is, all the ways of ordering the items in the set.  For instance, the
+permutations of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>2</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math> are <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>2</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo>,</mo>
+    <mn>2</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>2</mn>
+    <mo>,</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>2</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo>,</mo>
+    <mn>1</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>,
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>3</mn>
+    <mo>,</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>2</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>3</mn>
+    <mo>,</mo>
+    <mn>2</mn>
+    <mo>,</mo>
+    <mn>1</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>.  Here is a plan for generating the permutations of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>: For each item <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>, recursively generate the sequence of
+permutations of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo>−</mo>
+    <mi>x</mi>
+  </mrow>
+</math>,<a class="rfn" href="#fn-0045-2" id="fr-0045-2" aria-label="Note 2"><sup>2</sup></a> and adjoin <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> to the front of each one.
+This yields, for each <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>, the sequence of permutations of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>
+that begin with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>.  Combining these sequences for all <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> gives all the
+permutations of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>:<a class="rfn" href="#fn-0045-3" id="fr-0045-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (permutations s)
+  (if (null? s)   ; empty set?
+      (list nil)  ; sequence containing empty set
+      (flatmap (lambda (x)
+                 (map (lambda (p) 
+                        (cons x p))
+                      (permutations 
+                       (remove x s))))
+               s)))</pre>
+<p>Notice how this strategy reduces the problem of generating permutations of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math> to the problem of generating the permutations of sets with fewer elements
+than <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>.  In the terminal case, we work our way down to the empty list,
+which represents a set of no elements.  For this, we generate <code>(list
+nil)</code>, which is a sequence with one item, namely the set with no elements.  The
+<code>remove</code> procedure used in <code>permutations</code> returns all the items in a
+given sequence except for a given item.  This can be expressed as a simple
+filter:
+</p>
+<pre class="lisp">(define (remove item sequence)
+  (filter (lambda (x) (not (= x item)))
+          sequence))</pre>
+<blockquote>
+<p><strong>Exercise 2.40:</strong> Define a procedure
+<code>unique-pairs</code> that, given an integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, generates the sequence of
+pairs <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+  <mo>&lt;</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>n</mi>
+  </mrow>
+</math>.  Use <code>unique-pairs</code>
+to simplify the definition of <code>prime-sum-pairs</code> given above.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.41:</strong> Write a procedure to find all
+ordered triples of distinct positive integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>j</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>k</mi>
+</math> less than
+or equal to a given integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> that sum to a given integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>s</mi>
+</math>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0045-Exercise-2_002e42"></span>Exercise 2.42:</strong> The “eight-queens puzzle” asks
+how to place eight queens on a chessboard so that no queen is in check from any
+other (i.e., no two queens are in the same row, column, or diagonal).  One
+possible solution is shown in <a href="#r0045-Figure-2_002e8">Figure 2.8</a>.  One way to solve the puzzle is
+to work across the board, placing a queen in each column.  Once we have placed
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>k</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> queens, we must place the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>k</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> queen in a position where it does
+not check any of the queens already on the board.  We can formulate this
+approach recursively: Assume that we have already generated the sequence of all
+possible ways to place <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>k</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> queens in the first <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>k</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> columns of the
+board.  For each of these ways, generate an extended set of positions by
+placing a queen in each row of the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>k</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> column.  Now filter these, keeping
+only the positions for which the queen in the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>k</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> column is safe with
+respect to the other queens.  This produces the sequence of all ways to place
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>k</mi>
+</math> queens in the first <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>k</mi>
+</math> columns.  By continuing this process, we will
+produce not only one solution, but all solutions to the puzzle.
+</p>
+<figure class="rfig" id="r0045-Figure-2_002e8"><img src="reading/sicp/fig/chap2/Fig2.8c.std.svg" alt="Figure 2.8" width="301" height="301" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.8:</strong> A solution to the eight-queens puzzle.</p>
+</figcaption></figure>
+
+<p>We implement this solution as a procedure <code>queens</code>, which returns a
+sequence of all solutions to the problem of placing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> queens on an
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>×</mo>
+    <mi>n</mi>
+  </mrow>
+</math> chessboard.  <code>Queens</code> has an internal procedure
+<code>queen-cols</code> that returns the sequence of all ways to place queens in the
+first <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>k</mi>
+</math> columns of the board.
+</p>
+<pre class="lisp">(define (queens board-size)
+  (define (queen-cols k)
+    (if (= k 0)
+        (list empty-board)
+        (filter
+         (lambda (positions) 
+           (safe? k positions))
+         (flatmap
+          (lambda (rest-of-queens)
+            (map (lambda (new-row)
+                   (adjoin-position 
+                    new-row 
+                    k 
+                    rest-of-queens))
+                 (enumerate-interval 
+                  1 
+                  board-size)))
+          (queen-cols (- k 1))))))
+  (queen-cols board-size))</pre>
+
+<p>In this procedure <code>rest-of-queens</code> is a way to place <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>k</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> queens in
+the first <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>k</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> columns, and <code>new-row</code> is a proposed row in which to
+place the queen for the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>k</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> column.  Complete the program by implementing
+the representation for sets of board positions, including the procedure
+<code>adjoin-position</code>, which adjoins a new row-column position to a set of
+positions, and <code>empty-board</code>, which represents an empty set of positions.
+You must also write the procedure <code>safe?</code>, which determines for a set of
+positions, whether the queen in the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>k</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> column is safe with respect to the
+others.  (Note that we need only check whether the new queen is safe—the
+other queens are already guaranteed safe with respect to each other.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.43:</strong> Louis Reasoner is having a
+terrible time doing <a href="#r0045-Exercise-2_002e42">Exercise 2.42</a>.  His <code>queens</code> procedure seems to
+work, but it runs extremely slowly.  (Louis never does manage to wait long
+enough for it to solve even the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>6</mn>
+    <mo>×</mo>
+    <mn>6</mn>
+  </mrow>
+</math> case.)  When Louis asks Eva Lu Ator for
+help, she points out that he has interchanged the order of the nested mappings
+in the <code>flatmap</code>, writing it as
+</p>
+<pre class="lisp">(flatmap
+ (lambda (new-row)
+   (map (lambda (rest-of-queens)
+          (adjoin-position 
+           new-row k rest-of-queens))
+        (queen-cols (- k 1))))
+ (enumerate-interval 1 board-size))</pre>
+
+<p>Explain why this interchange makes the program run slowly.  Estimate how long
+it will take Louis’s program to solve the eight-queens puzzle, assuming that
+the program in <a href="#r0045-Exercise-2_002e42">Exercise 2.42</a> solves the puzzle in time <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0045-1"><p>We’re representing a pair here as a list of two
+elements rather than as a Lisp pair.  Thus, the “pair” <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is
+represented as <code>(list i j)</code>, not <code>(cons i j)</code>. <a class="rback" href="#fr-0045-1" aria-label="Back to text">↩</a></p></li><li id="fn-0045-2"><p>The set <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo>−</mo>
+    <mi>x</mi>
+  </mrow>
+</math> is the set of all
+elements of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>, excluding <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>. <a class="rback" href="#fr-0045-2" aria-label="Back to text">↩</a></p></li><li id="fn-0045-3"><p>Semicolons in Scheme code are used to introduce
+
+<em>comments</em>.  Everything from the semicolon to the end of the line is
+ignored by the interpreter.  In this book we don’t use many comments; we try to
+make our programs self-documenting by using descriptive names. <a class="rback" href="#fr-0045-3" aria-label="Back to text">↩</a></p></li></ol></aside>

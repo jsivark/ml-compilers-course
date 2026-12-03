@@ -1,0 +1,145 @@
+<h4 class="rsec"><span class="rnum">2.2.1</span> Representing Sequences <span class="rpart">part 3 of 3</span></h4>
+<h5 class="rsub">Mapping over lists</h5>
+<p>One extremely useful operation is to apply some transformation to each element
+in a list and generate the list of results.  For instance, the following
+procedure scales each number in a list by a given factor:
+</p>
+<pre class="lisp">(define (scale-list items factor)
+  (if (null? items)
+      nil
+      (cons (* (car items) factor)
+            (scale-list (cdr items) 
+                        factor))))
+
+(scale-list (list 1 2 3 4 5) 10)
+<i>(10 20 30 40 50)</i></pre>
+<p>We can abstract this general idea and capture it as a common pattern expressed
+as a higher-order procedure, just as in <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3" target="_blank" rel="noopener">1.3</a>.  The higher-order
+procedure here is called <code>map</code>.  <code>Map</code> takes as arguments a procedure
+of one argument and a list, and returns a list of the results produced by
+applying the procedure to each element in the list:<a class="rfn" href="#fn-0040-1" id="fr-0040-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (map proc items)
+  (if (null? items)
+      nil
+      (cons (proc (car items))
+            (map proc (cdr items)))))
+
+(map abs (list -10 2.5 -11.6 17))
+<i>(10 2.5 11.6 17)</i>
+
+(map (lambda (x) (* x x)) (list 1 2 3 4))
+<i>(1 4 9 16)</i></pre>
+<p>Now we can give a new definition of <code>scale-list</code> in terms of <code>map</code>:
+</p>
+<pre class="lisp">(define (scale-list items factor)
+  (map (lambda (x) (* x factor))
+       items))</pre>
+<p><code>Map</code> is an important construct, not only because it captures a common
+pattern, but because it establishes a higher level of abstraction in dealing
+with lists.  In the original definition of <code>scale-list</code>, the recursive
+structure of the program draws attention to the element-by-element processing
+of the list.  Defining <code>scale-list</code> in terms of <code>map</code> suppresses that
+level of detail and emphasizes that scaling transforms a list of elements to a
+list of results.  The difference between the two definitions is not that the
+computer is performing a different process (it isn’t) but that we think about
+the process differently.  In effect, <code>map</code> helps establish an abstraction
+barrier that isolates the implementation of procedures that transform lists
+from the details of how the elements of the list are extracted and combined.
+Like the barriers shown in <a href="https://sarabander.github.io/sicp/html/2_002e1.xhtml#Figure-2_002e1" target="_blank" rel="noopener">Figure 2.1</a>, this abstraction gives us the
+flexibility to change the low-level details of how sequences are implemented,
+while preserving the conceptual framework of operations that transform
+sequences to sequences.  Section <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e3" target="_blank" rel="noopener">2.2.3</a> expands on this use of sequences
+as a framework for organizing programs.
+</p>
+<blockquote>
+<p><strong><span id="r0040-Exercise-2_002e21"></span>Exercise 2.21:</strong> The procedure <code>square-list</code>
+takes a list of numbers as argument and returns a list of the squares of those
+numbers.
+</p>
+<pre class="lisp">(square-list (list 1 2 3 4))
+<i>(1 4 9 16)</i></pre>
+
+<p>Here are two different definitions of <code>square-list</code>.  Complete both of
+them by filling in the missing expressions:
+</p>
+<pre class="lisp">(define (square-list items)
+  (if (null? items)
+      nil
+      (cons ⟨??⟩ ⟨??⟩)))
+
+(define (square-list items)
+  (map ⟨??⟩ ⟨??⟩))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.22:</strong> Louis Reasoner tries to rewrite
+the first <code>square-list</code> procedure of <a href="#r0040-Exercise-2_002e21">Exercise 2.21</a> so that it
+evolves an iterative process:
+</p>
+<pre class="lisp">(define (square-list items)
+  (define (iter things answer)
+    (if (null? things)
+        answer
+        (iter (cdr things)
+              (cons (square (car things))
+                    answer))))
+  (iter items nil))</pre>
+
+<p>Unfortunately, defining <code>square-list</code> this way produces the answer list in
+the reverse order of the one desired.  Why?
+</p>
+<p>Louis then tries to fix his bug by interchanging the arguments to <code>cons</code>:
+</p>
+<pre class="lisp">(define (square-list items)
+  (define (iter things answer)
+    (if (null? things)
+        answer
+        (iter (cdr things)
+              (cons answer
+                    (square 
+                     (car things))))))
+  (iter items nil))</pre>
+
+<p>This doesn’t work either.  Explain.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0040-Exercise-2_002e23"></span>Exercise 2.23:</strong> The procedure <code>for-each</code> is
+similar to <code>map</code>.  It takes as arguments a procedure and a list of
+elements.  However, rather than forming a list of the results, <code>for-each</code>
+just applies the procedure to each of the elements in turn, from left to right.
+The values returned by applying the procedure to the elements are not used at
+all—<code>for-each</code> is used with procedures that perform an action, such as
+printing.  For example,
+</p>
+<pre class="lisp">(for-each 
+ (lambda (x) (newline) (display x))
+ (list 57 321 88))
+
+<i>57</i>
+<i>321</i>
+<i>88</i></pre>
+
+<p>The value returned by the call to <code>for-each</code> (not illustrated above) can
+be something arbitrary, such as true.  Give an implementation of
+<code>for-each</code>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0040-1"><p>Scheme standardly provides a <code>map</code> procedure that
+is more general than the one described here.  This more general <code>map</code>
+takes a procedure of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> arguments, together with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> lists, and applies
+the procedure to all the first elements of the lists, all the second elements
+of the lists, and so on, returning a list of the results.  For example:
+</p>
+<pre class="lisp">(map + 
+     (list 1 2 3) 
+     (list 40 50 60) 
+     (list 700 800 900))
+<i>(741 852 963)</i>
+
+(map (lambda (x y) (+ x (* 2 y)))
+     (list 1 2 3)
+     (list 4 5 6))
+<i>(9 12 15)</i></pre> <a class="rback" href="#fr-0040-1" aria-label="Back to text">↩</a></li></ol></aside>

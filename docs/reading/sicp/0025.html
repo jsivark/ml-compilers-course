@@ -1,0 +1,314 @@
+<h4 class="rsec"><span id="r0025-g_t1_002e3_002e3"></span><span class="rnum">1.3.3</span> Procedures as General Methods <span class="rpart">part 1 of 2</span></h4>
+<p>We introduced compound procedures in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e4" target="_blank" rel="noopener">1.1.4</a> as a mechanism for
+abstracting patterns of numerical operations so as to make them independent of
+the particular numbers involved.  With higher-order procedures, such as the
+<code>integral</code> procedure of <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3_002e1" target="_blank" rel="noopener">1.3.1</a>, we began to see a more
+powerful kind of abstraction: procedures used to express general methods of
+computation, independent of the particular functions involved.  In this section
+we discuss two more elaborate examples—general methods for finding zeros and
+fixed points of functions—and show how these methods can be expressed
+directly as procedures.
+</p>
+<h5 class="rsub">Finding roots of equations by the half-interval method</h5>
+<p>The 
+<em>half-interval method</em> is a simple but powerful technique for
+finding roots of an equation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math>, where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> is a continuous
+function.  The idea is that, if we are given points <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math> such that
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>a</mi>
+    <mo stretchy="false">)</mo>
+    <mo>&lt;</mo>
+    <mn>0</mn>
+    <mo>&lt;</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> must have at least one zero between
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>.  To locate a zero, let <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> be the average of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>,
+and compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo>&gt;</mo>
+    <mn>0</mn>
+  </mrow>
+</math>, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> must have a zero
+between <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>.  If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo>&lt;</mo>
+    <mn>0</mn>
+  </mrow>
+</math>, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> must have a zero
+between <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>.  Continuing in this way, we can identify smaller and
+smaller intervals on which <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> must have a zero.  When we reach a point where
+the interval is small enough, the process stops.  Since the interval of
+uncertainty is reduced by half at each step of the process, the number of steps
+required grows as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mo stretchy="false">(</mo>
+    <mi>L</mi>
+    <mspace width="thinmathspace"/>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mspace width="thinmathspace"/>
+    <mi>T</mi>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>L</mi>
+</math> is the
+length of the original interval and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math> is the error tolerance (that is, the
+size of the interval we will consider “small enough”).  Here is a procedure
+that implements this strategy:
+</p>
+<pre class="lisp">(define (search f neg-point pos-point)
+  (let ((midpoint 
+         (average neg-point pos-point)))
+    (if (close-enough? neg-point pos-point)
+        midpoint
+        (let ((test-value (f midpoint)))
+          (cond 
+           ((positive? test-value)
+            (search f neg-point midpoint))
+           ((negative? test-value)
+            (search f midpoint pos-point))
+           (else midpoint))))))</pre>
+<p>We assume that we are initially given the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> together with points
+at which its values are negative and positive.  We first compute the midpoint
+of the two given points.  Next we check to see if the given interval is small
+enough, and if so we simply return the midpoint as our answer.  Otherwise, we
+compute as a test value the value of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> at the midpoint.  If the test value
+is positive, then we continue the process with a new interval running from the
+original negative point to the midpoint.  If the test value is negative, we
+continue with the interval from the midpoint to the positive point.  Finally,
+there is the possibility that the test value is 0, in which case the midpoint
+is itself the root we are searching for.
+</p>
+<p>To test whether the endpoints are “close enough” we can use a procedure
+similar to the one used in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e7" target="_blank" rel="noopener">1.1.7</a> for computing square
+roots:<a class="rfn" href="#fn-0025-1" id="fr-0025-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (close-enough? x y) 
+  (&lt; (abs (- x y)) 0.001))</pre>
+<p><code>Search</code> is awkward to use directly, because we can accidentally give it
+points at which <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math>’s values do not have the required sign, in which case we
+get a wrong answer.  Instead we will use <code>search</code> via the following
+procedure, which checks to see which of the endpoints has a negative function
+value and which has a positive value, and calls the <code>search</code> procedure
+accordingly.  If the function has the same sign on the two given points, the
+half-interval method cannot be used, in which case the procedure signals an
+error.<a class="rfn" href="#fn-0025-2" id="fr-0025-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (half-interval-method f a b)
+  (let ((a-value (f a))
+        (b-value (f b)))
+    (cond ((and (negative? a-value) 
+                (positive? b-value))
+           (search f a b))
+          ((and (negative? b-value) 
+                (positive? a-value))
+           (search f b a))
+          (else
+           (error "Values are not of 
+                   opposite sign" a b)))))</pre>
+<p>The following example uses the half-interval method to approximate <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>π</mi>
+</math> as
+the root between 2 and 4 of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>sin</mi>
+    <mo>⁡</mo>
+    <mi>x</mi>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math>:
+</p>
+<pre class="lisp">(half-interval-method sin 2.0 4.0)
+<i>3.14111328125</i></pre>
+<p>Here is another example, using the half-interval method to search for a root of
+the equation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>−</mo>
+    <mn>2</mn>
+    <mi>x</mi>
+    <mo>−</mo>
+    <mn>3</mn>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math> between 1 and 2:
+</p>
+<pre class="lisp">(half-interval-method 
+ (lambda (x) (- (* x x x) (* 2 x) 3))
+ 1.0
+ 2.0)
+<i>1.89306640625</i></pre>
+<h5 class="rsub">Finding fixed points of functions</h5>
+<p>A number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is called a 
+<em>fixed point</em> of a function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>
+satisfies the equation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo>=</mo>
+    <mi>x</mi>
+  </mrow>
+</math>.  For some functions <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> we can
+locate a fixed point by beginning with an initial guess and applying <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math>
+repeatedly,
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo>,</mo>
+  </mrow>
+  <mspace width="1em"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo>,</mo>
+  </mrow>
+  <mspace width="1em"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo>,</mo>
+  </mrow>
+  <mspace width="1em"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>…</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+
+until the value does not change very much.  Using this idea, we can devise a
+procedure <code>fixed-point</code> that takes as inputs a function and an initial
+guess and produces an approximation to a fixed point of the function.  We apply
+the function repeatedly until we find two successive values whose difference is
+less than some prescribed tolerance:
+</p>
+<pre class="lisp">(define tolerance 0.00001)
+
+(define (fixed-point f first-guess)
+  (define (close-enough? v1 v2)
+    (&lt; (abs (- v1 v2)) 
+       tolerance))
+  (define (try guess)
+    (let ((next (f guess)))
+      (if (close-enough? guess next)
+          next
+          (try next))))
+  (try first-guess))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0025-1"><p>We have used 0.001 as a representative “small” number to
+indicate a tolerance for the acceptable error in a calculation.  The
+appropriate tolerance for a real calculation depends upon the problem to be
+solved and the limitations of the computer and the algorithm.  This is often a
+very subtle consideration, requiring help from a numerical analyst or some
+other kind of magician. <a class="rback" href="#fr-0025-1" aria-label="Back to text">↩</a></p></li><li id="fn-0025-2"><p>This can be accomplished using <code>error</code>, which takes as
+arguments a number of items that are printed as error messages. <a class="rback" href="#fr-0025-2" aria-label="Back to text">↩</a></p></li></ol></aside>

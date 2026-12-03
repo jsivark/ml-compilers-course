@@ -1,0 +1,180 @@
+<h4 class="rsec"><span class="rnum">2.1.4</span> Extended Exercise: Interval Arithmetic <span class="rpart">part 2 of 2</span></h4>
+<blockquote>
+<p><strong>Exercise 2.10:</strong> Ben Bitdiddle, an expert systems
+programmer, looks over Alyssa’s shoulder and comments that it is not clear what
+it means to divide by an interval that spans zero.  Modify Alyssa’s code to
+check for this condition and to signal an error if it occurs.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.11:</strong> In passing, Ben also cryptically
+comments: “By testing the signs of the endpoints of the intervals, it is
+possible to break <code>mul-interval</code> into nine cases, only one of which
+requires more than two multiplications.”  Rewrite this procedure using Ben’s
+suggestion.
+</p>
+<p>After debugging her program, Alyssa shows it to a potential user, who complains
+that her program solves the wrong problem.  He wants a program that can deal
+with numbers represented as a center value and an additive tolerance; for
+example, he wants to work with intervals such as 3.5 <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo>±</mo>
+</math> 0.15 rather than
+[3.35, 3.65].  Alyssa returns to her desk and fixes this problem by supplying
+an alternate constructor and alternate selectors:
+</p>
+<pre class="lisp">(define (make-center-width c w)
+  (make-interval (- c w) (+ c w)))
+
+(define (center i)
+  (/ (+ (lower-bound i) 
+        (upper-bound i)) 
+     2))
+
+(define (width i)
+  (/ (- (upper-bound i) 
+        (lower-bound i)) 
+     2))</pre>
+
+<p>Unfortunately, most of Alyssa’s users are engineers.  Real engineering
+situations usually involve measurements with only a small uncertainty, measured
+as the ratio of the width of the interval to the midpoint of the interval.
+Engineers usually specify percentage tolerances on the parameters of devices,
+as in the resistor specifications given earlier.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0036-Exercise-2_002e12"></span>Exercise 2.12:</strong> Define a constructor
+<code>make-center-percent</code> that takes a center and a percentage tolerance and
+produces the desired interval.  You must also define a selector <code>percent</code>
+that produces the percentage tolerance for a given interval.  The <code>center</code>
+selector is the same as the one shown above.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.13:</strong> Show that under the assumption of
+small percentage tolerances there is a simple formula for the approximate
+percentage tolerance of the product of two intervals in terms of the tolerances
+of the factors.  You may simplify the problem by assuming that all numbers are
+positive.
+</p>
+<p>After considerable work, Alyssa P. Hacker delivers her finished system.
+Several years later, after she has forgotten all about it, she gets a frenzied
+call from an irate user, Lem E. Tweakit.  It seems that Lem has noticed that
+the formula for parallel resistors can be written in two algebraically
+equivalent ways:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mrow>
+        <msub>
+          <mi>R</mi>
+          <mn>1</mn>
+        </msub>
+        <msub>
+          <mi>R</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mrow>
+        <msub>
+          <mi>R</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>R</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+    </mfrac>
+  </mrow>
+</math>
+and
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mrow>
+          <mn>1</mn>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mo>/</mo>
+          </mrow>
+          <msub>
+            <mi>R</mi>
+            <mn>1</mn>
+          </msub>
+          <mo>+</mo>
+          <mn>1</mn>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mo>/</mo>
+          </mrow>
+          <msub>
+            <mi>R</mi>
+            <mn>2</mn>
+          </msub>
+        </mrow>
+      </mfrac>
+    </mrow>
+    <mo>.</mo>
+  </mrow>
+</math>
+He has written the following two programs, each of which computes the
+parallel-resistors formula differently:
+</p>
+<pre class="lisp">(define (par1 r1 r2)
+  (div-interval 
+   (mul-interval r1 r2)
+   (add-interval r1 r2)))
+
+(define (par2 r1 r2)
+  (let ((one (make-interval 1 1)))
+    (div-interval 
+     one
+     (add-interval 
+      (div-interval one r1) 
+      (div-interval one r2)))))</pre>
+
+<p>Lem complains that Alyssa’s program gives different answers for the two ways of
+computing. This is a serious complaint.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.14:</strong> Demonstrate that Lem is right.
+Investigate the behavior of the system on a variety of arithmetic
+expressions. Make some intervals <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math>, and use them in computing the
+expressions <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>A</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>A</mi>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>A</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>B</mi>
+  </mrow>
+</math>.  You will get the most insight by
+using intervals whose width is a small percentage of the center value. Examine
+the results of the computation in center-percent form (see <a href="#r0036-Exercise-2_002e12">Exercise 2.12</a>).
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.15:</strong> Eva Lu Ator, another user, has
+also noticed the different intervals computed by different but algebraically
+equivalent expressions. She says that a formula to compute with intervals using
+Alyssa’s system will produce tighter error bounds if it can be written in such
+a form that no variable that represents an uncertain number is repeated.  Thus,
+she says, <code>par2</code> is a “better” program for parallel resistances than
+<code>par1</code>.  Is she right?  Why?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.16:</strong> Explain, in general, why
+equivalent algebraic expressions may lead to different answers.  Can you devise
+an interval-arithmetic package that does not have this shortcoming, or is this
+task impossible?  (Warning: This problem is very difficult.)
+</p></blockquote>

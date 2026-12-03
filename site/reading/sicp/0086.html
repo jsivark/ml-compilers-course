@@ -1,0 +1,186 @@
+<h4 class="rsec"><span class="rnum">3.3</span> Modeling with Mutable Data</h4>
+<p><a href="https://sarabander.github.io/sicp/html/Chapter-2.xhtml#Chapter-2" target="_blank" rel="noopener">Chapter 2</a> dealt with compound data as a means for constructing computational
+objects that have several parts, in order to model real-world objects that have
+several aspects.  In that chapter we introduced the discipline of data
+abstraction, according to which data structures are specified in terms of
+constructors, which create data objects, and selectors, which access the parts
+of compound data objects.  But we now know that there is another aspect of data
+that chapter 2 did not address.  The desire to model systems composed of
+objects that have changing state leads us to the need to modify compound data
+objects, as well as to construct and select from them.  In order to model
+compound objects with changing state, we will design data abstractions to
+include, in addition to selectors and constructors, operations called
+
+<em>mutators</em>, which modify data objects.  For instance, modeling a
+banking system requires us to change account balances.  Thus, a data structure
+for representing bank accounts might admit an operation
+</p>
+<pre class="lisp">(set-balance! ⟨account⟩ ⟨new-value⟩)</pre>
+<p>that changes the balance of the designated account to the designated new value.
+Data objects for which mutators are defined are known as 
+<em>mutable data objects</em>.
+</p>
+<p>Chapter 2 introduced pairs as a general-purpose “glue” for synthesizing
+compound data.  We begin this section by defining basic mutators for pairs, so
+that pairs can serve as building blocks for constructing mutable data objects.
+These mutators greatly enhance the representational power of pairs, enabling us
+to build data structures other than the sequences and trees that we worked with
+in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2" target="_blank" rel="noopener">2.2</a>.  We also present some examples of simulations in which
+complex systems are modeled as collections of objects with local state.
+</p>
+<h4 class="rsec"><span class="rnum">3.3.1</span> Mutable List Structure <span class="rpart">part 1 of 2</span></h4>
+<p>The basic operations on pairs—<code>cons</code>, <code>car</code>, and <code>cdr</code>—can
+be used to construct list structure and to select parts from list structure,
+but they are incapable of modifying list structure.  The same is true of the
+list operations we have used so far, such as <code>append</code> and <code>list</code>,
+since these can be defined in terms of <code>cons</code>, <code>car</code>, and <code>cdr</code>.
+To modify list structures we need new operations.
+</p>
+<p>The primitive mutators for pairs are <code>set-car!</code> and
+<code>set-cdr!</code>. <code>Set-car!</code> takes two arguments, the first of which must
+be a pair.  It modifies this pair, replacing the <code>car</code> pointer by a
+pointer to the second argument of <code>set-car!</code>.<a class="rfn" href="#fn-0086-1" id="fr-0086-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>As an example, suppose that <code>x</code> is bound to the list <code>((a b) c d)</code>
+and <code>y</code> to the list <code>(e f)</code> as illustrated in <a href="#r0086-Figure-3_002e12">Figure 3.12</a>.
+Evaluating the expression <code> (set-car!  x y)</code> modifies the pair to which
+<code>x</code> is bound, replacing its <code>car</code> by the value of <code>y</code>.  The
+result of the operation is shown in <a href="#r0086-Figure-3_002e13">Figure 3.13</a>.  The structure <code>x</code>
+has been modified and would now be printed as <code>((e f) c d)</code>.  The pairs
+representing the list <code>(a b)</code>, identified by the pointer that was
+replaced, are now detached from the original structure.<a class="rfn" href="#fn-0086-2" id="fr-0086-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<figure class="rfig" id="r0086-Figure-3_002e12"><img src="reading/sicp/fig/chap3/Fig3.12b.std.svg" alt="Figure 3.12" width="434" height="340" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.12:</strong> Lists <code>x</code>: <code>((a b) c d)</code> and <code>y</code>: <code>(e f)</code>.</p>
+</figcaption></figure>
+<figure class="rfig" id="r0086-Figure-3_002e13"><img src="reading/sicp/fig/chap3/Fig3.13b.std.svg" alt="Figure 3.13" width="434" height="340" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.13:</strong> Effect of <code>(set-car! x y)</code> on the lists in <a href="#r0086-Figure-3_002e12">Figure 3.12</a>.</p>
+</figcaption></figure>
+<p>Compare <a href="#r0086-Figure-3_002e13">Figure 3.13</a> with <a href="#r0086-Figure-3_002e14">Figure 3.14</a>, which illustrates the result
+of executing <code>(define z (cons y (cdr x)))</code> with <code>x</code> and <code>y</code>
+bound to the original lists of <a href="#r0086-Figure-3_002e12">Figure 3.12</a>.  The variable <code>z</code> is now
+bound to a new pair created by the <code>cons</code> operation; the list to which
+<code>x</code> is bound is unchanged.
+</p>
+<figure class="rfig" id="r0086-Figure-3_002e14"><img src="reading/sicp/fig/chap3/Fig3.14b.std.svg" alt="Figure 3.14" width="434" height="348" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.14:</strong> Effect of <code>(define z (cons y (cdr x)))</code> on the lists in <a href="#r0086-Figure-3_002e12">Figure 3.12</a>.</p>
+</figcaption></figure>
+<p>The <code>set-cdr!</code> operation is similar to <code>set-car!</code>.  The only
+difference is that the <code>cdr</code> pointer of the pair, rather than the
+<code>car</code> pointer, is replaced.  The effect of executing <code>(set-cdr! x y)</code>
+on the lists of <a href="#r0086-Figure-3_002e12">Figure 3.12</a> is shown in <a href="#r0086-Figure-3_002e15">Figure 3.15</a>.  Here the
+<code>cdr</code> pointer of <code>x</code> has been replaced by the pointer to <code>(e
+f)</code>.  Also, the list <code>(c d)</code>, which used to be the <code>cdr</code> of <code>x</code>,
+is now detached from the structure.
+</p>
+<figure class="rfig" id="r0086-Figure-3_002e15"><img src="reading/sicp/fig/chap3/Fig3.15b.std.svg" alt="Figure 3.15" width="434" height="340" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.15:</strong> Effect of <code>(set-cdr! x y)</code> on the lists in <a href="#r0086-Figure-3_002e12">Figure 3.12</a>.</p>
+</figcaption></figure>
+<p><code>Cons</code> builds new list structure by creating new pairs, while
+<code>set-car!</code> and <code>set-cdr!</code> modify existing pairs.  Indeed, we could
+implement <code>cons</code> in terms of the two mutators, together with a procedure
+<code>get-new-pair</code>, which returns a new pair that is not part of any existing
+list structure.  We obtain the new pair, set its <code>car</code> and <code>cdr</code>
+pointers to the designated objects, and return the new pair as the result of
+the <code>cons</code>.<a class="rfn" href="#fn-0086-3" id="fr-0086-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (cons x y)
+  (let ((new (get-new-pair)))
+    (set-car! new x)
+    (set-cdr! new y)
+    new))</pre>
+<blockquote>
+<p><strong><span id="r0086-Exercise-3_002e12"></span>Exercise 3.12:</strong> The following procedure for
+appending lists was introduced in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e1" target="_blank" rel="noopener">2.2.1</a>:
+</p>
+<pre class="lisp">(define (append x y)
+  (if (null? x)
+      y
+      (cons (car x) (append (cdr x) y))))</pre>
+
+<p><code>Append</code> forms a new list by successively <code>cons</code>ing the elements of
+<code>x</code> onto <code>y</code>.  The procedure <code>append!</code> is similar to
+<code>append</code>, but it is a mutator rather than a constructor.  It appends the
+lists by splicing them together, modifying the final pair of <code>x</code> so that
+its <code>cdr</code> is now <code>y</code>.  (It is an error to call <code>append!</code> with an
+empty <code>x</code>.)
+</p>
+<pre class="lisp">(define (append! x y)
+  (set-cdr! (last-pair x) y)
+  x)</pre>
+
+<p>Here <code>last-pair</code> is a procedure that returns the last pair in its
+argument:
+</p>
+<pre class="lisp">(define (last-pair x)
+  (if (null? (cdr x))
+      x
+      (last-pair (cdr x))))</pre>
+
+<p>Consider the interaction
+</p>
+<pre class="lisp">(define x (list 'a 'b))
+(define y (list 'c 'd))
+(define z (append x y))
+
+z
+<i>(a b c d)</i>
+
+(cdr x)
+⟨response⟩
+
+(define w (append! x y))
+
+w
+<i>(a b c d)</i>
+
+(cdr x)
+⟨response⟩</pre>
+
+<p>What are the missing <code>⟨</code><var>response</var><code>⟩</code>s?  Draw box-and-pointer diagrams to
+explain your answer.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0086-Exercise-3_002e13"></span>Exercise 3.13:</strong> Consider the following
+<code>make-cycle</code> procedure, which uses the <code>last-pair</code> procedure defined
+in <a href="#r0086-Exercise-3_002e12">Exercise 3.12</a>:
+</p>
+<pre class="lisp">(define (make-cycle x)
+  (set-cdr! (last-pair x) x)
+  x)</pre>
+
+<p>Draw a box-and-pointer diagram that shows the structure <code>z</code> created by
+</p>
+<pre class="lisp">(define z (make-cycle (list 'a 'b 'c)))</pre>
+
+<p>What happens if we try to compute <code>(last-pair z)</code>?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.14:</strong> The following procedure is quite
+useful, although obscure:
+</p>
+<pre class="lisp">(define (mystery x)
+  (define (loop x y)
+    (if (null? x)
+        y
+        (let ((temp (cdr x)))
+          (set-cdr! x y)
+          (loop temp x))))
+  (loop x '()))</pre>
+
+<p><code>Loop</code> uses the “temporary” variable <code>temp</code> to hold the old value
+of the <code>cdr</code> of <code>x</code>, since the <code>set-cdr!</code>  on the next line
+destroys the <code>cdr</code>.  Explain what <code>mystery</code> does in general.  Suppose
+<code>v</code> is defined by <code>(define v (list 'a 'b 'c 'd))</code>. Draw the
+box-and-pointer diagram that represents the list to which <code>v</code> is bound.
+Suppose that we now evaluate <code>(define w (mystery v))</code>. Draw
+box-and-pointer diagrams that show the structures <code>v</code> and <code>w</code> after
+evaluating this expression.  What would be printed as the values of <code>v</code>
+and <code>w</code>?
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0086-1"><p><code>Set-car!</code> and
+<code>set-cdr!</code> return implementation-dependent values.  Like <code>set!</code>, they
+should be used only for their effect. <a class="rback" href="#fr-0086-1" aria-label="Back to text">↩</a></p></li><li id="fn-0086-2"><p>We see from
+this that mutation operations on lists can create “garbage” that is not part
+of any accessible structure.  We will see in <a href="https://sarabander.github.io/sicp/html/5_002e3.xhtml#g_t5_002e3_002e2" target="_blank" rel="noopener">5.3.2</a> that Lisp
+memory-management systems include a 
+<em>garbage collector</em>, which
+identifies and recycles the memory space used by unneeded pairs. <a class="rback" href="#fr-0086-2" aria-label="Back to text">↩</a></p></li><li id="fn-0086-3"><p><code>Get-new-pair</code> is one of the operations that
+must be implemented as part of the memory management required by a Lisp
+implementation.  We will discuss this in <a href="https://sarabander.github.io/sicp/html/5_002e3.xhtml#g_t5_002e3_002e1" target="_blank" rel="noopener">5.3.1</a>. <a class="rback" href="#fr-0086-3" aria-label="Back to text">↩</a></p></li></ol></aside>

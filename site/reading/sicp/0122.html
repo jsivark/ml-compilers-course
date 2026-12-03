@@ -1,0 +1,231 @@
+<h4 class="rsec"><span id="r0122-g_t4_002e1_002e2"></span><span class="rnum">4.1.2</span> Representing Expressions <span class="rpart">part 1 of 2</span></h4>
+<p>The evaluator is reminiscent of the symbolic differentiation program discussed
+in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e2" target="_blank" rel="noopener">2.3.2</a>.  Both programs operate on symbolic expressions.  In
+both programs, the result of operating on a compound expression is determined
+by operating recursively on the pieces of the expression and combining the
+results in a way that depends on the type of the expression.  In both programs
+we used data abstraction to decouple the general rules of operation from the
+details of how expressions are represented.  In the differentiation program
+this meant that the same differentiation procedure could deal with algebraic
+expressions in prefix form, in infix form, or in some other form.  For the
+evaluator, this means that the syntax of the language being evaluated is
+determined solely by the procedures that classify and extract pieces of
+expressions.
+</p>
+<p>Here is the specification of the syntax of our language:
+</p>
+<ul>
+<li> The only self-evaluating items are numbers and strings:
+
+<pre class="lisp">(define (self-evaluating? exp)
+  (cond ((number? exp) true)
+        ((string? exp) true)
+        (else false)))</pre>
+
+</li><li> Variables are represented by symbols:
+
+<pre class="lisp">(define (variable? exp) (symbol? exp))</pre>
+
+</li><li> Quotations have the form <code>(quote ⟨<var>text-of-quotation</var>⟩)</code>:<a class="rfn" href="#fn-0122-1" id="fr-0122-1" aria-label="Note 1"><sup>1</sup></a>
+
+<pre class="lisp">(define (quoted? exp)
+  (tagged-list? exp 'quote))
+
+(define (text-of-quotation exp)
+  (cadr exp))</pre>
+
+<p><code>Quoted?</code> is defined in terms of the procedure <code>tagged-list?</code>, which
+identifies lists beginning with a designated symbol:
+</p>
+<pre class="lisp">(define (tagged-list? exp tag)
+  (if (pair? exp)
+      (eq? (car exp) tag)
+      false))</pre>
+
+</li><li> Assignments have the form <code>(set! ⟨<var>var</var>⟩ ⟨<var>value</var>⟩)</code>:
+
+<pre class="lisp">(define (assignment? exp)
+  (tagged-list? exp 'set!))
+
+(define (assignment-variable exp) 
+  (cadr exp))
+
+(define (assignment-value exp) (caddr exp))</pre>
+
+</li><li> Definitions have the form
+
+<pre class="lisp">(define ⟨var⟩ ⟨value⟩)</pre>
+
+<p>or the form
+</p>
+<pre class="lisp">(define (⟨var⟩ ⟨param₁⟩ … ⟨paramₙ⟩)
+  ⟨body⟩)</pre>
+
+<p>The latter form (standard procedure definition) is syntactic sugar for
+</p>
+<pre class="lisp">(define ⟨var⟩
+  (lambda (⟨param₁⟩ … ⟨paramₙ⟩)
+    ⟨body⟩))</pre>
+
+<p>The corresponding syntax procedures are the following:
+</p>
+<pre class="lisp">(define (definition? exp)
+  (tagged-list? exp 'define))
+
+(define (definition-variable exp)
+  (if (symbol? (cadr exp))
+      (cadr exp)
+      (caadr exp)))
+
+(define (definition-value exp)
+  (if (symbol? (cadr exp))
+      (caddr exp)
+      (make-lambda 
+       (cdadr exp)   ; formal parameters
+       (cddr exp)))) ; body</pre>
+
+</li><li> <code>Lambda</code> expressions are lists that begin with the symbol <code>lambda</code>:
+
+<pre class="lisp">(define (lambda? exp) 
+  (tagged-list? exp 'lambda))
+(define (lambda-parameters exp) (cadr exp))
+(define (lambda-body exp) (cddr exp))</pre>
+
+<p>We also provide a constructor for <code>lambda</code> expressions, which is used by
+<code>definition-value</code>, above:
+</p>
+<pre class="lisp">(define (make-lambda parameters body)
+  (cons 'lambda (cons parameters body)))</pre>
+
+</li><li> Conditionals begin with <code>if</code> and have a predicate, a consequent, and an
+(optional) alternative.  If the expression has no alternative part, we provide
+<code>false</code> as the alternative.<a class="rfn" href="#fn-0122-2" id="fr-0122-2" aria-label="Note 2"><sup>2</sup></a>
+
+<pre class="lisp">(define (if? exp) (tagged-list? exp 'if))
+(define (if-predicate exp) (cadr exp))
+(define (if-consequent exp) (caddr exp))
+(define (if-alternative exp)
+  (if (not (null? (cdddr exp)))
+      (cadddr exp)
+      'false))</pre>
+
+<p>We also provide a constructor for <code>if</code> expressions, to be used by
+<code>cond-&gt;if</code> to transform <code>cond</code> expressions into <code>if</code>
+expressions:
+</p>
+<pre class="lisp">(define (make-if predicate 
+                 consequent 
+                 alternative)
+  (list 'if 
+        predicate 
+        consequent 
+        alternative))</pre>
+
+</li><li> <code>Begin</code> packages a sequence of expressions into a single expression.  We
+include syntax operations on <code>begin</code> expressions to extract the actual
+sequence from the <code>begin</code> expression, as well as selectors that return the
+first expression and the rest of the expressions in the
+sequence.<a class="rfn" href="#fn-0122-3" id="fr-0122-3" aria-label="Note 3"><sup>3</sup></a>
+
+<pre class="lisp">(define (begin? exp) 
+  (tagged-list? exp 'begin))
+(define (begin-actions exp) (cdr exp))
+(define (last-exp? seq) (null? (cdr seq)))
+(define (first-exp seq) (car seq))
+(define (rest-exps seq) (cdr seq))</pre>
+
+<p>We also include a constructor <code>sequence-&gt;exp</code> (for use by <code>cond-&gt;if</code>)
+that transforms a sequence into a single expression, using <code>begin</code> if
+necessary:
+</p>
+<pre class="lisp">(define (sequence-&gt;exp seq)
+  (cond ((null? seq) seq)
+        ((last-exp? seq) (first-exp seq))
+        (else (make-begin seq))))
+
+(define (make-begin seq) (cons 'begin seq))</pre>
+
+</li><li> A procedure application is any compound expression that is not one of the above
+expression types.  The <code>car</code> of the expression is the operator, and the
+<code>cdr</code> is the list of operands:
+
+<pre class="lisp">(define (application? exp) (pair? exp))
+(define (operator exp) (car exp))
+(define (operands exp) (cdr exp))
+(define (no-operands? ops) (null? ops))
+(define (first-operand ops) (car ops))
+(define (rest-operands ops) (cdr ops))</pre>
+
+</li></ul>
+<h5 class="rsub">Derived expressions</h5>
+<p>Some special forms in our language can be defined in terms of expressions
+involving other special forms, rather than being implemented directly.  One
+example is <code>cond</code>, which can be implemented as a nest of <code>if</code>
+expressions.  For example, we can reduce the problem of evaluating the
+expression
+</p>
+<pre class="lisp">(cond ((&gt; x 0) x)
+      ((= x 0) (display 'zero) 0)
+      (else (- x)))</pre>
+<p>to the problem of evaluating the following expression involving <code>if</code> and
+<code>begin</code> expressions:
+</p>
+<pre class="lisp">(if (&gt; x 0)
+    x
+    (if (= x 0)
+        (begin (display 'zero) 0)
+        (- x)))</pre>
+<p>Implementing the evaluation of <code>cond</code> in this way simplifies the evaluator
+because it reduces the number of special forms for which the evaluation process
+must be explicitly specified.
+</p>
+<p>We include syntax procedures that extract the parts of a <code>cond</code>
+expression, and a procedure <code>cond-&gt;if</code> that transforms <code>cond</code>
+expressions into <code>if</code> expressions.  A case analysis begins with
+<code>cond</code> and has a list of predicate-action clauses.  A clause is an
+<code>else</code> clause if its predicate is the symbol <code>else</code>.<a class="rfn" href="#fn-0122-4" id="fr-0122-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<pre class="lisp">(define (cond? exp) 
+  (tagged-list? exp 'cond))
+(define (cond-clauses exp) (cdr exp))
+(define (cond-else-clause? clause)
+  (eq? (cond-predicate clause) 'else))
+(define (cond-predicate clause) 
+  (car clause))
+(define (cond-actions clause) 
+  (cdr clause))
+(define (cond-&gt;if exp)
+  (expand-clauses (cond-clauses exp)))
+(define (expand-clauses clauses)
+  (if (null? clauses)
+      'false     ; no else clause
+      (let ((first (car clauses))
+            (rest (cdr clauses)))
+        (if (cond-else-clause? first)
+            (if (null? rest)
+                (sequence-&gt;exp 
+                 (cond-actions first))
+                (error "ELSE clause isn't 
+                        last: COND-&gt;IF"
+                       clauses))
+            (make-if (cond-predicate first)
+                     (sequence-&gt;exp 
+                      (cond-actions first))
+                     (expand-clauses 
+                      rest))))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0122-1"><p>As
+mentioned in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e1" target="_blank" rel="noopener">2.3.1</a>, the evaluator sees a quoted expression as a
+list beginning with <code>quote</code>, even if the expression is typed with the
+quotation mark.  For example, the expression <code>'a</code> would be seen by the
+evaluator as <code>(quote a)</code>.  See <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#Exercise-2_002e55" target="_blank" rel="noopener">Exercise 2.55</a>. <a class="rback" href="#fr-0122-1" aria-label="Back to text">↩</a></p></li><li id="fn-0122-2"><p>The value of an <code>if</code> expression
+when the predicate is false and there is no alternative is unspecified in
+Scheme; we have chosen here to make it false.  We will support the use of the
+variables <code>true</code> and <code>false</code> in expressions to be evaluated by
+binding them in the global environment.  See <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e4" target="_blank" rel="noopener">4.1.4</a>. <a class="rback" href="#fr-0122-2" aria-label="Back to text">↩</a></p></li><li id="fn-0122-3"><p>These selectors for a list of expressions—and the
+corresponding ones for a list of operands—are not intended as a data
+abstraction.  They are introduced as mnemonic names for the basic list
+operations in order to make it easier to understand the explicit-control
+evaluator in <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a>. <a class="rback" href="#fr-0122-3" aria-label="Back to text">↩</a></p></li><li id="fn-0122-4"><p>The
+value of a <code>cond</code> expression when all the predicates are false and there
+is no <code>else</code> clause is unspecified in Scheme; we have chosen here to make
+it false. <a class="rback" href="#fr-0122-4" aria-label="Back to text">↩</a></p></li></ol></aside>

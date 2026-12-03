@@ -1,0 +1,343 @@
+<h4 class="rsec"><span class="rnum">4.4.4</span> Implementing the Query System <span class="rpart">part 3 of 6</span></h4>
+<span id="r0155-g_t4_002e4_002e4_002e4"></span>
+<h5 class="rsub">4.4.4.4 Rules and Unification</h5>
+<p><code>Apply-rules</code> is the rule analog of <code>find-assertions</code> 
+(<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e3" target="_blank" rel="noopener">4.4.4.3</a>).  It takes as input a pattern and a frame, and it forms a stream
+of extension frames by applying rules from the data base.
+<code>Stream-flatmap</code> maps <code>apply-a-rule</code> down the stream of possibly
+applicable rules (selected by <code>fetch-rules</code>, <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e5" target="_blank" rel="noopener">4.4.4.5</a>) and
+combines the resulting streams of frames.
+</p>
+<pre class="lisp">(define (apply-rules pattern frame)
+  (stream-flatmap 
+   (lambda (rule)
+     (apply-a-rule rule pattern frame))
+   (fetch-rules pattern frame)))</pre>
+<p><code>Apply-a-rule</code> applies rules using the method outlined in 
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e2" target="_blank" rel="noopener">4.4.2</a>.  It first augments its argument frame by unifying the rule
+conclusion with the pattern in the given frame.  If this succeeds, it evaluates
+the rule body in this new frame.
+</p>
+<p>Before any of this happens, however, the program renames all the variables in
+the rule with unique new names.  The reason for this is to prevent the
+variables for different rule applications from becoming confused with each
+other.  For instance, if two rules both use a variable named <code>?x</code>, then
+each one may add a binding for <code>?x</code> to the frame when it is applied.
+These two <code>?x</code>’s have nothing to do with each other, and we should not be
+fooled into thinking that the two bindings must be consistent.  Rather than
+rename variables, we could devise a more clever environment structure; however,
+the renaming approach we have chosen here is the most straightforward, even if
+not the most efficient.  (See <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e79" target="_blank" rel="noopener">Exercise 4.79</a>.)  Here is the
+<code>apply-a-rule</code> procedure:
+</p>
+<pre class="lisp">(define (apply-a-rule rule
+                      query-pattern
+                      query-frame)
+  (let ((clean-rule 
+         (rename-variables-in rule)))
+    (let ((unify-result
+           (unify-match query-pattern
+                        (conclusion clean-rule)
+                        query-frame)))
+      (if (eq? unify-result 'failed)
+          the-empty-stream
+          (qeval (rule-body clean-rule)
+                 (singleton-stream 
+                  unify-result))))))</pre>
+<p>The selectors <code>rule-body</code> and <code>conclusion</code> that extract parts of a
+rule are defined in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e7" target="_blank" rel="noopener">4.4.4.7</a>.
+</p>
+<p>We generate unique variable names by associating a unique identifier (such as a
+number) with each rule application and combining this identifier with the
+original variable names.  For example, if the rule-application identifier is 7,
+we might change each <code>?x</code> in the rule to <code>?x-7</code> and each <code>?y</code> in
+the rule to <code>?y-7</code>.  (<code>Make-new-variable</code> and
+<code>new-rule-application-id</code> are included with the syntax procedures in
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e7" target="_blank" rel="noopener">4.4.4.7</a>.)
+</p>
+<pre class="lisp">(define (rename-variables-in rule)
+  (let ((rule-application-id 
+         (new-rule-application-id)))
+    (define (tree-walk exp)
+      (cond ((var? exp)
+             (make-new-variable 
+              exp 
+              rule-application-id))
+            ((pair? exp)
+             (cons (tree-walk (car exp))
+                   (tree-walk (cdr exp))))
+            (else exp)))
+    (tree-walk rule)))</pre>
+<p>The unification algorithm is implemented as a procedure that takes as inputs
+two patterns and a frame and returns either the extended frame or the symbol
+<code>failed</code>.  The unifier is like the pattern matcher except that it is
+symmetrical—variables are allowed on both sides of the match.
+<code>Unify-match</code> is basically the same as <code>pattern-match</code>, except that
+there is extra code (marked “<code>***</code>” below) to handle the case where the
+object on the right side of the match is a variable.
+</p>
+<pre class="lisp">(define (unify-match p1 p2 frame)
+  (cond ((eq? frame 'failed) 'failed)
+        ((equal? p1 p2) frame)
+        ((var? p1)
+         (extend-if-possible p1 p2 frame))
+        ((var? p2)
+         (extend-if-possible 
+          p2 
+          p1 
+          frame))        ; ***
+        ((and (pair? p1) 
+              (pair? p2))
+         (unify-match 
+          (cdr p1) 
+          (cdr p2)
+          (unify-match 
+           (car p1)
+           (car p2)
+           frame)))
+        (else 'failed)))</pre>
+<p>In unification, as in one-sided pattern matching, we want to accept a proposed
+extension of the frame only if it is consistent with existing bindings.  The
+procedure <code>extend-if-possible</code> used in unification is the same as the
+<code>extend-if-consistent</code> used in pattern matching except for two special
+checks, marked “<code>***</code>” in the program below.  In the first case, if the
+variable we are trying to match is not bound, but the value we are trying to
+match it with is itself a (different) variable, it is necessary to check to see
+if the value is bound, and if so, to match its value.  If both parties to the
+match are unbound, we may bind either to the other.
+</p>
+<p>The second check deals with attempts to bind a variable to a pattern that
+includes that variable.  Such a situation can occur whenever a variable is
+repeated in both patterns.  Consider, for example, unifying the two patterns
+<code>(?x ?x)</code> and <code>(?y ⟨<var>expression involving <code>?y</code></var>⟩)</code> in a
+frame where both <code>?x</code> and <code>?y</code> are unbound.  First <code>?x</code> is
+matched against <code>?y</code>, making a binding of <code>?x</code> to <code>?y</code>.  Next,
+the same <code>?x</code> is matched against the given expression involving <code>?y</code>.
+Since <code>?x</code> is already bound to <code>?y</code>, this results in matching
+<code>?y</code> against the expression.  If we think of the unifier as finding a set
+of values for the pattern variables that make the patterns the same, then these
+patterns imply instructions to find a <code>?y</code> such that <code>?y</code> is equal to
+the expression involving <code>?y</code>.  There is no general method for solving
+such equations, so we reject such bindings; these cases are recognized by the
+predicate <code>depends-on?</code>.<a class="rfn" href="#fn-0155-1" id="fr-0155-1" aria-label="Note 1"><sup>1</sup></a>  On the
+other hand, we do not want to reject attempts to bind a variable to itself.
+For example, consider unifying <code>(?x ?x)</code> and <code>(?y ?y)</code>.  The second
+attempt to bind <code>?x</code> to <code>?y</code> matches <code>?y</code> (the stored value of
+<code>?x</code>) against <code>?y</code> (the new value of <code>?x</code>).  This is taken care
+of by the <code>equal?</code>  clause of <code>unify-match</code>.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0155-1"><p>In general, unifying <code>?y</code> with an
+expression involving <code>?y</code> would require our being able to find a fixed
+point of the equation <code>?y</code> = <code>⟨</code><var>expression involving <code>?y</code></var><code>⟩</code>.  It
+is sometimes possible to syntactically form an expression that appears to be
+the solution.  For example, <code>?y</code> = <code>(f ?y)</code> seems to have the fixed
+point <code>(f (f (f … )))</code>, which we can produce by beginning with the
+expression <code>(f ?y)</code> and repeatedly substituting <code>(f ?y)</code> for
+<code>?y</code>.  Unfortunately, not every such equation has a meaningful fixed
+point.  The issues that arise here are similar to the issues of manipulating
+infinite series in mathematics.  For example, we know that 2 is the solution to
+the equation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo>=</mo>
+    <mn>1</mn>
+    <mo>+</mo>
+    <mi>y</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mn>2</mn>
+  </mrow>
+</math>.  Beginning with the expression <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>+</mo>
+    <mi>y</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mn>2</mn>
+  </mrow>
+</math>
+and repeatedly substituting <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>+</mo>
+    <mi>y</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mn>2</mn>
+  </mrow>
+</math> for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> gives
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mn>2</mn>
+  <mo>=</mo>
+  <mi>y</mi>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mi>y</mi>
+      <mn>2</mn>
+    </mfrac>
+  </mrow>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mn>2</mn>
+      </mfrac>
+    </mrow>
+    <mrow>
+      <mo>(</mo>
+      <mn>1</mn>
+      <mo>+</mo>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mfrac>
+          <mi>y</mi>
+          <mn>2</mn>
+        </mfrac>
+      </mrow>
+      <mo>)</mo>
+    </mrow>
+  </mrow>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mn>1</mn>
+      <mn>2</mn>
+    </mfrac>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mi>y</mi>
+      <mn>4</mn>
+    </mfrac>
+  </mrow>
+  <mo>=</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>…</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+which leads to
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mn>2</mn>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mn>1</mn>
+      <mn>2</mn>
+    </mfrac>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mn>1</mn>
+      <mn>4</mn>
+    </mfrac>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mn>1</mn>
+      <mn>8</mn>
+    </mfrac>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>…</mo>
+    <mo>.</mo>
+  </mrow>
+</math>
+However, if we try the same manipulation beginning with the observation that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> 
+is the solution to the equation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo>=</mo>
+    <mn>1</mn>
+    <mo>+</mo>
+    <mn>2</mn>
+    <mi>y</mi>
+  </mrow>
+</math>, we obtain
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+  <mo>=</mo>
+  <mi>y</mi>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <mi>y</mi>
+  </mrow>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <mo stretchy="false">(</mo>
+    <mn>1</mn>
+    <mo>+</mo>
+    <mn>2</mn>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mn>2</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>4</mn>
+    <mi>y</mi>
+  </mrow>
+  <mo>=</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>…</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+which leads to
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mo>−</mo>
+  <mn>1</mn>
+  <mo>=</mo>
+  <mn>1</mn>
+  <mo>+</mo>
+  <mn>2</mn>
+  <mo>+</mo>
+  <mn>4</mn>
+  <mo>+</mo>
+  <mn>8</mn>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>…</mo>
+    <mo>.</mo>
+  </mrow>
+</math>
+Although the formal manipulations used in deriving these two equations are
+identical, the first result is a valid assertion about infinite series but the
+second is not.  Similarly, for our unification results, reasoning with an
+arbitrary syntactically constructed expression may lead to errors. <a class="rback" href="#fr-0155-1" aria-label="Back to text">↩</a></p></li></ol></aside>

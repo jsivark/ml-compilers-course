@@ -1,0 +1,338 @@
+<h4 class="rsec"><span class="rnum">2.3.2</span> Example: Symbolic Differentiation <span class="rpart">part 1 of 2</span></h4>
+<p>As an illustration of symbol manipulation and a further illustration of data
+abstraction, consider the design of a procedure that performs symbolic
+differentiation of algebraic expressions.  We would like the procedure to take
+as arguments an algebraic expression and a variable and to return the
+derivative of the expression with respect to the variable.  For example, if the
+arguments to the procedure are <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mi>b</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>c</mi>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, the
+procedure should return <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <mi>a</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>b</mi>
+  </mrow>
+</math>.  Symbolic differentiation is of
+special historical significance in Lisp.  It was one of the motivating examples
+behind the development of a computer language for symbol manipulation.
+Furthermore, it marked the beginning of the line of research that led to the
+development of powerful systems for symbolic mathematical work, which are
+currently being used by a growing number of applied mathematicians and
+physicists.
+</p>
+<p>In developing the symbolic-differentiation program, we will follow the same
+strategy of data abstraction that we followed in developing the rational-number
+system of <a href="https://sarabander.github.io/sicp/html/2_002e1.xhtml#g_t2_002e1_002e1" target="_blank" rel="noopener">2.1.1</a>.  That is, we will first define a differentiation
+algorithm that operates on abstract objects such as “sums,” “products,” and
+“variables” without worrying about how these are to be represented.  Only
+afterward will we address the representation problem.
+</p>
+<h5 class="rsub">The differentiation program with abstract data</h5>
+<p>In order to keep things simple, we will consider a very simple
+symbolic-differentiation program that handles expressions that are built up
+using only the operations of addition and multiplication with two arguments.
+Differentiation of any such expression can be carried out by applying the
+following reduction rules:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mrow>
+          <mi>d</mi>
+          <mi>c</mi>
+        </mrow>
+        <mrow>
+          <mi>d</mi>
+          <mi>x</mi>
+        </mrow>
+      </mfrac>
+    </mrow>
+    <mspace width="thinmathspace"/>
+    <mo>=</mo>
+    <mspace width="thinmathspace"/>
+    <mn>0</mn>
+    <mo>,</mo>
+  </mrow>
+  <mspace width="1em"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>for </mtext>
+    <mi>c</mi>
+    <mtext> a constant </mtext>
+  </mrow>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>or a variable </mtext>
+  </mrow>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>different from </mtext>
+    <mi>x</mi>
+    <mo>,</mo>
+  </mrow>
+</math>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <mo stretchy="false">(</mo>
+              <mi>u</mi>
+              <mo>+</mo>
+              <mi>v</mi>
+              <mo stretchy="false">)</mo>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <mi>u</mi>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>+</mo>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <mi>v</mi>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <mo stretchy="false">(</mo>
+              <mi>u</mi>
+              <mi>v</mi>
+              <mo stretchy="false">)</mo>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mi>u</mi>
+        <mspace width="0.1em"/>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <mi>v</mi>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>+</mo>
+        <mi>v</mi>
+        <mspace width="0.1em"/>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <mi>d</mi>
+              <mi>u</mi>
+            </mrow>
+            <mrow>
+              <mi>d</mi>
+              <mi>x</mi>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+Observe that the latter two rules are recursive in nature.  That is, to obtain
+the derivative of a sum we first find the derivatives of the terms and add
+them.  Each of the terms may in turn be an expression that needs to be
+decomposed.  Decomposing into smaller and smaller pieces will eventually
+produce pieces that are either constants or variables, whose derivatives will
+be either 0 or 1.
+</p>
+<p>To embody these rules in a procedure we indulge in a little wishful thinking,
+as we did in designing the rational-number implementation.  If we had a means
+for representing algebraic expressions, we should be able to tell whether an
+expression is a sum, a product, a constant, or a variable.  We should be able
+to extract the parts of an expression.  For a sum, for example we want to be
+able to extract the addend (first term) and the augend (second term).  We
+should also be able to construct expressions from parts.  Let us assume that we
+already have procedures to implement the following selectors, constructors, and
+predicates:
+</p>
+<pre class="example">(variable? e)          Is e a variable?
+(same-variable? v1 v2) Are v1 and v2 the same variable?
+(sum? e)               Is e a sum?
+(addend e)             Addend of the sum e.
+(augend e)             Augend of the sum e.
+(make-sum a1 a2)       Construct the sum of a1 and a2.
+(product? e)           Is e a product?
+(multiplier e)         Multiplier of the product e.
+(multiplicand e)       Multiplicand of the product e.
+(make-product m1 m2)   Construct the product of m1 and m2.</pre>
+<p>Using these, and the primitive predicate <code>number?</code>, which identifies
+numbers, we can express the differentiation rules as the following procedure:
+</p>
+<pre class="lisp">(define (deriv exp var)
+  (cond ((number? exp) 0)
+        ((variable? exp)
+         (if (same-variable? exp var) 1 0))
+        ((sum? exp)
+         (make-sum (deriv (addend exp) var)
+                   (deriv (augend exp) var)))
+        ((product? exp)
+         (make-sum
+          (make-product 
+           (multiplier exp)
+           (deriv (multiplicand exp) var))
+          (make-product 
+           (deriv (multiplier exp) var)
+           (multiplicand exp))))
+        (else (error "unknown expression 
+                      type: DERIV" exp))))</pre>
+<p>This <code>deriv</code> procedure incorporates the complete differentiation
+algorithm.  Since it is expressed in terms of abstract data, it will work no
+matter how we choose to represent algebraic expressions, as long as we design a
+proper set of selectors and constructors.  This is the issue we must address
+next.
+</p>
+<h5 class="rsub">Representing algebraic expressions</h5>
+<p>We can imagine many ways to use list structure to represent algebraic
+expressions.  For example, we could use lists of symbols that mirror the usual
+algebraic notation, representing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>b</mi>
+  </mrow>
+</math> as the list <code>(a * x + b)</code>.  
+However, one especially straightforward choice is to use the same
+parenthesized prefix notation that Lisp uses for combinations; that is, to
+represent <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>b</mi>
+  </mrow>
+</math> as <code>(+ (* a x) b)</code>.  Then our data
+representation for the differentiation problem is as follows:
+</p>
+<ul>
+<li> The variables are symbols.  They are identified by the primitive predicate
+<code>symbol?</code>:
+
+<pre class="lisp">(define (variable? x) (symbol? x))</pre>
+
+</li><li> Two variables are the same if the symbols representing them are <code>eq?</code>:
+
+<pre class="lisp">(define (same-variable? v1 v2)
+  (and (variable? v1)
+       (variable? v2)
+       (eq? v1 v2)))</pre>
+
+</li><li> Sums and products are constructed as lists:
+
+<pre class="lisp">(define (make-sum a1 a2) (list '+ a1 a2))
+(define (make-product m1 m2) (list '* m1 m2))</pre>
+
+</li><li> A sum is a list whose first element is the symbol <code>+</code>:
+
+<pre class="lisp">(define (sum? x)
+  (and (pair? x) (eq? (car x) '+)))</pre>
+
+</li><li> The addend is the second item of the sum list:
+
+<pre class="lisp">(define (addend s) (cadr s))</pre>
+
+</li><li> The augend is the third item of the sum list:
+
+<pre class="lisp">(define (augend s) (caddr s))</pre>
+
+</li><li> A product is a list whose first element is the symbol <code>*</code>:
+<pre class="lisp">(define (product? x)
+  (and (pair? x) (eq? (car x) '*)))</pre>
+
+</li><li> The multiplier is the second item of the product list:
+
+<pre class="lisp">(define (multiplier p) (cadr p))</pre>
+
+</li><li> The multiplicand is the third item of the product list:
+
+<pre class="lisp">(define (multiplicand p) (caddr p))</pre>
+
+</li></ul>

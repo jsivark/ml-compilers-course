@@ -1,0 +1,175 @@
+<h4 class="rsec"><span class="rnum">5.2.1</span> The Machine Model <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">The stack</h5>
+<p>We can also represent a stack as a procedure with local state.  The procedure
+<code>make-stack</code> creates a stack whose local state consists of a list of the
+items on the stack.  A stack accepts requests to <code>push</code> an item onto the
+stack, to <code>pop</code> the top item off the stack and return it, and to
+<code>initialize</code> the stack to empty.
+</p>
+<pre class="lisp">(define (make-stack)
+  (let ((s '()))
+    (define (push x)
+      (set! s (cons x s)))
+    (define (pop)
+      (if (null? s)
+          (error "Empty stack: POP")
+          (let ((top (car s)))
+            (set! s (cdr s))
+            top)))
+    (define (initialize)
+      (set! s '())
+      'done)
+    (define (dispatch message)
+      (cond ((eq? message 'push) push)
+            ((eq? message 'pop) (pop))
+            ((eq? message 'initialize) 
+             (initialize))
+            (else 
+             (error "Unknown request: STACK"
+                    message))))
+    dispatch))</pre>
+<p>The following procedures are used to access stacks:
+</p>
+<pre class="lisp">(define (pop stack) (stack 'pop))
+(define (push stack value)
+  ((stack 'push) value))</pre>
+<h5 class="rsub">The basic machine</h5>
+<p>The <code>make-new-machine</code> procedure, shown in <a href="#r0168-Figure-5_002e13">Figure 5.13</a>, 
+constructs
+an object whose local state consists of a stack, an initially empty instruction
+sequence, a list of operations that initially contains an operation to
+initialize the stack, and a 
+<em>register table</em> that initially contains
+two registers, named <code>flag</code> and <code>pc</code> (for “program counter”).  The
+internal procedure <code>allocate-register</code> adds new entries to the register
+table, and the internal procedure <code>lookup-register</code> looks up registers in
+the table.
+</p>
+<p><strong><span id="r0168-Figure-5_002e13"></span>Figure 5.13:</strong> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">↓</mo>
+</math> The <code>make-new-machine</code>
+procedure, which implements the basic machine model.
+</p>
+<pre class="lisp">(define (make-new-machine)
+  (let ((pc (make-register 'pc))
+        (flag (make-register 'flag))
+        (stack (make-stack))
+        (the-instruction-sequence '()))
+    (let ((the-ops
+           (list 
+            (list 'initialize-stack
+                  (lambda () 
+                    (stack 'initialize)))))
+          (register-table
+           (list (list 'pc pc) 
+                 (list 'flag flag))))
+      (define (allocate-register name)
+        (if (assoc name register-table)
+            (error 
+             "Multiply defined register: " 
+             name)
+            (set! register-table
+                  (cons 
+                   (list name 
+                         (make-register name))
+                   register-table)))
+        'register-allocated)
+      (define (lookup-register name)
+        (let ((val 
+               (assoc name register-table)))
+          (if val
+              (cadr val)
+              (error "Unknown register:" 
+                     name))))
+      (define (execute)
+        (let ((insts (get-contents pc)))
+          (if (null? insts)
+              'done
+              (begin
+                ((instruction-execution-proc 
+                  (car insts)))
+                (execute)))))
+      (define (dispatch message)
+        (cond ((eq? message 'start)
+               (set-contents! 
+                pc
+                the-instruction-sequence)
+               (execute))
+              ((eq? 
+                message 
+                'install-instruction-sequence)
+               (lambda (seq) 
+                 (set! 
+                  the-instruction-sequence 
+                  seq)))
+              ((eq? message 
+                    'allocate-register) 
+               allocate-register)
+              ((eq? message 'get-register) 
+               lookup-register)
+              ((eq? message 
+                    'install-operations)
+               (lambda (ops) 
+                 (set! the-ops 
+                       (append the-ops ops))))
+              ((eq? message 'stack) stack)
+              ((eq? message 'operations) 
+               the-ops)
+              (else (error "Unknown request: 
+                            MACHINE"
+                           message))))
+      dispatch)))</pre>
+<p>The <code>flag</code> register is used to control branching in the simulated machine.
+<code>Test</code> instructions set the contents of <code>flag</code> to the result of the
+test (true or false).  <code>Branch</code> instructions decide whether or not to
+branch by examining the contents of <code>flag</code>.
+</p>
+<p>The <code>pc</code> register determines the sequencing of instructions as the machine
+runs.  This sequencing is implemented by the internal procedure <code>execute</code>.
+In the simulation model, each machine instruction is a data structure that
+includes a procedure of no arguments, called the 
+<em>instruction execution procedure</em>, 
+such that calling this procedure simulates executing the
+instruction.  As the simulation runs, <code>pc</code> points to the place in the
+instruction sequence beginning with the next instruction to be executed.
+<code>Execute</code> gets that instruction, executes it by calling the instruction
+execution procedure, and repeats this cycle until there are no more
+instructions to execute (i.e., until <code>pc</code> points to the end of the
+instruction sequence).
+</p>
+<p>As part of its operation, each instruction execution procedure modifies
+<code>pc</code> to indicate the next instruction to be executed.  <code>Branch</code> and
+<code>goto</code> instructions change <code>pc</code> to point to the new destination.  All
+other instructions simply advance <code>pc</code>, making it point to the next
+instruction in the sequence.  Observe that each call to <code>execute</code> calls
+<code>execute</code> again, but this does not produce an infinite loop because
+running the instruction execution procedure changes the contents of <code>pc</code>.
+</p>
+<p><code>Make-new-machine</code> returns a <code>dispatch</code> procedure that implements
+message-passing access to the internal state.  Notice that starting the machine
+is accomplished by setting <code>pc</code> to the beginning of the instruction
+sequence and calling <code>execute</code>.
+</p>
+<p>For convenience, we provide an alternate procedural interface to a machine’s
+<code>start</code> operation, as well as procedures to set and examine register
+contents, as specified at the beginning of <a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2" target="_blank" rel="noopener">5.2</a>:
+</p>
+<pre class="lisp">(define (start machine)
+  (machine 'start))
+
+(define (get-register-contents 
+         machine register-name)
+  (get-contents 
+   (get-register machine register-name)))
+
+(define (set-register-contents! 
+         machine register-name value)
+  (set-contents! 
+   (get-register machine register-name) 
+   value)
+  'done)</pre>
+<p>These procedures (and many procedures in <a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2_002e2" target="_blank" rel="noopener">5.2.2</a> and <a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2_002e3" target="_blank" rel="noopener">5.2.3</a>)
+use the following to look up the register with a given name in a given machine:
+</p>
+<pre class="lisp">(define (get-register machine reg-name)
+  ((machine 'get-register) reg-name))</pre>

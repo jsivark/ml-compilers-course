@@ -1,0 +1,176 @@
+<h4 class="rsec"><span id="r0092-g_t3_002e3_002e4"></span><span class="rnum">3.3.4</span> A Simulator for Digital Circuits <span class="rpart">part 1 of 3</span></h4>
+<p>Designing complex digital systems, such as computers, is an important
+engineering activity.  Digital systems are constructed by interconnecting
+simple elements.  Although the behavior of these individual elements is simple,
+networks of them can have very complex behavior.  Computer simulation of
+proposed circuit designs is an important tool used by digital systems
+engineers.  In this section we design a system for performing digital logic
+simulations.  This system typifies a kind of program called an
+
+<em>event-driven simulation</em>, in which actions (“events”) trigger
+further events that happen at a later time, which in turn trigger more events,
+and so on.
+</p>
+<p>Our computational model of a circuit will be composed of objects that
+correspond to the elementary components from which the circuit is constructed.
+There are 
+<em>wires</em>, which carry 
+<em>digital signals</em>.  A digital
+signal may at any moment have only one of two possible values, 0 and 1.  There
+are also various types of digital 
+<em>function boxes</em>, which connect wires
+carrying input signals to other output wires.  Such boxes produce output
+signals computed from their input signals.  The output signal is delayed by a
+time that depends on the type of the function box.  For example, an
+
+<em>inverter</em> is a primitive function box that inverts its input.  If the
+input signal to an inverter changes to 0, then one inverter-delay later the
+inverter will change its output signal to 1.  If the input signal to an
+inverter changes to 1, then one inverter-delay later the inverter will change
+its output signal to 0.  We draw an inverter symbolically as in <a href="#r0092-Figure-3_002e24">Figure 3.24</a>.  
+An 
+<em>and-gate</em>, also shown in figure 3.24, is a primitive
+function box with two inputs and one output.  It drives its output signal to a
+value that is the 
+<em>logical and</em> of the inputs.  That is, if both of its
+input signals become 1, then one and-gate-delay time later the and-gate will
+force its output signal to be 1; otherwise the output will be 0.  An
+
+<em>or-gate</em> is a similar two-input primitive function box that drives its
+output signal to a value that is the 
+<em>logical or</em> of the inputs.  That
+is, the output will become 1 if at least one of the input signals is 1;
+otherwise the output will become 0.
+</p>
+<figure class="rfig" id="r0092-Figure-3_002e24"><img src="reading/sicp/fig/chap3/Fig3.24a.std.svg" alt="Figure 3.24" width="444" height="100" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.24:</strong> Primitive functions in the digital logic simulator.</p>
+</figcaption></figure>
+<p>We can connect primitive functions together to construct more complex
+functions.  To accomplish this we wire the outputs of some function boxes to
+the inputs of other function boxes.  For example, the 
+<em>half-adder</em>
+circuit shown in <a href="#r0092-Figure-3_002e25">Figure 3.25</a> consists of an or-gate, two and-gates, and
+an inverter.  It takes two input signals, A and B, and has two output signals,
+S and C.  S will become 1 whenever precisely one of A and B is 1, and C will
+become 1 whenever A and B are both 1.  We can see from the figure that, because
+of the delays involved, the outputs may be generated at different times.  Many
+of the difficulties in the design of digital circuits arise from this fact.
+</p>
+<figure class="rfig" id="r0092-Figure-3_002e25"><img src="reading/sicp/fig/chap3/Fig3.25c.std.svg" alt="Figure 3.25" width="437" height="173" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.25:</strong> A half-adder circuit.</p>
+</figcaption></figure>
+<p>We will now build a program for modeling the digital logic circuits we wish to
+study.  The program will construct computational objects modeling the wires,
+which will “hold” the signals.  Function boxes will be modeled by procedures
+that enforce the correct relationships among the signals.
+</p>
+<p>One basic element of our simulation will be a procedure <code>make-wire</code>, which
+constructs wires.  For example, we can construct six wires as follows:
+</p>
+<pre class="lisp">(define a (make-wire))
+(define b (make-wire))
+(define c (make-wire))
+(define d (make-wire))
+(define e (make-wire))
+(define s (make-wire))</pre>
+<p>We attach a function box to a set of wires by calling a procedure that
+constructs that kind of box.  The arguments to the constructor procedure are
+the wires to be attached to the box.  For example, given that we can construct
+and-gates, or-gates, and inverters, we can wire together the half-adder shown
+in <a href="#r0092-Figure-3_002e25">Figure 3.25</a>:
+</p>
+<pre class="lisp">(or-gate a b d)
+<i>ok</i>
+
+(and-gate a b c)
+<i>ok</i>
+
+(inverter c e)
+<i>ok</i>
+
+(and-gate d e s)
+<i>ok</i></pre>
+<p>Better yet, we can explicitly name this operation by defining a procedure
+<code>half-adder</code> that constructs this circuit, given the four external wires
+to be attached to the half-adder:
+</p>
+<pre class="lisp">(define (half-adder a b s c)
+  (let ((d (make-wire)) (e (make-wire)))
+    (or-gate a b d)
+    (and-gate a b c)
+    (inverter c e)
+    (and-gate d e s)
+    'ok))</pre>
+<p>The advantage of making this definition is that we can use <code>half-adder</code>
+itself as a building block in creating more complex circuits.  <a href="#r0092-Figure-3_002e26">Figure 3.26</a>, 
+for example, shows a 
+<em>full-adder</em> composed of two half-adders
+and an or-gate.<a class="rfn" href="#fn-0092-1" id="fr-0092-1" aria-label="Note 1"><sup>1</sup></a> We can construct a full-adder as follows:
+</p>
+<pre class="lisp">(define (full-adder a b c-in sum c-out)
+  (let ((c1 (make-wire)) 
+        (c2 (make-wire))
+        (s  (make-wire)))
+    (half-adder b c-in s c1)
+    (half-adder a s sum c2)
+    (or-gate c1 c2 c-out)
+    'ok))</pre>
+<figure class="rfig" id="r0092-Figure-3_002e26"><img src="reading/sicp/fig/chap3/Fig3.26.std.svg" alt="Figure 3.26" width="462" height="173" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.26:</strong> A full-adder circuit.</p>
+</figcaption></figure>
+<p>Having defined <code>full-adder</code> as a procedure, we can now use it as a
+building block for creating still more complex circuits.  (For example, see
+<a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Exercise-3_002e30" target="_blank" rel="noopener">Exercise 3.30</a>.)
+</p>
+<p>In essence, our simulator provides us with the tools to construct a language of
+circuits.  If we adopt the general perspective on languages with which we
+approached the study of Lisp in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1" target="_blank" rel="noopener">1.1</a>, we can say that the
+primitive function boxes form the primitive elements of the language, that
+wiring boxes together provides a means of combination, and that specifying
+wiring patterns as procedures serves as a means of abstraction.
+</p>
+<h5 class="rsub">Primitive function boxes</h5>
+<p>The primitive function boxes implement the “forces” by which a change in the
+signal on one wire influences the signals on other wires.  To build function
+boxes, we use the following operations on wires:
+</p>
+<ul>
+<li> <code>(get-signal ⟨<var>wire</var>⟩)</code>
+
+<p>returns the current value of the signal on the wire.
+</p>
+</li><li> <code>(set-signal! ⟨<var>wire</var>⟩ ⟨<var>new value</var>⟩)</code>
+
+<p>changes the value of the signal on the wire to the new value.
+</p>
+</li><li> <code>(add-action! ⟨<var>wire</var>⟩ ⟨<var>procedure of no arguments</var>⟩)</code>
+
+<p>asserts that the designated procedure should be run whenever the signal on the
+wire changes value.  Such procedures are the vehicles by which changes in the
+signal value on the wire are communicated to other wires.
+</p>
+</li></ul>
+<p>In addition, we will make use of a procedure <code>after-delay</code> that takes a
+time delay and a procedure to be run and executes the given procedure after the
+given delay.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0092-1"><p>A full-adder is a basic circuit element used in adding
+two binary numbers.  Here A and B are the bits at corresponding positions in
+the two numbers to be added, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi mathvariant="normal">C</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi mathvariant="normal">i</mi>
+      <mi mathvariant="normal">n</mi>
+    </mrow>
+  </msub>
+</math> is the carry bit from the
+addition one place to the right.  The circuit generates SUM, which is the sum
+bit in the corresponding position, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi mathvariant="normal">C</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi mathvariant="normal">o</mi>
+      <mi mathvariant="normal">u</mi>
+      <mi mathvariant="normal">t</mi>
+    </mrow>
+  </msub>
+</math>, which is the carry
+bit to be propagated to the left. <a class="rback" href="#fr-0092-1" aria-label="Back to text">↩</a></p></li></ol></aside>

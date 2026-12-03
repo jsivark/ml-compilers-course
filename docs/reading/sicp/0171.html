@@ -1,0 +1,206 @@
+<h4 class="rsec"><span class="rnum">5.2.3</span> Generating Execution Procedures for Instructions <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">Other instructions</h5>
+<p>The stack instructions <code>save</code> and <code>restore</code> simply use the stack with
+the designated register and advance the <code>pc</code>:
+</p>
+<pre class="lisp">(define (make-save inst machine stack pc)
+  (let ((reg (get-register 
+              machine
+              (stack-inst-reg-name inst))))
+    (lambda ()
+      (push stack (get-contents reg))
+      (advance-pc pc))))
+
+(define (make-restore inst machine stack pc)
+  (let ((reg (get-register
+              machine
+              (stack-inst-reg-name inst))))
+    (lambda ()
+      (set-contents! reg (pop stack))
+      (advance-pc pc))))
+
+(define (stack-inst-reg-name 
+         stack-instruction)
+  (cadr stack-instruction))</pre>
+<p>The final instruction type, handled by <code>make-perform</code>, generates an
+execution procedure for the action to be performed.  At simulation time, the
+action procedure is executed and the <code>pc</code> advanced.
+</p>
+<pre class="lisp">(define (make-perform 
+         inst machine labels operations pc)
+  (let ((action (perform-action inst)))
+    (if (operation-exp? action)
+        (let ((action-proc
+               (make-operation-exp
+                action
+                machine
+                labels
+                operations)))
+          (lambda ()
+            (action-proc)
+            (advance-pc pc)))
+        (error "Bad PERFORM instruction: 
+                ASSEMBLE"
+               inst))))
+
+(define (perform-action inst) (cdr inst))</pre>
+<h5 class="rsub">Execution procedures for subexpressions</h5>
+<p>The value of a <code>reg</code>, <code>label</code>, or <code>const</code> expression may be
+needed for assignment to a register (<code>make-assign</code>) or for input to an
+operation (<code>make-operation-exp</code>, below).  The following procedure
+generates execution procedures to produce values for these expressions during
+the simulation:
+</p>
+<pre class="lisp">(define (make-primitive-exp exp machine labels)
+  (cond ((constant-exp? exp)
+         (let ((c (constant-exp-value exp)))
+           (lambda () c)))
+        ((label-exp? exp)
+         (let ((insts
+                (lookup-label 
+                 labels
+                 (label-exp-label exp))))
+           (lambda () insts)))
+        ((register-exp? exp)
+         (let ((r (get-register
+                   machine
+                   (register-exp-reg exp))))
+           (lambda () (get-contents r))))
+        (else (error "Unknown expression type: 
+                      ASSEMBLE"
+                     exp))))</pre>
+<p>The syntax of <code>reg</code>, <code>label</code>, and <code>const</code> expressions is
+determined by
+</p>
+<pre class="lisp">(define (register-exp? exp)
+  (tagged-list? exp 'reg))
+(define (register-exp-reg exp)
+  (cadr exp))
+(define (constant-exp? exp)
+  (tagged-list? exp 'const))
+(define (constant-exp-value exp)
+  (cadr exp))
+(define (label-exp? exp)
+  (tagged-list? exp 'label))
+(define (label-exp-label exp) 
+  (cadr exp))</pre>
+<p><code>Assign</code>, <code>perform</code>, and <code>test</code> instructions may include the
+application of a machine operation (specified by an <code>op</code> expression) to
+some operands (specified by <code>reg</code> and <code>const</code> expressions).  The
+following procedure produces an execution procedure for an “operation
+expression”—a list containing the operation and operand expressions from the
+instruction:
+</p>
+<pre class="lisp">(define (make-operation-exp
+         exp machine labels operations)
+  (let ((op (lookup-prim 
+             (operation-exp-op exp)
+             operations))
+        (aprocs
+         (map (lambda (e)
+                (make-primitive-exp 
+                 e machine labels))
+              (operation-exp-operands exp))))
+    (lambda () (apply op (map (lambda (p) (p))
+                              aprocs)))))</pre>
+<p>The syntax of operation expressions is determined by
+</p>
+<pre class="lisp">(define (operation-exp? exp)
+  (and (pair? exp)
+       (tagged-list? (car exp) 'op)))
+(define (operation-exp-op operation-exp)
+  (cadr (car operation-exp)))
+(define (operation-exp-operands operation-exp)
+  (cdr operation-exp))</pre>
+<p>Observe that the treatment of operation expressions is very much like the
+treatment of procedure applications by the <code>analyze-application</code> procedure
+in the evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e7" target="_blank" rel="noopener">4.1.7</a> in that we generate an execution
+procedure for each operand.  At simulation time, we call the operand procedures
+and apply the Scheme procedure that simulates the operation to the resulting
+values.  The simulation procedure is found by looking up the operation name in
+the operation table for the machine:
+</p>
+<pre class="lisp">(define (lookup-prim symbol operations)
+  (let ((val (assoc symbol operations)))
+    (if val
+        (cadr val)
+        (error "Unknown operation: ASSEMBLE"
+               symbol))))</pre>
+<blockquote>
+<p><strong>Exercise 5.9:</strong> The treatment of machine operations
+above permits them to operate on labels as well as on constants and the
+contents of registers.  Modify the expression-processing procedures to enforce
+the condition that operations can be used only with registers and constants.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.10:</strong> Design a new syntax for
+register-machine instructions and modify the simulator to use your new syntax.
+Can you implement your new syntax without changing any part of the simulator
+except the syntax procedures in this section?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.11:</strong> When we introduced <code>save</code>
+and <code>restore</code> in <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#g_t5_002e1_002e4" target="_blank" rel="noopener">5.1.4</a>, we didn’t specify what would happen
+if you tried to restore a register that was not the last one saved, as in the
+sequence
+</p>
+<pre class="lisp">(save y)
+(save x)
+(restore y)</pre>
+
+<p>There are several reasonable possibilities for the meaning of <code>restore</code>:
+</p>
+<ol>
+<li> <code>(restore y)</code> puts into <code>y</code> the last value saved on the stack,
+regardless of what register that value came from.  This is the way our
+simulator behaves.  Show how to take advantage of this behavior to eliminate
+one instruction from the Fibonacci machine of <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#g_t5_002e1_002e4" target="_blank" rel="noopener">5.1.4</a> (<a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Figure-5_002e12" target="_blank" rel="noopener">Figure 5.12</a>).
+
+</li><li> <code>(restore y)</code> puts into <code>y</code> the last value saved on the stack, but
+only if that value was saved from <code>y</code>; otherwise, it signals an error.
+Modify the simulator to behave this way.  You will have to change <code>save</code>
+to put the register name on the stack along with the value.
+
+</li><li> <code>(restore y)</code> puts into <code>y</code> the last value saved from <code>y</code>
+regardless of what other registers were saved after <code>y</code> and not restored.
+Modify the simulator to behave this way.  You will have to associate a separate
+stack with each register.  You should make the <code>initialize-stack</code>
+operation initialize all the register stacks.
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.12:</strong> The simulator can be used to help
+determine the data paths required for implementing a machine with a given
+controller.  Extend the assembler to store the following information in the
+machine model:
+</p>
+<ul>
+<li> a list of all instructions, with duplicates removed, sorted by instruction type
+(<code>assign</code>, <code>goto</code>, and so on);
+
+</li><li> a list (without duplicates) of the registers used to hold entry points (these
+are the registers referenced by <code>goto</code> instructions);
+
+</li><li> a list (without duplicates) of the registers that are <code>save</code>d
+or <code>restore</code>d;
+
+</li><li> for each register, a list (without duplicates) of the sources from which it is
+assigned (for example, the sources for register <code>val</code> in the factorial
+machine of <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Figure-5_002e11" target="_blank" rel="noopener">Figure 5.11</a> are <code>(const 1)</code> and <code>((op *) (reg n)
+(reg val))</code>).
+
+</li></ul>
+
+<p>Extend the message-passing interface to the machine to provide access to this
+new information.  To test your analyzer, define the Fibonacci machine from
+<a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Figure-5_002e12" target="_blank" rel="noopener">Figure 5.12</a> and examine the lists you constructed.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.13:</strong> Modify the simulator so that it
+uses the controller sequence to determine what registers the machine has rather
+than requiring a list of registers as an argument to <code>make-machine</code>.
+Instead of pre-allocating the registers in <code>make-machine</code>, you can
+allocate them one at a time when they are first seen during assembly of the
+instructions.
+</p></blockquote>

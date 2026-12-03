@@ -1,0 +1,154 @@
+<h4 class="rsec"><span class="rnum">5.3</span> Storage Allocation and Garbage Collection</h4>
+<p>In section <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a>, we will show how to implement a Scheme evaluator as a
+register machine.  In order to simplify the discussion, we will assume that our
+register machines can be equipped with a 
+<em>list-structured memory</em>, in
+which the basic operations for manipulating list-structured data are primitive.
+Postulating the existence of such a memory is a useful abstraction when one is
+focusing on the mechanisms of control in a Scheme interpreter, but this does
+not reflect a realistic view of the actual primitive data operations of
+contemporary computers.  To obtain a more complete picture of how a Lisp system
+operates, we must investigate how list structure can be represented in a way
+that is compatible with conventional computer memories.
+</p>
+<p>There are two considerations in implementing list structure.  The first is
+purely an issue of representation: how to represent the “box-and-pointer”
+structure of Lisp pairs, using only the storage and addressing capabilities of
+typical computer memories.  The second issue concerns the management of memory
+as a computation proceeds.  The operation of a Lisp system depends crucially on
+the ability to continually create new data objects.  These include objects that
+are explicitly created by the Lisp procedures being interpreted as well as
+structures created by the interpreter itself, such as environments and argument
+lists.  Although the constant creation of new data objects would pose no
+problem on a computer with an infinite amount of rapidly addressable memory,
+computer memories are available only in finite sizes (more’s the pity).  Lisp
+systems thus provide an 
+<em>automatic storage allocation</em> facility to
+support the illusion of an infinite memory.  When a data object is no longer
+needed, the memory allocated to it is automatically recycled and used to
+construct new data objects.  There are various techniques for providing such
+automatic storage allocation.  The method we shall discuss in this section is
+called 
+<em>garbage collection</em>.
+</p>
+<h4 class="rsec"><span id="r0173-g_t5_002e3_002e1"></span><span class="rnum">5.3.1</span> Memory as Vectors <span class="rpart">part 1 of 2</span></h4>
+<p>A conventional computer memory can be thought of as an array of cubbyholes,
+each of which can contain a piece of information.  Each cubbyhole has a unique
+name, called its 
+<em>address</em> or 
+<em>location</em>.  Typical memory
+systems provide two primitive operations: one that fetches the data stored in a
+specified location and one that assigns new data to a specified location.
+Memory addresses can be incremented to support sequential access to some set of
+the cubbyholes.  More generally, many important data operations require that
+memory addresses be treated as data, which can be stored in memory locations
+and manipulated in machine registers.  The representation of list structure is
+one application of such 
+<em>address arithmetic</em>.
+</p>
+<p>To model computer memory, we use a new kind of data structure called a
+
+<em>vector</em>.  Abstractly, a vector is a compound data object whose
+individual elements can be accessed by means of an integer index in an amount
+of time that is independent of the index.<a class="rfn" href="#fn-0173-1" id="fr-0173-1" aria-label="Note 1"><sup>1</sup></a> In order to describe memory operations, we use two
+primitive Scheme procedures for manipulating vectors:
+</p>
+<ul>
+<li> <code>(vector-ref ⟨<var>vector</var>⟩ ⟨<var>n</var>⟩)</code> returns the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math>
+element of the vector.
+
+</li><li> <code>(vector-set! ⟨<var>vector</var>⟩ ⟨<var>n</var>⟩ ⟨<var>value</var>⟩)</code>
+sets the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> element of the vector to the designated value.
+
+</li></ul>
+<p>For example, if <code>v</code> is a vector, then <code>(vector-ref v 5)</code> gets the
+fifth entry in the vector <code>v</code> and <code>(vector-set! v 5 7)</code> changes the
+value of the fifth entry of the vector <code>v</code> to 7.<a class="rfn" href="#fn-0173-2" id="fr-0173-2" aria-label="Note 2"><sup>2</sup></a>  For computer memory, this access can
+be implemented through the use of address arithmetic to combine a 
+<em>base address</em> 
+that specifies the beginning location of a vector in memory with an
+
+<em>index</em> that specifies the offset of a particular element of the
+vector.
+</p>
+<h5 class="rsub">Representing Lisp data</h5>
+<p>We can use vectors to implement the basic pair structures required for a
+list-structured memory.  Let us imagine that computer memory is divided into
+two vectors: <code>the-cars</code> and <code>the-cdrs</code>.  We will represent list
+structure as follows: A pointer to a pair is an index into the two vectors.
+The <code>car</code> of the pair is the entry in <code>the-cars</code> with the designated
+index, and the <code>cdr</code> of the pair is the entry in <code>the-cdrs</code> with the
+designated index.  We also need a representation for objects other than pairs
+(such as numbers and symbols) and a way to distinguish one kind of data from
+another.  There are many methods of accomplishing this, but they all reduce to
+using 
+<em>typed pointers</em>, that is, to extending the notion of “pointer”
+to include information on data type.<a class="rfn" href="#fn-0173-3" id="fr-0173-3" aria-label="Note 3"><sup>3</sup></a> The data type
+enables the system to distinguish a pointer to a pair (which consists of the
+“pair” data type and an index into the memory vectors) from pointers to other
+kinds of data (which consist of some other data type and whatever is being used
+to represent data of that type).  Two data objects are considered to be the
+same (<code>eq?</code>) if their pointers are identical.<a class="rfn" href="#fn-0173-4" id="fr-0173-4" aria-label="Note 4"><sup>4</sup></a> 
+<a href="#r0173-Figure-5_002e14">Figure 5.14</a> illustrates the use of this method to
+represent the list <code>((1 2) 3 4)</code>, whose box-and-pointer diagram is also
+shown.  We use letter prefixes to denote the data-type information.  Thus, a
+pointer to the pair with index 5 is denoted <code>p5</code>, the empty list is
+denoted by the pointer <code>e0</code>, and a pointer to the number 4 is denoted
+<code>n4</code>.  In the box-and-pointer diagram, we have indicated at the lower left
+of each pair the vector index that specifies where the <code>car</code> and
+<code>cdr</code> of the pair are stored.  The blank locations in <code>the-cars</code> and
+<code>the-cdrs</code> may contain parts of other list structures (not of interest
+here).
+</p>
+<figure class="rfig" id="r0173-Figure-5_002e14"><img src="reading/sicp/fig/chap5/Fig5.14b.std.svg" alt="Figure 5.14" width="481" height="378" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 5.14:</strong> Box-and-pointer and memory-vector representations of the list <code>((1 2) 3 4)</code>.</p>
+</figcaption></figure>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0173-1"><p>We could represent memory as
+lists of items.  However, the access time would then not be independent of the
+index, since accessing the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> element of a list requires <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math>
+<code>cdr</code> operations. <a class="rback" href="#fr-0173-1" aria-label="Back to text">↩</a></p></li><li id="fn-0173-2"><p>For
+completeness, we should specify a <code>make-vector</code> operation that constructs
+vectors.  However, in the present application we will use vectors only to model
+fixed divisions of the computer memory. <a class="rback" href="#fr-0173-2" aria-label="Back to text">↩</a></p></li><li id="fn-0173-3"><p>This is precisely the same
+“tagged data” idea we introduced in <a href="https://sarabander.github.io/sicp/html/Chapter-2.xhtml#Chapter-2" target="_blank" rel="noopener">Chapter 2</a> for dealing with generic
+operations.  Here, however, the data types are included at the primitive
+machine level rather than constructed through the use of lists. <a class="rback" href="#fr-0173-3" aria-label="Back to text">↩</a></p></li><li id="fn-0173-4"><p>Type information
+may be encoded in a variety of ways, depending on the details of the machine on
+which the Lisp system is to be implemented.  The execution efficiency of Lisp
+programs will be strongly dependent on how cleverly this choice is made, but it
+is difficult to formulate general design rules for good choices.  The most
+straightforward way to implement typed pointers is to allocate a fixed set of
+bits in each pointer to be a 
+<em>type field</em> that encodes the data type.
+Important questions to be addressed in designing such a representation include
+the following: How many type bits are required?  How large must the vector
+indices be?  How efficiently can the primitive machine instructions be used to
+manipulate the type fields of pointers?  Machines that include special hardware
+for the efficient handling of type fields are said to have 
+<em>tagged architectures</em>. <a class="rback" href="#fr-0173-4" aria-label="Back to text">↩</a></p></li></ol></aside>

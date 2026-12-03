@@ -1,0 +1,131 @@
+<h4 class="rsec"><span id="r0120-g_t4_002e1_002e1"></span><span class="rnum">4.1.1</span> The Core of the Evaluator <span class="rpart">part 1 of 2</span></h4>
+<p>The evaluation process can be described as the interplay between two
+procedures: <code>eval</code> and <code>apply</code>.
+</p>
+<h5 class="rsub">Eval</h5>
+<p><code>Eval</code> takes as arguments an expression and an environment.  It classifies
+the expression and directs its evaluation.  <code>Eval</code> is structured as a case
+analysis of the syntactic type of the expression to be evaluated.  In order to
+keep the procedure general, we express the determination of the type of an
+expression abstractly, making no commitment to any particular representation
+for the various types of expressions.  Each type of expression has a predicate
+that tests for it and an abstract means for selecting its parts.  This
+
+<em>abstract syntax</em> makes it easy to see how we can change the syntax of
+the language by using the same evaluator, but with a different collection of
+syntax procedures.
+</p>
+<p><b>Primitive expressions</b>
+</p>
+<ul>
+<li> For self-evaluating expressions, such as numbers, <code>eval</code> returns the
+expression itself.
+
+</li><li> <code>Eval</code> must look up variables in the environment to find their values.
+
+</li></ul>
+<p><b>Special forms</b>
+</p>
+<ul>
+<li> For quoted expressions, <code>eval</code> returns the expression that was quoted.
+
+</li><li> An assignment to (or a definition of) a variable must recursively call
+<code>eval</code> to compute the new value to be associated with the variable.  The
+environment must be modified to change (or create) the binding of the variable.
+
+</li><li> An <code>if</code> expression requires special processing of its parts, so as to
+evaluate the consequent if the predicate is true, and otherwise to evaluate the
+alternative.
+
+</li><li> A <code>lambda</code> expression must be transformed into an applicable procedure by
+packaging together the parameters and body specified by the <code>lambda</code>
+expression with the environment of the evaluation.
+
+</li><li> A <code>begin</code> expression requires evaluating its sequence of expressions in
+the order in which they appear.
+
+</li><li> A case analysis (<code>cond</code>) is transformed into a nest of <code>if</code>
+expressions and then evaluated.
+
+</li></ul>
+<p><b>Combinations</b>
+</p>
+<ul>
+<li> For a procedure application, <code>eval</code> must recursively evaluate the operator
+part and the operands of the combination.  The resulting procedure and
+arguments are passed to <code>apply</code>, which handles the actual procedure
+application.
+
+</li></ul>
+<p>Here is the definition of <code>eval</code>:
+</p>
+<pre class="lisp">(define (eval exp env)
+  (cond ((self-evaluating? exp) 
+         exp)
+        ((variable? exp) 
+         (lookup-variable-value exp env))
+        ((quoted? exp) 
+         (text-of-quotation exp))
+        ((assignment? exp) 
+         (eval-assignment exp env))
+        ((definition? exp) 
+         (eval-definition exp env))
+        ((if? exp) 
+         (eval-if exp env))
+        ((lambda? exp)
+         (make-procedure 
+          (lambda-parameters exp)
+          (lambda-body exp)
+          env))
+        ((begin? exp)
+         (eval-sequence 
+          (begin-actions exp) 
+          env))
+        ((cond? exp) 
+         (eval (cond-&gt;if exp) env))
+        ((application? exp)
+         (apply (eval (operator exp) env)
+                (list-of-values 
+                 (operands exp) 
+                 env)))
+        (else
+         (error "Unknown expression 
+                 type: EVAL" exp))))</pre>
+<p>For clarity, <code>eval</code> has been implemented as a case analysis using
+<code>cond</code>.  The disadvantage of this is that our procedure handles only a few
+distinguishable types of expressions, and no new ones can be defined without
+editing the definition of <code>eval</code>.  In most Lisp implementations,
+dispatching on the type of an expression is done in a data-directed style.
+This allows a user to add new types of expressions that <code>eval</code> can
+distinguish, without modifying the definition of <code>eval</code> itself.  (See
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e3" target="_blank" rel="noopener">Exercise 4.3</a>.)
+</p>
+<h5 class="rsub">Apply</h5>
+<p><code>Apply</code> takes two arguments, a procedure and a list of arguments to which
+the procedure should be applied.  <code>Apply</code> classifies procedures into two
+kinds: It calls <code>apply-primitive-procedure</code> to apply primitives; it
+applies compound procedures by sequentially evaluating the expressions that
+make up the body of the procedure.  The environment for the evaluation of the
+body of a compound procedure is constructed by extending the base environment
+carried by the procedure to include a frame that binds the parameters of the
+procedure to the arguments to which the procedure is to be applied.  Here is
+the definition of <code>apply</code>:
+</p>
+<pre class="lisp">(define (apply procedure arguments)
+  (cond ((primitive-procedure? procedure)
+         (apply-primitive-procedure 
+          procedure 
+          arguments))
+        ((compound-procedure? procedure)
+         (eval-sequence
+           (procedure-body procedure)
+           (extend-environment
+             (procedure-parameters 
+              procedure)
+             arguments
+             (procedure-environment 
+              procedure))))
+        (else
+         (error "Unknown procedure 
+                 type: APPLY" 
+                procedure))))</pre>

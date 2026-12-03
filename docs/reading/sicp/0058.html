@@ -1,0 +1,179 @@
+<h4 class="rsec"><span class="rnum">2.3.4</span> Example: Huffman Encoding Trees <span class="rpart">part 3 of 3</span></h4>
+<h5 class="rsub">Sets of weighted elements</h5>
+<p>In our representation of trees, each non-leaf node contains a set of symbols,
+which we have represented as a simple list.  However, the tree-generating
+algorithm discussed above requires that we also work with sets of leaves and
+trees, successively merging the two smallest items.  Since we will be required
+to repeatedly find the smallest item in a set, it is convenient to use an
+ordered representation for this kind of set.
+</p>
+<p>We will represent a set of leaves and trees as a list of elements, arranged in
+increasing order of weight.  The following <code>adjoin-set</code> procedure for
+constructing sets is similar to the one described in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#Exercise-2_002e61" target="_blank" rel="noopener">Exercise 2.61</a>;
+however, items are compared by their weights, and the element being added to
+the set is never already in it.
+</p>
+<pre class="lisp">(define (adjoin-set x set)
+  (cond ((null? set) (list x))
+        ((&lt; (weight x) (weight (car set))) 
+         (cons x set))
+        (else 
+         (cons (car set)
+               (adjoin-set x (cdr set))))))</pre>
+<p>The following procedure takes a list of symbol-frequency pairs such as
+<code>((A 4) (B 2) (C 1) (D 1))</code> and constructs an initial ordered set of
+leaves, ready to be merged according to the Huffman algorithm:
+</p>
+<pre class="lisp">(define (make-leaf-set pairs)
+  (if (null? pairs)
+      '()
+      (let ((pair (car pairs)))
+        (adjoin-set 
+         (make-leaf (car pair)    ; symbol
+                    (cadr pair))  ; frequency
+         (make-leaf-set (cdr pairs))))))</pre>
+<blockquote>
+<p><strong><span id="r0058-Exercise-2_002e67"></span>Exercise 2.67:</strong> Define an encoding tree and a
+sample message:
+</p>
+<pre class="lisp">(define sample-tree
+  (make-code-tree 
+   (make-leaf 'A 4)
+   (make-code-tree
+    (make-leaf 'B 2)
+    (make-code-tree 
+     (make-leaf 'D 1)
+     (make-leaf 'C 1)))))
+
+(define sample-message 
+  '(0 1 1 0 0 1 0 1 0 1 1 1 0))</pre>
+
+<p>Use the <code>decode</code> procedure to decode the message, and give the result.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0058-Exercise-2_002e68"></span>Exercise 2.68:</strong> The <code>encode</code> procedure takes
+as arguments a message and a tree and produces the list of bits that gives the
+encoded message.
+</p>
+<pre class="lisp">(define (encode message tree)
+  (if (null? message)
+      '()
+      (append 
+       (encode-symbol (car message) 
+                      tree)
+       (encode (cdr message) tree))))</pre>
+
+<p><code>Encode-symbol</code> is a procedure, which you must write, that returns the
+list of bits that encodes a given symbol according to a given tree.  You should
+design <code>encode-symbol</code> so that it signals an error if the symbol is not in
+the tree at all.  Test your procedure by encoding the result you obtained in
+<a href="#r0058-Exercise-2_002e67">Exercise 2.67</a> with the sample tree and seeing whether it is the same as
+the original sample message.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0058-Exercise-2_002e69"></span>Exercise 2.69:</strong> The following procedure takes as
+its argument a list of symbol-frequency pairs (where no symbol appears in more
+than one pair) and generates a Huffman encoding tree according to the Huffman
+algorithm.
+</p>
+<pre class="lisp">(define (generate-huffman-tree pairs)
+  (successive-merge 
+   (make-leaf-set pairs)))</pre>
+
+<p><code>Make-leaf-set</code> is the procedure given above that transforms the list of
+pairs into an ordered set of leaves.  <code>Successive-merge</code> is the procedure
+you must write, using <code>make-code-tree</code> to successively merge the
+smallest-weight elements of the set until there is only one element left, which
+is the desired Huffman tree.  (This procedure is slightly tricky, but not
+really complicated.  If you find yourself designing a complex procedure, then
+you are almost certainly doing something wrong.  You can take significant
+advantage of the fact that we are using an ordered set representation.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.70:</strong> The following eight-symbol
+alphabet with associated relative frequencies was designed to efficiently
+encode the lyrics of 1950s rock songs.  (Note that the “symbols” of an
+“alphabet” need not be individual letters.)
+</p>
+<pre class="example">
+
+A    2    NA  16
+BOOM 1    SHA  3
+GET  2    YIP  9
+JOB  2    WAH  1</pre>
+
+<p>Use <code>generate-huffman-tree</code> (<a href="#r0058-Exercise-2_002e69">Exercise 2.69</a>) to generate a
+corresponding Huffman tree, and use <code>encode</code> (<a href="#r0058-Exercise-2_002e68">Exercise 2.68</a>) to
+encode the following message:
+</p>
+<pre class="example">Get a job
+Sha na na na na na na na na
+
+Get a job
+Sha na na na na na na na na
+
+Wah yip yip yip yip 
+yip yip yip yip yip
+Sha boom</pre>
+
+<p>How many bits are required for the encoding?  What is the smallest number of
+bits that would be needed to encode this song if we used a fixed-length code
+for the eight-symbol alphabet?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0058-Exercise-2_002e71"></span>Exercise 2.71:</strong> Suppose we have a Huffman tree
+for an alphabet of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> symbols, and that the relative frequencies of the
+symbols are <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>2</mn>
+    <mo>,</mo>
+    <mn>4</mn>
+    <mo>,</mo>
+    <mo>…</mo>
+    <mo>,</mo>
+    <msup>
+      <mn>2</mn>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </msup>
+  </mrow>
+</math>.  Sketch the tree for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>=</mo>
+    <mn>5</mn>
+  </mrow>
+</math>; for
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>=</mo>
+    <mn>10</mn>
+  </mrow>
+</math>.  In such a tree (for general <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>) how many bits are required to
+encode the most frequent symbol?  The least frequent symbol?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.72:</strong> Consider the encoding procedure
+that you designed in <a href="#r0058-Exercise-2_002e68">Exercise 2.68</a>.  What is the order of growth in the
+number of steps needed to encode a symbol?  Be sure to include the number of
+steps needed to search the symbol list at each node encountered.  To answer
+this question in general is difficult.  Consider the special case where the
+relative frequencies of the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> symbols are as described in <a href="#r0058-Exercise-2_002e71">Exercise 2.71</a>, 
+and give the order of growth (as a function of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>) of the number of
+steps needed to encode the most frequent and least frequent symbols in the
+alphabet.
+</p></blockquote>

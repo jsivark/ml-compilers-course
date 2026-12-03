@@ -1,0 +1,122 @@
+<h4 class="rsec"><span id="r0127-g_t4_002e1_002e6"></span><span class="rnum">4.1.6</span> Internal Definitions <span class="rpart">part 1 of 2</span></h4>
+<p>Our environment model of evaluation and our metacircular evaluator execute
+definitions in sequence, extending the environment frame one definition at a
+time.  This is particularly convenient for interactive program development, in
+which the programmer needs to freely mix the application of procedures with the
+definition of new procedures.  However, if we think carefully about the
+internal definitions used to implement block structure (introduced in 
+<a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e8" target="_blank" rel="noopener">1.1.8</a>), we will find that name-by-name extension of the environment may
+not be the best way to define local variables.
+</p>
+<p>Consider a procedure with internal definitions, such as
+</p>
+<pre class="lisp">(define (f x)
+  (define (even? n)
+    (if (= n 0)
+        true
+        (odd? (- n 1))))
+  (define (odd? n)
+    (if (= n 0)
+        false
+        (even? (- n 1))))
+  ⟨rest of body of f⟩)</pre>
+<p>Our intention here is that the name <code>odd?</code> in the body of the procedure
+<code>even?</code> should refer to the procedure <code>odd?</code> that is defined after
+<code>even?</code>.  The scope of the name <code>odd?</code> is the entire body of
+<code>f</code>, not just the portion of the body of <code>f</code> starting at the point
+where the <code>define</code> for <code>odd?</code> occurs.  Indeed, when we consider that
+<code>odd?</code> is itself defined in terms of <code>even?</code>—so that <code>even?</code>
+and <code>odd?</code> are mutually recursive procedures—we see that the only
+satisfactory interpretation of the two <code>define</code>s is to regard them as if
+the names <code>even?</code> and <code>odd?</code> were being added to the environment
+simultaneously.  More generally, in block structure, the scope of a local name
+is the entire procedure body in which the <code>define</code> is evaluated.
+</p>
+<p>As it happens, our interpreter will evaluate calls to <code>f</code> correctly, but
+for an “accidental” reason: Since the definitions of the internal procedures
+come first, no calls to these procedures will be evaluated until all of them
+have been defined.  Hence, <code>odd?</code>  will have been defined by the time
+<code>even?</code> is executed.  In fact, our sequential evaluation mechanism will
+give the same result as a mechanism that directly implements simultaneous
+definition for any procedure in which the internal definitions come first in a
+body and evaluation of the value expressions for the defined variables doesn’t
+actually use any of the defined variables.  (For an example of a procedure that
+doesn’t obey these restrictions, so that sequential definition isn’t equivalent
+to simultaneous definition, see <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e19" target="_blank" rel="noopener">Exercise 4.19</a>.)<a class="rfn" href="#fn-0127-1" id="fr-0127-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>There is, however, a simple way to treat definitions so that internally defined
+names have truly simultaneous scope—just create all local variables that will
+be in the current environment before evaluating any of the value expressions.
+One way to do this is by a syntax transformation on <code>lambda</code> expressions.
+Before evaluating the body of a <code>lambda</code> expression, we “scan out” and
+eliminate all the internal definitions in the body.  The internally defined
+variables will be created with a <code>let</code> and then set to their values by
+assignment.  For example, the procedure
+</p>
+<pre class="lisp">(lambda ⟨vars⟩
+  (define u ⟨e1⟩)
+  (define v ⟨e2⟩)
+  ⟨e3⟩)</pre>
+<p>would be transformed into
+</p>
+<pre class="lisp">(lambda ⟨vars⟩
+  (let ((u '*unassigned*)
+        (v '*unassigned*))
+    (set! u ⟨e1⟩)
+    (set! v ⟨e2⟩)
+    ⟨e3⟩))</pre>
+<p>where <code>*unassigned*</code> is a special symbol that causes looking up a variable
+to signal an error if an attempt is made to use the value of the
+not-yet-assigned variable.
+</p>
+<p>An alternative strategy for scanning out internal definitions is shown in
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e18" target="_blank" rel="noopener">Exercise 4.18</a>.  Unlike the transformation shown above, this enforces the
+restriction that the defined variables’ values can be evaluated without using
+any of the variables’ values.<a class="rfn" href="#fn-0127-2" id="fr-0127-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<blockquote>
+<p><strong><span id="r0127-Exercise-4_002e16"></span>Exercise 4.16:</strong> In this exercise we implement the
+method just described for interpreting internal definitions.  We assume that
+the evaluator supports <code>let</code> (see <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e6" target="_blank" rel="noopener">Exercise 4.6</a>).
+</p>
+<ol>
+<li> Change <code>lookup-variable-value</code> (<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e3" target="_blank" rel="noopener">4.1.3</a>) to signal an error if
+the value it finds is the symbol <code>*unassigned*</code>.
+
+</li><li> Write a procedure <code>scan-out-defines</code> that takes a procedure body and
+returns an equivalent one that has no internal definitions, by making the
+transformation described above.
+
+</li><li> Install <code>scan-out-defines</code> in the interpreter, either in
+<code>make-procedure</code> or in <code>procedure-body</code> (see <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e3" target="_blank" rel="noopener">4.1.3</a>).
+Which place is better?  Why?
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 4.17:</strong> Draw diagrams of the environment
+in effect when evaluating the expression <code>⟨</code><var>e3</var><code>⟩</code> in the procedure in the
+text, comparing how this will be structured when definitions are interpreted
+sequentially with how it will be structured if definitions are scanned out as
+described.  Why is there an extra frame in the transformed program?  Explain
+why this difference in environment structure can never make a difference in the
+behavior of a correct program.  Design a way to make the interpreter implement
+the “simultaneous” scope rule for internal definitions without constructing
+the extra frame.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0127-1"><p>Wanting programs
+to not depend on this evaluation mechanism is the reason for the “management
+is not responsible” remark in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#Footnote-28" target="_blank" rel="noopener">Footnote 28</a> of <a href="https://sarabander.github.io/sicp/html/Chapter-1.xhtml#Chapter-1" target="_blank" rel="noopener">Chapter 1</a>.  By
+insisting that internal definitions come first and do not use each other while
+the definitions are being evaluated, the <abbr>IEEE</abbr> standard for Scheme
+leaves implementors some choice in the mechanism used to evaluate these
+definitions.  The choice of one evaluation rule rather than another here may
+seem like a small issue, affecting only the interpretation of “badly formed”
+programs.  However, we will see in <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#g_t5_002e5_002e6" target="_blank" rel="noopener">5.5.6</a> that moving to a model
+of simultaneous scoping for internal definitions avoids some nasty difficulties
+that would otherwise arise in implementing a compiler. <a class="rback" href="#fr-0127-1" aria-label="Back to text">↩</a></p></li><li id="fn-0127-2"><p>The <abbr>IEEE</abbr> standard for Scheme
+allows for different implementation strategies by specifying that it is up to
+the programmer to obey this restriction, not up to the implementation to
+enforce it.  Some Scheme implementations, including <abbr>MIT</abbr> Scheme, use
+the transformation shown above.  Thus, some programs that don’t obey this
+restriction will in fact run in such implementations. <a class="rback" href="#fr-0127-2" aria-label="Back to text">↩</a></p></li></ol></aside>

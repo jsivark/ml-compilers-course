@@ -1,0 +1,144 @@
+<h4 class="rsec"><span class="rnum">2.1.4</span> Extended Exercise: Interval Arithmetic <span class="rpart">part 1 of 2</span></h4>
+<p>Alyssa P. Hacker is designing a system to help people solve engineering
+problems.  One feature she wants to provide in her system is the ability to
+manipulate inexact quantities (such as measured parameters of physical devices)
+with known precision, so that when computations are done with such approximate
+quantities the results will be numbers of known precision.
+</p>
+<p>Electrical engineers will be using Alyssa’s system to compute electrical
+quantities.  It is sometimes necessary for them to compute the value of a
+parallel equivalent resistance <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>R</mi>
+    <mi>p</mi>
+  </msub>
+</math> of two resistors <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>R</mi>
+    <mn>1</mn>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>R</mi>
+    <mn>2</mn>
+  </msub>
+</math>
+using the formula
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msub>
+    <mi>R</mi>
+    <mi>p</mi>
+  </msub>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mrow>
+          <mn>1</mn>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mo>/</mo>
+          </mrow>
+          <msub>
+            <mi>R</mi>
+            <mn>1</mn>
+          </msub>
+          <mo>+</mo>
+          <mn>1</mn>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mo>/</mo>
+          </mrow>
+          <msub>
+            <mi>R</mi>
+            <mn>2</mn>
+          </msub>
+        </mrow>
+      </mfrac>
+    </mrow>
+    <mo>.</mo>
+  </mrow>
+</math>
+Resistance values are usually known only up to some tolerance guaranteed by the
+manufacturer of the resistor.  For example, if you buy a resistor labeled “6.8
+ohms with 10% tolerance” you can only be sure that the resistor has a
+resistance between 6.8 <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo>−</mo>
+</math> 0.68 = 6.12 and 6.8 + 0.68 = 7.48 ohms.  Thus, if you
+have a 6.8-ohm 10% resistor in parallel with a 4.7-ohm 5% resistor, the
+resistance of the combination can range from about 2.58 ohms (if the two
+resistors are at the lower bounds) to about 2.97 ohms (if the two resistors are
+at the upper bounds).
+</p>
+<p>Alyssa’s idea is to implement “interval arithmetic” as a set of arithmetic
+operations for combining “intervals” (objects that represent the range of
+possible values of an inexact quantity).  The result of adding, subtracting,
+multiplying, or dividing two intervals is itself an interval, representing the
+range of the result.
+</p>
+<p>Alyssa postulates the existence of an abstract object called an “interval”
+that has two endpoints: a lower bound and an upper bound.  She also presumes
+that, given the endpoints of an interval, she can construct the interval using
+the data constructor <code>make-interval</code>.  Alyssa first writes a procedure for
+adding two intervals.  She reasons that the minimum value the sum could be is
+the sum of the two lower bounds and the maximum value it could be is the sum of
+the two upper bounds:
+</p>
+<pre class="lisp">(define (add-interval x y)
+  (make-interval (+ (lower-bound x) 
+                    (lower-bound y))
+                 (+ (upper-bound x) 
+                    (upper-bound y))))</pre>
+<p>Alyssa also works out the product of two intervals by finding the minimum and
+the maximum of the products of the bounds and using them as the bounds of the
+resulting interval.  (<code>Min</code> and <code>max</code> are primitives that find the
+minimum or maximum of any number of arguments.)
+</p>
+<pre class="lisp">(define (mul-interval x y)
+  (let ((p1 (* (lower-bound x) 
+               (lower-bound y)))
+        (p2 (* (lower-bound x) 
+               (upper-bound y)))
+        (p3 (* (upper-bound x) 
+               (lower-bound y)))
+        (p4 (* (upper-bound x) 
+               (upper-bound y))))
+    (make-interval (min p1 p2 p3 p4)
+                   (max p1 p2 p3 p4))))</pre>
+<p>To divide two intervals, Alyssa multiplies the first by the reciprocal of the
+second.  Note that the bounds of the reciprocal interval are the reciprocal of
+the upper bound and the reciprocal of the lower bound, in that order.
+</p>
+<pre class="lisp">(define (div-interval x y)
+  (mul-interval x 
+                (make-interval 
+                 (/ 1.0 (upper-bound y)) 
+                 (/ 1.0 (lower-bound y)))))</pre>
+<blockquote>
+<p><strong>Exercise 2.7:</strong> Alyssa’s program is incomplete
+because she has not specified the implementation of the interval abstraction.
+Here is a definition of the interval constructor:
+</p>
+<pre class="lisp">(define (make-interval a b) (cons a b))</pre>
+
+<p>Define selectors <code>upper-bound</code> and <code>lower-bound</code> to complete the
+implementation.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.8:</strong> Using reasoning analogous to
+Alyssa’s, describe how the difference of two intervals may be computed.  Define
+a corresponding subtraction procedure, called <code>sub-interval</code>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.9:</strong> The 
+<em>width</em> of an interval
+is half of the difference between its upper and lower bounds.  The width is a
+measure of the uncertainty of the number specified by the interval.  For some
+arithmetic operations the width of the result of combining two intervals is a
+function only of the widths of the argument intervals, whereas for others the
+width of the combination is not a function of the widths of the argument
+intervals.  Show that the width of the sum (or difference) of two intervals is
+a function only of the widths of the intervals being added (or subtracted).
+Give examples to show that this is not true for multiplication or division.
+</p></blockquote>

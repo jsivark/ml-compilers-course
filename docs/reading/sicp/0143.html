@@ -1,0 +1,79 @@
+<h4 class="rsec"><span id="r0143-g_t4_002e4"></span><span class="rnum">4.4</span> Logic Programming <span class="rpart">part 1 of 2</span></h4>
+<p>In <a href="https://sarabander.github.io/sicp/html/Chapter-1.xhtml#Chapter-1" target="_blank" rel="noopener">Chapter 1</a> we stressed that computer science deals with imperative (how
+to) knowledge, whereas mathematics deals with declarative (what is) knowledge.
+Indeed, programming languages require that the programmer express knowledge in
+a form that indicates the step-by-step methods for solving particular problems.
+On the other hand, high-level languages provide, as part of the language
+implementation, a substantial amount of methodological knowledge that frees the
+user from concern with numerous details of how a specified computation will
+progress.
+</p>
+<p>Most programming languages, including Lisp, are organized around computing the
+values of mathematical functions.  Expression-oriented languages (such as Lisp,
+Fortran, and Algol) capitalize on the “pun” that an expression that describes
+the value of a function may also be interpreted as a means of computing that
+value.  Because of this, most programming languages are strongly biased toward
+unidirectional computations (computations with well-defined inputs and
+outputs).  There are, however, radically different programming languages that
+relax this bias.  We saw one such example in <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e5" target="_blank" rel="noopener">3.3.5</a>, where the
+objects of computation were arithmetic constraints.  In a constraint system the
+direction and the order of computation are not so well specified; in carrying
+out a computation the system must therefore provide more detailed “how to”
+knowledge than would be the case with an ordinary arithmetic computation.  This
+does not mean, however, that the user is released altogether from the
+responsibility of providing imperative knowledge.  There are many constraint
+networks that implement the same set of constraints, and the user must choose
+from the set of mathematically equivalent networks a suitable network to
+specify a particular computation.
+</p>
+<p>The nondeterministic program evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#g_t4_002e3" target="_blank" rel="noopener">4.3</a> also moves away
+from the view that programming is about constructing algorithms for computing
+unidirectional functions.  In a nondeterministic language, expressions can have
+more than one value, and, as a result, the computation is dealing with
+relations rather than with single-valued functions.  Logic programming extends
+this idea by combining a relational vision of programming with a powerful kind
+of symbolic pattern matching called 
+<em>unification</em>.<a class="rfn" href="#fn-0143-1" id="fr-0143-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>This approach, when it works, can be a very powerful way to write programs.
+Part of the power comes from the fact that a single “what is” fact can be
+used to solve a number of different problems that would have different “how
+to” components.  As an example, consider the <code>append</code> operation, which
+takes two lists as arguments and combines their elements to form a single list.
+In a procedural language such as Lisp, we could define <code>append</code> in terms
+of the basic list constructor <code>cons</code>, as we did in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e1" target="_blank" rel="noopener">2.2.1</a>:
+</p>
+<pre class="lisp">(define (append x y)
+  (if (null? x) 
+      y 
+      (cons (car x) (append (cdr x) y))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0143-1"><p>Logic
+programming has grown out of a long history of research in automatic theorem
+proving.  Early theorem-proving programs could accomplish very little, because
+they exhaustively searched the space of possible proofs.  The major
+breakthrough that made such a search plausible was the discovery in the early
+1960s of the 
+<em>unification algorithm</em> and the 
+<em>resolution principle</em> 
+(<a href="https://sarabander.github.io/sicp/html/References.xhtml#Robinson-1965" target="_blank" rel="noopener">Robinson 1965</a>).  Resolution was used, for example, by 
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Green-and-Raphael-_00281968_0029" target="_blank" rel="noopener">Green and Raphael (1968)</a> (see also <a href="https://sarabander.github.io/sicp/html/References.xhtml#Green-1969" target="_blank" rel="noopener">Green 1969</a>) as the basis for a deductive
+question-answering system.  During most of this period, researchers
+concentrated on algorithms that are guaranteed to find a proof if one exists.
+Such algorithms were difficult to control and to direct toward a proof.  
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Hewitt-_00281969_0029" target="_blank" rel="noopener">Hewitt (1969)</a> recognized the possibility of merging the control structure of a
+programming language with the operations of a logic-manipulation system,
+leading to the work in automatic search mentioned in <a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#g_t4_002e3_002e1" target="_blank" rel="noopener">4.3.1</a>
+(<a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#Footnote-250" target="_blank" rel="noopener">Footnote 250</a>).  At the same time that this was being done,
+Colmerauer, in Marseille, was developing rule-based systems for manipulating
+natural language (see <a href="https://sarabander.github.io/sicp/html/References.xhtml#Colmerauer-et-al_002e-1973" target="_blank" rel="noopener">Colmerauer et al. 1973</a>).  He invented a programming
+language called Prolog for representing those rules.  <a href="https://sarabander.github.io/sicp/html/References.xhtml#Kowalski-_00281973_003b-1979_0029" target="_blank" rel="noopener">Kowalski (1973; 1979)</a>, in
+Edinburgh, recognized that execution of a Prolog program could be interpreted
+as proving theorems (using a proof technique called linear Horn-clause
+resolution).  The merging of the last two strands led to the logic-programming
+movement.  Thus, in assigning credit for the development of logic programming,
+the French can point to Prolog’s genesis at the University of Marseille, while
+the British can highlight the work at the University of Edinburgh.  According
+to people at <abbr>MIT</abbr>, logic programming was developed by these groups in
+an attempt to figure out what Hewitt was talking about in his brilliant but
+impenetrable Ph.D. thesis.  For a history of logic programming, see 
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Robinson-1983" target="_blank" rel="noopener">Robinson 1983</a>. <a class="rback" href="#fr-0143-1" aria-label="Back to text">↩</a></p></li></ol></aside>

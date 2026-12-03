@@ -1,0 +1,90 @@
+<h4 class="rsec"><span id="r0197-g_t5_002e5_002e6"></span><span class="rnum">5.5.6</span> Lexical Addressing <span class="rpart">part 1 of 2</span></h4>
+<p>One of the most common optimizations performed by compilers is the optimization
+of variable lookup.  Our compiler, as we have implemented it so far, generates
+code that uses the <code>lookup-variable-value</code> operation of the evaluator
+machine.  This searches for a variable by comparing it with each variable that
+is currently bound, working frame by frame outward through the run-time
+environment.  This search can be expensive if the frames are deeply nested or
+if there are many variables.  For example, consider the problem of looking up
+the value of <code>x</code> while evaluating the expression <code>(* x y z)</code> in an
+application of the procedure that is returned by
+</p>
+<pre class="lisp">(let ((x 3) (y 4))
+  (lambda (a b c d e)
+    (let ((y (* a b x))
+          (z (+ c d x)))
+      (* x y z))))</pre>
+<p>Since a <code>let</code> expression is just syntactic sugar for a <code>lambda</code>
+combination, this expression is equivalent to
+</p>
+<pre class="lisp">((lambda (x y)
+   (lambda (a b c d e)
+     ((lambda (y z) (* x y z))
+      (* a b x)
+      (+ c d x))))
+ 3
+ 4)</pre>
+<p>Each time <code>lookup-variable-value</code> searches for <code>x</code>, it must determine
+that the symbol <code>x</code> is not <code>eq?</code> to <code>y</code> or <code>z</code> (in the
+first frame), nor to <code>a</code>, <code>b</code>, <code>c</code>, <code>d</code>, or <code>e</code> (in
+the second frame).  We will assume, for the moment, that our programs do not
+use <code>define</code>—that variables are bound only with <code>lambda</code>.  Because
+our language is lexically scoped, the run-time environment for any expression
+will have a structure that parallels the lexical structure of the program in
+which the expression appears.<a class="rfn" href="#fn-0197-1" id="fr-0197-1" aria-label="Note 1"><sup>1</sup></a> Thus, the
+compiler can know, when it analyzes the above expression, that each time the
+procedure is applied the variable <code>x</code> in <code>(* x y z)</code> will be found
+two frames out from the current frame and will be the first variable in that
+frame.
+</p>
+<p>We can exploit this fact by inventing a new kind of variable-lookup operation,
+<code>lexical-address-lookup</code>, that takes as arguments an environment and a
+
+<em>lexical address</em> that consists of two numbers: a 
+<em>frame number</em>, 
+which specifies how many frames to pass over, and a
+
+<em>displacement number</em>, which specifies how many variables to pass over
+in that frame.  <code>Lexical-address-lookup</code> will produce the value of the
+variable stored at that lexical address relative to the current environment.
+If we add the <code>lexical-address-lookup</code> operation to our machine, we can
+make the compiler generate code that references variables using this operation,
+rather than <code>lookup-variable-value</code>.  Similarly, our compiled code can use
+a new <code>lexical-address-set!</code>  operation instead of
+<code>set-variable-value!</code>.
+</p>
+<p>In order to generate such code, the compiler must be able to determine the
+lexical address of a variable it is about to compile a reference to.  The
+lexical address of a variable in a program depends on where one is in the code.
+For example, in the following program, the address of <code>x</code> in expression
+<code>⟨</code><var>e1</var><code>⟩</code> is (2, 0)—two frames back and the first variable in the frame.  At
+that point <code>y</code> is at address (0, 0) and <code>c</code> is at address (1, 2).  In
+expression <code>⟨</code><var>e2</var><code>⟩</code>, <code>x</code> is at (1, 0), <code>y</code> is at (1, 1), and <code>c</code>
+is at (0, 2).
+</p>
+<pre class="lisp">((lambda (x y)
+   (lambda (a b c d e)
+     ((lambda (y z) ⟨e1⟩)
+      ⟨e2⟩
+      (+ c d x))))
+ 3
+ 4)</pre>
+<p>One way for the compiler to produce code that uses lexical addressing is to
+maintain a data structure called a 
+<em>compile-time environment</em>.  This
+keeps track of which variables will be at which positions in which frames in
+the run-time environment when a particular variable-access operation is
+executed.  The compile-time environment is a list of frames, each containing a
+list of variables.  (There will of course be no values bound to the variables,
+since values are not computed at compile time.)  The compile-time environment
+becomes an additional argument to <code>compile</code> and is passed along to each
+code generator.  The top-level call to <code>compile</code> uses an empty
+compile-time environment.  When a <code>lambda</code> body is compiled,
+<code>compile-lambda-body</code> extends the compile-time environment by a frame
+containing the procedure’s parameters, so that the sequence making up the body
+is compiled with that extended environment.  At each point in the compilation,
+<code>compile-variable</code> and <code>compile-assignment</code> use the compile-time
+environment in order to generate the appropriate lexical addresses.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0197-1"><p>This is not true if we allow internal
+definitions, unless we scan them out.  See <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#Exercise-5_002e43" target="_blank" rel="noopener">Exercise 5.43</a>.   <a class="rback" href="#fr-0197-1" aria-label="Back to text">↩</a></p></li></ol></aside>

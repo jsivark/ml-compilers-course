@@ -1,0 +1,427 @@
+<h4 class="rsec"><span class="rnum">5.5.1</span> Structure of the Compiler <span class="rpart">part 2 of 2</span></h4>
+<p>Whenever registers might need to be saved, the compiler’s code generators use
+<code>preserving</code>, which is a more subtle method for combining instruction
+sequences.  <code>Preserving</code> takes three arguments: a set of registers and two
+instruction sequences that are to be executed sequentially.  It appends the
+sequences in such a way that the contents of each register in the set is
+preserved over the execution of the first sequence, if this is needed for the
+execution of the second sequence.  That is, if the first sequence modifies the
+register and the second sequence actually needs the register’s original
+contents, then <code>preserving</code> wraps a <code>save</code> and a <code>restore</code> of
+the register around the first sequence before appending the sequences.
+Otherwise, <code>preserving</code> simply returns the appended instruction sequences.
+Thus, for example,
+<code>(preserving (list ⟨<var>reg₁</var>⟩ ⟨<var>reg₂</var>⟩) ⟨<var>seg₁</var>⟩ ⟨<var>seg₂</var>⟩)</code>
+produces one of the following four sequences of instructions, depending on how
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>s</mi>
+    <mi>e</mi>
+    <msub>
+      <mi>q</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>s</mi>
+    <mi>e</mi>
+    <msub>
+      <mi>q</mi>
+      <mn>2</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> 
+use <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>r</mi>
+    <mi>e</mi>
+    <msub>
+      <mi>g</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>r</mi>
+    <mi>e</mi>
+    <msub>
+      <mi>g</mi>
+      <mn>2</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<mtable columnalign="left left left left" rowspacing="4pt" columnspacing="1em" columnlines="solid solid solid">
+  <mtr>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+    <mtd>
+      <mtext>(save</mtext>
+    </mtd>
+    <mtd>
+      <mtext>(save</mtext>
+    </mtd>
+    <mtd>
+      <mtext>(save</mtext>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+    <mtd>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+    <mtd>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+    <mtd>
+      <mtext>(save</mtext>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd></mtd>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd></mtd>
+    <mtd>
+      <mtext>(restore</mtext>
+    </mtd>
+    <mtd>
+      <mtext>(restore</mtext>
+    </mtd>
+    <mtd>
+      <mtext>(restore</mtext>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd></mtd>
+    <mtd>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>1</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+    <mtd>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+    <mtd>
+      <mtext>(restore</mtext>
+      <mspace width="1ex"/>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>r</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>g</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+      <mtext>)</mtext>
+    </mtd>
+  </mtr>
+  <mtr>
+    <mtd></mtd>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+    <mtd>
+      <mo stretchy="false">⟨</mo>
+      <mspace width="0.1em"/>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>s</mi>
+        <mi>e</mi>
+        <msub>
+          <mi>q</mi>
+          <mn>2</mn>
+        </msub>
+      </mrow>
+      <mo stretchy="false">⟩</mo>
+    </mtd>
+  </mtr>
+</mtable>
+</math>
+</p>
+<p>By using <code>preserving</code> to combine instruction sequences the compiler avoids
+unnecessary stack operations.  This also isolates the details of whether or not
+to generate <code>save</code> and <code>restore</code> instructions within the
+<code>preserving</code> procedure, separating them from the concerns that arise in
+writing each of the individual code generators.  In fact no <code>save</code> or
+<code>restore</code> instructions are explicitly produced by the code generators.
+</p>
+<p>In principle, we could represent an instruction sequence simply as a list of
+instructions.  <code>Append-instruction-sequences</code> could then combine
+instruction sequences by performing an ordinary list <code>append</code>.  However,
+<code>preserving</code> would then be a complex operation, because it would have to
+analyze each instruction sequence to determine how the sequence uses its
+registers.  <code>Preserving</code> would be inefficient as well as complex, because
+it would have to analyze each of its instruction sequence arguments, even
+though these sequences might themselves have been constructed by calls to
+<code>preserving</code>, in which case their parts would have already been analyzed.
+To avoid such repetitious analysis we will associate with each instruction
+sequence some information about its register use.  When we construct a basic
+instruction sequence we will provide this information explicitly, and the
+procedures that combine instruction sequences will derive register-use
+information for the combined sequence from the information associated with the
+component sequences.
+</p>
+<p>An instruction sequence will contain three pieces of information:
+</p>
+<ul>
+<li> the set of registers that must be initialized before the instructions in the
+sequence are executed (these registers are said to be 
+<em>needed</em> by the
+sequence),
+
+</li><li> the set of registers whose values are modified by the instructions in the
+sequence, and
+
+</li><li> the actual instructions (also called 
+<em>statements</em>) in the sequence.
+
+</li></ul>
+<p>We will represent an instruction sequence as a list of its three parts.  The
+constructor for instruction sequences is thus
+</p>
+<pre class="lisp">(define (make-instruction-sequence 
+         needs modifies statements)
+  (list needs modifies statements))</pre>
+<p>For example, the two-instruction sequence that looks up the value of the
+variable <code>x</code> in the current environment, assigns the result to <code>val</code>,
+and then returns, requires registers <code>env</code> and <code>continue</code> to have
+been initialized, and modifies register <code>val</code>.  This sequence would
+therefore be constructed as
+</p>
+<pre class="lisp">(make-instruction-sequence
+ '(env continue)
+ '(val)
+ '((assign val
+           (op lookup-variable-value)
+           (const x)
+           (reg env))
+   (goto (reg continue))))</pre>
+<p>We sometimes need to construct an instruction sequence with no statements:
+</p>
+<pre class="lisp">(define (empty-instruction-sequence)
+  (make-instruction-sequence '() '() '()))</pre>
+<p>The procedures for combining instruction sequences are shown in 
+<a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#g_t5_002e5_002e4" target="_blank" rel="noopener">5.5.4</a>.
+</p>
+<blockquote>
+<p><strong>Exercise 5.31:</strong> In evaluating a procedure
+application, the explicit-control evaluator always saves and restores the
+<code>env</code> register around the evaluation of the operator, saves and restores
+<code>env</code> around the evaluation of each operand (except the final one), saves
+and restores <code>argl</code> around the evaluation of each operand, and saves and
+restores <code>proc</code> around the evaluation of the operand sequence.  For each
+of the following combinations, say which of these <code>save</code> and
+<code>restore</code> operations are superfluous and thus could be eliminated by the
+compiler’s <code>preserving</code> mechanism:
+</p>
+<pre class="lisp">(f 'x 'y)
+((f) 'x 'y)
+(f (g 'x) y)
+(f (g 'x) 'y)</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.32:</strong> Using the <code>preserving</code>
+mechanism, the compiler will avoid saving and restoring <code>env</code> around the
+evaluation of the operator of a combination in the case where the operator is a
+symbol.  We could also build such optimizations into the evaluator.  Indeed,
+the explicit-control evaluator of <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a> already performs a similar
+optimization, by treating combinations with no operands as a special case.
+</p>
+<ol>
+<li> Extend the explicit-control evaluator to recognize as a separate class of
+expressions combinations whose operator is a symbol, and to take advantage of
+this fact in evaluating such expressions.
+
+</li><li> Alyssa P. Hacker suggests that by extending the evaluator to recognize more and
+more special cases we could incorporate all the compiler’s optimizations, and
+that this would eliminate the advantage of compilation altogether.  What do you
+think of this idea?
+
+</li></ol>
+</blockquote>

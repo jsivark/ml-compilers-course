@@ -1,0 +1,121 @@
+<h4 class="rsec"><span id="r0090-g_t3_002e3_002e3"></span><span class="rnum">3.3.3</span> Representing Tables <span class="rpart">part 1 of 2</span></h4>
+<p>When we studied various ways of representing sets in <a href="https://sarabander.github.io/sicp/html/Chapter-2.xhtml#Chapter-2" target="_blank" rel="noopener">Chapter 2</a>, we
+mentioned in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e3" target="_blank" rel="noopener">2.3.3</a> the task of maintaining a table of records
+indexed by identifying keys.  In the implementation of data-directed
+programming in <a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4_002e3" target="_blank" rel="noopener">2.4.3</a>, we made extensive use of two-dimensional
+tables, in which information is stored and retrieved using two keys.  Here we
+see how to build tables as mutable list structures.
+</p>
+<p>We first consider a one-dimensional table, in which each value is stored under
+a single key.  We implement the table as a list of records, each of which is
+implemented as a pair consisting of a key and the associated value. The records
+are glued together to form a list by pairs whose <code>car</code>s point to
+successive records.  These gluing pairs are called the 
+<em>backbone</em> of
+the table.  In order to have a place that we can change when we add a new
+record to the table, we build the table as a 
+<em>headed list</em>.  A headed
+list has a special backbone pair at the beginning, which holds a dummy
+“record”—in this case the arbitrarily chosen symbol <code>*table*</code>.
+<a href="#r0090-Figure-3_002e22">Figure 3.22</a> shows the box-and-pointer diagram for the table
+</p>
+<pre class="lisp">a:  1
+b:  2
+c:  3</pre>
+<figure class="rfig" id="r0090-Figure-3_002e22"><img src="reading/sicp/fig/chap3/Fig3.22c.std.svg" alt="Figure 3.22" width="479" height="244" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.22:</strong> A table represented as a headed list.</p>
+</figcaption></figure>
+<p>To extract information from a table we use the <code>lookup</code> procedure, which
+takes a key as argument and returns the associated value (or false if there is
+no value stored under that key).  <code>Lookup</code> is defined in terms of the
+<code>assoc</code> operation, which expects a key and a list of records as arguments.
+Note that <code>assoc</code> never sees the dummy record.  <code>Assoc</code> returns the
+record that has the given key as its <code>car</code>.<a class="rfn" href="#fn-0090-1" id="fr-0090-1" aria-label="Note 1"><sup>1</sup></a>  <code>Lookup</code> then checks to see that the resulting record
+returned by <code>assoc</code> is not false, and returns the value (the <code>cdr</code>)
+of the record.
+</p>
+<pre class="lisp">(define (lookup key table)
+  (let ((record (assoc key (cdr table))))
+    (if record
+        (cdr record)
+        false)))
+
+(define (assoc key records)
+  (cond ((null? records) false)
+        ((equal? key (caar records)) 
+         (car records))
+        (else (assoc key (cdr records)))))</pre>
+<p>To insert a value in a table under a specified key, we first use <code>assoc</code>
+to see if there is already a record in the table with this key.  If not, we
+form a new record by <code>cons</code>ing the key with the value, and insert this at
+the head of the table’s list of records, after the dummy record.  If there
+already is a record with this key, we set the <code>cdr</code> of this record to the
+designated new value.  The header of the table provides us with a fixed
+location to modify in order to insert the new record.<a class="rfn" href="#fn-0090-2" id="fr-0090-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (insert! key value table)
+  (let ((record (assoc key (cdr table))))
+    (if record
+        (set-cdr! record value)
+        (set-cdr! table
+                  (cons (cons key value) 
+                        (cdr table)))))
+  'ok)</pre>
+<p>To construct a new table, we simply create a list containing the symbol
+<code>*table*</code>:
+</p>
+<pre class="lisp">(define (make-table)
+  (list '*table*))</pre>
+<h5 class="rsub">Two-dimensional tables</h5>
+<p>In a two-dimensional table, each value is indexed by two keys.  We can
+construct such a table as a one-dimensional table in which each key identifies
+a subtable.  <a href="#r0090-Figure-3_002e23">Figure 3.23</a> shows the box-and-pointer diagram for the table
+</p>
+<pre class="example">math:  +: 43    letters:  a: 97
+       -: 45              b: 98
+       *: 42</pre>
+<p>which has two subtables.  (The subtables don’t need a special header symbol,
+since the key that identifies the subtable serves this purpose.)
+</p>
+<figure class="rfig" id="r0090-Figure-3_002e23"><img src="reading/sicp/fig/chap3/Fig3.23b.std.svg" alt="Figure 3.23" width="517" height="504" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.23:</strong> A two-dimensional table.</p>
+</figcaption></figure>
+<p>When we look up an item, we use the first key to identify the correct subtable.
+Then we use the second key to identify the record within the subtable.
+</p>
+<pre class="lisp">(define (lookup key-1 key-2 table)
+  (let ((subtable (assoc key-1 (cdr table))))
+    (if subtable
+        (let ((record 
+               (assoc key-2 (cdr subtable))))
+          (if record (cdr record) false))
+        false)))</pre>
+<p>To insert a new item under a pair of keys, we use <code>assoc</code> to see if there
+is a subtable stored under the first key.  If not, we build a new subtable
+containing the single record (<code>key-2</code>, <code>value</code>) and insert it into
+the table under the first key.  If a subtable already exists for the first key,
+we insert the new record into this subtable, using the insertion method for
+one-dimensional tables described above:
+</p>
+<pre class="lisp">(define (insert! key-1 key-2 value table)
+  (let ((subtable (assoc key-1 (cdr table))))
+    (if subtable
+        (let ((record 
+               (assoc key-2 (cdr subtable))))
+          (if record
+              (set-cdr! record value)
+              (set-cdr! 
+               subtable
+               (cons (cons key-2 value)
+                     (cdr subtable)))))
+        (set-cdr! 
+         table
+         (cons (list key-1 (cons key-2 value))
+               (cdr table)))))
+  'ok)</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0090-1"><p>Because <code>assoc</code>
+uses <code>equal?</code>, it can recognize keys that are symbols, numbers, or list
+structure. <a class="rback" href="#fr-0090-1" aria-label="Back to text">↩</a></p></li><li id="fn-0090-2"><p>Thus, the first
+backbone pair is the object that represents the table “itself”; that is, a
+pointer to the table is a pointer to this pair.  This same backbone pair always
+starts the table.  If we did not arrange things in this way, <code>insert!</code>
+would have to return a new value for the start of the table when it added a new
+record. <a class="rback" href="#fr-0090-2" aria-label="Back to text">↩</a></p></li></ol></aside>

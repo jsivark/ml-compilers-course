@@ -1,0 +1,831 @@
+<h4 class="rsec"><span class="rnum">3.5.3</span> Exploiting the Stream Paradigm <span class="rpart">part 2 of 3</span></h4>
+<h5 class="rsub">Infinite streams of pairs</h5>
+<p>In <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e3" target="_blank" rel="noopener">2.2.3</a>, we saw how the sequence paradigm handles traditional
+nested loops as processes defined on sequences of pairs.  If we generalize this
+technique to infinite streams, then we can write programs that are not easily
+represented as loops, because the “looping” must range over an infinite set.
+</p>
+<p>For example, suppose we want to generalize the <code>prime-sum-pairs</code> procedure
+of <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e3" target="_blank" rel="noopener">2.2.3</a> to produce the stream of pairs of <em>all</em> integers
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+</math> such that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>+</mo>
+    <mi>j</mi>
+  </mrow>
+</math> is prime.  If
+<code>int-pairs</code> is the sequence of all pairs of integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> with
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+</math>, then our required stream is simply<a class="rfn" href="#fn-0111-1" id="fr-0111-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(stream-filter 
+ (lambda (pair)
+   (prime? (+ (car pair) (cadr pair))))
+ int-pairs)</pre>
+<p>Our problem, then, is to produce the stream <code>int-pairs</code>.  More generally,
+suppose we have two streams <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo>=</mo>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>S</mi>
+      <mi>i</mi>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>T</mi>
+    <mo>=</mo>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>T</mi>
+      <mi>j</mi>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>,
+and imagine the infinite rectangular array
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="center center center center" rowspacing="4pt" columnspacing="1em">
+    <mtr>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>0</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>0</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>2</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>0</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>2</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>2</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+    </mtr>
+  </mtable>
+</math>
+We wish to generate a stream that contains all the pairs in the array that lie
+on or above the diagonal, i.e., the pairs
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="center center center center" rowspacing="4pt" columnspacing="1em">
+    <mtr>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>0</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>2</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+(If we take both <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math> to be the stream of integers, then this will
+be our desired stream <code>int-pairs</code>.)
+</p>
+<p>Call the general stream of pairs <code>(pairs S T)</code>, and consider it to be
+composed of three parts: the pair <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>S</mi>
+      <mn>0</mn>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>T</mi>
+      <mn>0</mn>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, the rest of the pairs in
+the first row, and the remaining pairs:<a class="rfn" href="#fn-0111-2" id="fr-0111-2" aria-label="Note 2"><sup>2</sup></a>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="center center center center" rowspacing="4pt" columnspacing="1em" rowlines="solid none" columnlines="solid none none">
+    <mtr>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>0</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>0</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>S</mi>
+          <mn>2</mn>
+        </msub>
+        <mo>,</mo>
+        <msub>
+          <mi>T</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+Observe that the third piece in this decomposition (pairs that are not in the
+first row) is (recursively) the pairs formed from <code>(stream-cdr S)</code> and
+<code>(stream-cdr T)</code>.  Also note that the second piece (the rest of the first
+row) is
+</p>
+<pre class="lisp">(stream-map (lambda (x) 
+              (list (stream-car s) x))
+            (stream-cdr t))</pre>
+<p>Thus we can form our stream of pairs as follows:
+</p>
+<pre class="lisp">(define (pairs s t)
+  (cons-stream
+   (list (stream-car s) (stream-car t))
+   (⟨combine-in-some-way⟩
+    (stream-map (lambda (x) 
+                  (list (stream-car s) x))
+                (stream-cdr t))
+    (pairs (stream-cdr s)
+           (stream-cdr t)))))</pre>
+<p>In order to complete the procedure, we must choose some way to combine the two
+inner streams.  One idea is to use the stream analog of the <code>append</code>
+procedure from <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e1" target="_blank" rel="noopener">2.2.1</a>:
+</p>
+<pre class="lisp">(define (stream-append s1 s2)
+  (if (stream-null? s1)
+      s2
+      (cons-stream 
+       (stream-car s1)
+       (stream-append (stream-cdr s1) s2))))</pre>
+<p>This is unsuitable for infinite streams, however, because it takes all the
+elements from the first stream before incorporating the second stream.  In
+particular, if we try to generate all pairs of positive integers using
+</p>
+<pre class="lisp">(pairs integers integers)</pre>
+<p>our stream of results will first try to run through all pairs with the first
+integer equal to 1, and hence will never produce pairs with any other value of
+the first integer.
+</p>
+<p>To handle infinite streams, we need to devise an order of combination that
+ensures that every element will eventually be reached if we let our program run
+long enough.  An elegant way to accomplish this is with the following
+<code>interleave</code> procedure:<a class="rfn" href="#fn-0111-3" id="fr-0111-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (interleave s1 s2)
+  (if (stream-null? s1)
+      s2
+      (cons-stream 
+       (stream-car s1)
+       (interleave s2 (stream-cdr s1)))))</pre>
+<p>Since <code>interleave</code> takes elements alternately from the two streams, every
+element of the second stream will eventually find its way into the interleaved
+stream, even if the first stream is infinite.
+</p>
+<p>We can thus generate the required stream of pairs as
+</p>
+<pre class="lisp">(define (pairs s t)
+  (cons-stream
+   (list (stream-car s) (stream-car t))
+   (interleave
+    (stream-map (lambda (x) 
+                  (list (stream-car s) x))
+                (stream-cdr t))
+    (pairs (stream-cdr s) (stream-cdr t)))))</pre>
+<blockquote>
+<p><strong>Exercise 3.66:</strong> Examine the stream <code>(pairs
+integers integers)</code>. Can you make any general comments about the order in which
+the pairs are placed into the stream? For example, approximately how many pairs precede
+the pair (1, 100)?  the pair (99, 100)? the pair (100, 100)? (If you can make
+precise mathematical statements here, all the better. But feel free to give
+more qualitative answers if you find yourself getting bogged down.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.67:</strong> Modify the <code>pairs</code> procedure
+so that <code>(pairs integers integers)</code> will produce the stream of <em>all</em>
+pairs of integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> (without the condition <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+</math>).  Hint:
+You will need to mix in an additional stream.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0111-Exercise-3_002e68"></span>Exercise 3.68:</strong> Louis Reasoner thinks that
+building a stream of pairs from three parts is unnecessarily complicated.
+Instead of separating the pair <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>S</mi>
+      <mn>0</mn>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>T</mi>
+      <mn>0</mn>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> from the rest of the pairs in
+the first row, he proposes to work with the whole first row, as follows:
+</p>
+<pre class="lisp">(define (pairs s t)
+  (interleave
+   (stream-map
+    (lambda (x) 
+      (list (stream-car s) x))
+    t)
+   (pairs (stream-cdr s)
+          (stream-cdr t))))</pre>
+
+<p>Does this work?  Consider what happens if we evaluate <code>(pairs integers
+integers)</code> using Louis’s definition of <code>pairs</code>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.69:</strong> Write a procedure <code>triples</code>
+that takes three infinite streams, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>U</mi>
+</math>, and produces the
+stream of triples <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>S</mi>
+      <mi>i</mi>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>T</mi>
+      <mi>j</mi>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>U</mi>
+      <mi>k</mi>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> such that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+    <mo>≤</mo>
+    <mi>k</mi>
+  </mrow>
+</math>.  
+Use <code>triples</code> to generate the stream of all Pythagorean
+triples of positive integers, i.e., the triples <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo>,</mo>
+    <mi>k</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> such that
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>i</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <msup>
+      <mi>j</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>=</mo>
+    <msup>
+      <mi>k</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0111-Exercise-3_002e70"></span>Exercise 3.70:</strong> It would be nice to be able to
+generate streams in which the pairs appear in some useful order, rather than in
+the order that results from an <em>ad hoc</em> interleaving process.  We can use
+a technique similar to the <code>merge</code> procedure of <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e56" target="_blank" rel="noopener">Exercise 3.56</a>, if we
+define a way to say that one pair of integers is “less than” another.  One
+way to do this is to define a “weighting function” <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>W</mi>
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> and
+stipulate that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>i</mi>
+      <mn>1</mn>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>j</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is less than <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>i</mi>
+      <mn>2</mn>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>j</mi>
+      <mn>2</mn>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> if
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>W</mi>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>i</mi>
+      <mn>1</mn>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>j</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">)</mo>
+    <mo>&lt;</mo>
+  </mrow>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>W</mi>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>i</mi>
+      <mn>2</mn>
+    </msub>
+    <mo>,</mo>
+    <msub>
+      <mi>j</mi>
+      <mn>2</mn>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  Write a procedure
+<code>merge-weighted</code> that is like <code>merge</code>, except that
+<code>merge-weighted</code> takes an additional argument <code>weight</code>, which is a
+procedure that computes the weight of a pair, and is used to determine the
+order in which elements should appear in the resulting merged
+stream.<a class="rfn" href="#fn-0111-4" id="fr-0111-4" aria-label="Note 4"><sup>4</sup></a>  Using this, generalize <code>pairs</code> to a procedure
+<code>weighted-pairs</code> that takes two streams, together with a procedure that
+computes a weighting function, and generates the stream of pairs, ordered
+according to weight.  Use your procedure to generate
+</p>
+<ol>
+<li> the stream of all pairs of positive integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+</math>
+ordered according to the sum <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>+</mo>
+    <mi>j</mi>
+  </mrow>
+</math>,
+
+</li><li> the stream of all pairs of positive integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+</math>,
+where neither <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> nor <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>j</mi>
+</math> is divisible by 2, 3, or 5, and the pairs are
+ordered according to the sum <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <mi>i</mi>
+    <mo>+</mo>
+    <mn>3</mn>
+    <mi>j</mi>
+    <mo>+</mo>
+    <mn>5</mn>
+    <mi>i</mi>
+    <mi>j</mi>
+  </mrow>
+</math>.
+
+</li></ol>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0111-1"><p>As in 
+<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e3" target="_blank" rel="noopener">2.2.3</a>, we represent a pair of integers as a list rather than a Lisp
+pair. <a class="rback" href="#fr-0111-1" aria-label="Back to text">↩</a></p></li><li id="fn-0111-2"><p>See <a href="#r0111-Exercise-3_002e68">Exercise 3.68</a> for
+some insight into why we chose this decomposition. <a class="rback" href="#fr-0111-2" aria-label="Back to text">↩</a></p></li><li id="fn-0111-3"><p>The precise statement of the required
+property on the order of combination is as follows: There should be a function
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math> of two arguments such that the pair corresponding to element <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> of the
+first stream and element <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>j</mi>
+</math> of the second stream will appear as element
+number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> of the output stream.  The trick of using
+<code>interleave</code> to accomplish this was shown to us by David Turner, who
+employed it in the language KRC (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Turner-1981" target="_blank" rel="noopener">Turner 1981</a>). <a class="rback" href="#fr-0111-3" aria-label="Back to text">↩</a></p></li><li id="fn-0111-4"><p>We will require that the weighting function be such that the
+weight of a pair increases as we move out along a row or down along a column of
+the array of pairs. <a class="rback" href="#fr-0111-4" aria-label="Back to text">↩</a></p></li></ol></aside>

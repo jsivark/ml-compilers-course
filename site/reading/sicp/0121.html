@@ -1,0 +1,98 @@
+<h4 class="rsec"><span class="rnum">4.1.1</span> The Core of the Evaluator <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">Procedure arguments</h5>
+<p>When <code>eval</code> processes a procedure application, it uses
+<code>list-of-values</code> to produce the list of arguments to which the procedure
+is to be applied. <code>List-of-values</code> takes as an argument the operands of
+the combination.  It evaluates each operand and returns a list of the
+corresponding values:<a class="rfn" href="#fn-0121-1" id="fr-0121-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (list-of-values exps env)
+  (if (no-operands? exps)
+      '()
+      (cons (eval (first-operand exps) env)
+            (list-of-values 
+             (rest-operands exps) 
+             env))))</pre>
+<h5 class="rsub">Conditionals</h5>
+<p><code>Eval-if</code> evaluates the predicate part of an <code>if</code> expression in the
+given environment.  If the result is true, <code>eval-if</code> evaluates the
+consequent, otherwise it evaluates the alternative:
+</p>
+<pre class="lisp">(define (eval-if exp env)
+  (if (true? (eval (if-predicate exp) env))
+      (eval (if-consequent exp) env)
+      (eval (if-alternative exp) env)))</pre>
+<p>The use of <code>true?</code> in <code>eval-if</code> highlights the issue of the
+connection between an implemented language and an implementation language.  The
+<code>if-predicate</code> is evaluated in the language being implemented and thus
+yields a value in that language.  The interpreter predicate <code>true?</code>
+translates that value into a value that can be tested by the <code>if</code> in the
+implementation language: The metacircular representation of truth might not be
+the same as that of the underlying Scheme.<a class="rfn" href="#fn-0121-2" id="fr-0121-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<h5 class="rsub">Sequences</h5>
+<p><code>Eval-sequence</code> is used by <code>apply</code> to evaluate the sequence of
+expressions in a procedure body and by <code>eval</code> to evaluate the sequence of
+expressions in a <code>begin</code> expression.  It takes as arguments a sequence of
+expressions and an environment, and evaluates the expressions in the order in
+which they occur.  The value returned is the value of the final expression.
+</p>
+<pre class="lisp">(define (eval-sequence exps env)
+  (cond ((last-exp? exps) 
+         (eval (first-exp exps) env))
+        (else 
+         (eval (first-exp exps) env)
+         (eval-sequence (rest-exps exps) 
+                        env))))</pre>
+<h5 class="rsub">Assignments and definitions</h5>
+<p>The following procedure handles assignments to variables.  It calls <code>eval</code>
+to find the value to be assigned and transmits the variable and the resulting
+value to <code>set-variable-value!</code> to be installed in the designated
+environment.
+</p>
+<pre class="lisp">(define (eval-assignment exp env)
+  (set-variable-value! 
+   (assignment-variable exp)
+   (eval (assignment-value exp) env)
+   env)
+  'ok)</pre>
+<p>Definitions of variables are handled in a similar manner.<a class="rfn" href="#fn-0121-3" id="fr-0121-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (eval-definition exp env)
+  (define-variable! 
+    (definition-variable exp)
+    (eval (definition-value exp) env)
+    env)
+  'ok)</pre>
+<p>We have chosen here to return the symbol <code>ok</code> as the value of an
+assignment or a definition.<a class="rfn" href="#fn-0121-4" id="fr-0121-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<blockquote>
+<p><strong>Exercise 4.1:</strong> Notice that we cannot tell whether
+the metacircular evaluator evaluates operands from left to right or from right
+to left.  Its evaluation order is inherited from the underlying Lisp: If the
+arguments to <code>cons</code> in <code>list-of-values</code> are evaluated from left to
+right, then <code>list-of-values</code> will evaluate operands from left to right;
+and if the arguments to <code>cons</code> are evaluated from right to left, then
+<code>list-of-values</code> will evaluate operands from right to left.
+</p>
+<p>Write a version of <code>list-of-values</code> that evaluates operands from left to
+right regardless of the order of evaluation in the underlying Lisp.  Also write
+a version of <code>list-of-values</code> that evaluates operands from right to left.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0121-1"><p>We could have simplified the <code>application?</code>
+clause in <code>eval</code> by using <code>map</code> (and stipulating that <code>operands</code>
+returns a list) rather than writing an explicit <code>list-of-values</code>
+procedure.  We chose not to use <code>map</code> here to emphasize the fact that the
+evaluator can be implemented without any use of higher-order procedures (and
+thus could be written in a language that doesn’t have higher-order procedures),
+even though the language that it supports will include higher-order
+procedures. <a class="rback" href="#fr-0121-1" aria-label="Back to text">↩</a></p></li><li id="fn-0121-2"><p>In this case, the language
+being implemented and the implementation language are the same.  Contemplation
+of the meaning of <code>true?</code> here yields expansion of consciousness without
+the abuse of substance. <a class="rback" href="#fr-0121-2" aria-label="Back to text">↩</a></p></li><li id="fn-0121-3"><p>This
+implementation of <code>define</code> ignores a subtle issue in the handling of
+internal definitions, although it works correctly in most cases.  We will see
+what the problem is and how to solve it in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e6" target="_blank" rel="noopener">4.1.6</a>. <a class="rback" href="#fr-0121-3" aria-label="Back to text">↩</a></p></li><li id="fn-0121-4"><p>As we said when we introduced
+<code>define</code> and <code>set!</code>, these values are implementation-dependent in
+Scheme—that is, the implementor can choose what value to return. <a class="rback" href="#fr-0121-4" aria-label="Back to text">↩</a></p></li></ol></aside>

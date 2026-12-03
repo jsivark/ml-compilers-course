@@ -1,0 +1,218 @@
+<h4 class="rsec"><span class="rnum">2.2.4</span> Example: A Picture Language <span class="rpart">part 2 of 4</span></h4>
+<p>Once we can combine painters, we would like to be able to abstract typical
+patterns of combining painters.  We will implement the painter operations as
+Scheme procedures.  This means that we don’t need a special abstraction
+mechanism in the picture language: Since the means of combination are ordinary
+Scheme procedures, we automatically have the capability to do anything with
+painter operations that we can do with procedures.  For example, we can
+abstract the pattern in <code>wave4</code> as
+</p>
+<pre class="lisp">(define (flipped-pairs painter)
+  (let ((painter2 
+         (beside painter 
+                 (flip-vert painter))))
+    (below painter2 painter2)))</pre>
+<p>and define <code>wave4</code> as an instance of this pattern:
+</p>
+<pre class="lisp">(define wave4 (flipped-pairs wave))</pre>
+<p>We can also define recursive operations.  Here’s one that makes painters split
+and branch towards the right as shown in <a href="#r0047-Figure-2_002e13">Figure 2.13</a>
+and <a href="#r0047-Figure-2_002e14">Figure 2.14</a>:
+</p>
+<pre class="lisp">(define (right-split painter n)
+  (if (= n 0)
+      painter
+      (let ((smaller (right-split painter 
+                                  (- n 1))))
+        (beside painter 
+                (below smaller smaller)))))</pre>
+<figure class="rfig" id="r0047-Figure-2_002e13"><img src="reading/sicp/fig/chap2/Fig2.13a.std.svg" alt="Figure 2.13" width="469" height="620" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.13:</strong> Recursive plans for <code>right-split</code> and <code>corner-split</code>.</p>
+</figcaption></figure>
+<p>We can produce balanced patterns by branching upwards as well as towards the
+right (see <a href="#r0047-Exercise-2_002e44">Exercise 2.44</a>, <a href="#r0047-Figure-2_002e13">Figure 2.13</a> and <a href="#r0047-Figure-2_002e14">Figure 2.14</a>):
+</p>
+<pre class="lisp">(define (corner-split painter n)
+  (if (= n 0)
+      painter
+      (let ((up (up-split painter (- n 1)))
+            (right (right-split painter 
+                                (- n 1))))
+        (let ((top-left (beside up up))
+              (bottom-right (below right 
+                                   right))
+              (corner (corner-split painter 
+                                    (- n 1))))
+          (beside (below painter top-left)
+                  (below bottom-right 
+                         corner))))))</pre>
+<figure class="rfig" id="r0047-Figure-2_002e14"><img src="reading/sicp/fig/chap2/Fig2.14b.std.svg" alt="Figure 2.14" width="476" height="560" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.14:</strong> The recursive operations <code>right-split</code> and <code>corner-split</code> applied to the painters <code>wave</code> and <code>rogers</code>.  Combining four <code>corner-split</code> figures produces symmetric <code>square-limit</code> designs as shown in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Figure-2_002e9" target="_blank" rel="noopener">Figure 2.9</a>.</p>
+</figcaption></figure>
+<p>By placing four copies of a <code>corner-split</code> appropriately, we obtain a
+pattern called <code>square-limit</code>, whose application to <code>wave</code> and
+<code>rogers</code> is shown in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Figure-2_002e9" target="_blank" rel="noopener">Figure 2.9</a>:
+</p>
+<pre class="lisp">(define (square-limit painter n)
+  (let ((quarter (corner-split painter n)))
+    (let ((half (beside (flip-horiz quarter) 
+                        quarter)))
+      (below (flip-vert half) half))))</pre>
+<blockquote>
+<p><strong><span id="r0047-Exercise-2_002e44"></span>Exercise 2.44:</strong> Define the procedure
+<code>up-split</code> used by <code>corner-split</code>.  It is similar to
+<code>right-split</code>, except that it switches the roles of <code>below</code> and
+<code>beside</code>.
+</p></blockquote>
+<h5 class="rsub">Higher-order operations</h5>
+<p>In addition to abstracting patterns of combining painters, we can work at a
+higher level, abstracting patterns of combining painter operations.  That is,
+we can view the painter operations as elements to manipulate and can write
+means of combination for these elements—procedures that take painter
+operations as arguments and create new painter operations.
+</p>
+<p>For example, <code>flipped-pairs</code> and <code>square-limit</code> each arrange four
+copies of a painter’s image in a square pattern; they differ only in how they
+orient the copies.  One way to abstract this pattern of painter combination is
+with the following procedure, which takes four one-argument painter operations
+and produces a painter operation that transforms a given painter with those
+four operations and arranges the results in a square.  <code>Tl</code>, <code>tr</code>,
+<code>bl</code>, and <code>br</code> are the transformations to apply to the top left copy,
+the top right copy, the bottom left copy, and the bottom right copy,
+respectively.
+</p>
+<pre class="lisp">(define (square-of-four tl tr bl br)
+  (lambda (painter)
+    (let ((top (beside (tl painter) 
+                       (tr painter)))
+          (bottom (beside (bl painter) 
+                          (br painter))))
+      (below bottom top))))</pre>
+<p>Then <code>flipped-pairs</code> can be defined in terms of <code>square-of-four</code> as
+follows:<a class="rfn" href="#fn-0047-1" id="fr-0047-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (flipped-pairs painter)
+  (let ((combine4 
+         (square-of-four identity 
+                         flip-vert
+                         identity 
+                         flip-vert)))
+    (combine4 painter)))</pre>
+<p>and <code>square-limit</code> can be expressed as<a class="rfn" href="#fn-0047-2" id="fr-0047-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (square-limit painter n)
+  (let ((combine4 
+         (square-of-four flip-horiz 
+                         identity
+                         rotate180 
+                         flip-vert)))
+    (combine4 (corner-split painter n))))</pre>
+<blockquote>
+<p><strong>Exercise 2.45:</strong> <code>Right-split</code> and
+<code>up-split</code> can be expressed as instances of a general splitting operation.
+Define a procedure <code>split</code> with the property that evaluating
+</p>
+<pre class="lisp">(define right-split (split beside below))
+(define up-split (split below beside))</pre>
+
+<p>produces procedures <code>right-split</code> and <code>up-split</code> with the same
+behaviors as the ones already defined.
+</p></blockquote>
+<h5 class="rsub">Frames</h5>
+<p>Before we can show how to implement painters and their means of combination, we
+must first consider frames.  A frame can be described by three vectors—an
+origin vector and two edge vectors.  The origin vector specifies the offset of
+the frame’s origin from some absolute origin in the plane, and the edge vectors
+specify the offsets of the frame’s corners from its origin.  If the edges are
+perpendicular, the frame will be rectangular.  Otherwise the frame will be a
+more general parallelogram.
+</p>
+<p><a href="#r0047-Figure-2_002e15">Figure 2.15</a> shows a frame and its associated vectors.
+In accordance with data abstraction, we need not be specific yet about how
+frames are represented, other than to say that there is a constructor
+<code>make-frame</code>, which takes three vectors and produces a frame, and three
+corresponding selectors <code>origin-frame</code>, <code>edge1-frame</code>, and
+<code>edge2-frame</code> (see <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e47" target="_blank" rel="noopener">Exercise 2.47</a>).
+</p>
+<figure class="rfig" id="r0047-Figure-2_002e15"><img src="reading/sicp/fig/chap2/Fig2.15a.std.svg" alt="Figure 2.15" width="306" height="288" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.15:</strong> A frame is described by three vectors — an origin and two edges.</p>
+</figcaption></figure>
+<p>We will use coordinates in the unit square <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mn>0</mn>
+    <mo>≤</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo>≤</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> to specify
+images.  With each frame, we associate a 
+<em>frame coordinate map</em>, which
+will be used to shift and scale images to fit the frame.  The map transforms
+the unit square into the frame by mapping the vector <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi mathvariant="bold">v</mi>
+    </mrow>
+    <mo>=</mo>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> to
+the vector sum
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Origin(Frame)</mtext>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo>⋅</mo>
+    <msub>
+      <mtext>Edge</mtext>
+      <mn>1</mn>
+    </msub>
+    <mtext>(Frame)</mtext>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo>⋅</mo>
+    <msub>
+      <mtext>Edge</mtext>
+      <mn>2</mn>
+    </msub>
+    <mtext>(Frame)</mtext>
+    <mo>.</mo>
+  </mrow>
+</math>
+For example, (0, 0) is mapped to the origin of the frame, (1, 1) to the vertex
+diagonally opposite the origin, and (0.5, 0.5) to the center of the frame.  We
+can create a frame’s coordinate map with the following
+procedure:<a class="rfn" href="#fn-0047-3" id="fr-0047-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (frame-coord-map frame)
+  (lambda (v)
+    (add-vect
+     (origin-frame frame)
+     (add-vect 
+      (scale-vect (xcor-vect v)
+                  (edge1-frame frame))
+      (scale-vect (ycor-vect v)
+                  (edge2-frame frame))))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0047-1"><p>Equivalently, we could write
+</p>
+<pre class="lisp">(define flipped-pairs
+  (square-of-four 
+   identity flip-vert identity flip-vert))</pre> <a class="rback" href="#fr-0047-1" aria-label="Back to text">↩</a></li><li id="fn-0047-2"><p><code>Rotate180</code> rotates a
+painter by 180 degrees (see <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e50" target="_blank" rel="noopener">Exercise 2.50</a>).  Instead of <code>rotate180</code>
+we could say <code>(compose flip-vert flip-horiz)</code>, using the <code>compose</code>
+procedure from <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#Exercise-1_002e42" target="_blank" rel="noopener">Exercise 1.42</a>. <a class="rback" href="#fr-0047-2" aria-label="Back to text">↩</a></p></li><li id="fn-0047-3"><p><code>Frame-coord-map</code> uses the vector operations described
+in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e46" target="_blank" rel="noopener">Exercise 2.46</a> below, which we assume have been implemented using some
+representation for vectors.  Because of data abstraction, it doesn’t matter
+what this vector representation is, so long as the vector operations behave
+correctly. <a class="rback" href="#fr-0047-3" aria-label="Back to text">↩</a></p></li></ol></aside>

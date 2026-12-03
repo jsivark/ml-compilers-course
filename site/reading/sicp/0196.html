@@ -1,0 +1,196 @@
+<h4 class="rsec"><span class="rnum">5.5.5</span> An Example of Compiled Code <span class="rpart">part 3 of 3</span></h4>
+<blockquote>
+<p><strong><span id="r0196-Figure-5_002e18"></span>Figure 5.18:</strong> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">↓</mo>
+</math> An example of compiler output.  See
+<a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#Exercise-5_002e35" target="_blank" rel="noopener">Exercise 5.35</a>.
+</p>
+<pre class="lisp">(assign val (op make-compiled-procedure) 
+            (label entry16) 
+            (reg env))
+  (goto (label after-lambda15))
+entry16
+  (assign env (op compiled-procedure-env)
+              (reg proc))
+  (assign env (op extend-environment) 
+              (const (x)) 
+              (reg argl) 
+              (reg env))
+  (assign proc (op lookup-variable-value) 
+               (const +) 
+               (reg env))
+  (save continue) (save proc) (save env)
+  (assign proc (op lookup-variable-value) 
+               (const g) 
+               (reg env))
+  (save proc)
+  (assign proc (op lookup-variable-value) 
+               (const +) 
+               (reg env))
+  (assign val (const 2))
+  (assign argl (op list) (reg val))
+  (assign val (op lookup-variable-value)
+              (const x) 
+              (reg env))
+  (assign argl (op cons)
+               (reg val)
+               (reg argl))
+  (test (op primitive-procedure?)
+        (reg proc))
+  (branch (label primitive-branch19))
+compiled-branch18
+  (assign continue (label after-call17))
+  (assign val
+          (op compiled-procedure-entry)
+          (reg proc))
+  (goto (reg val))
+primitive-branch19
+  (assign val
+          (op apply-primitive-procedure)
+          (reg proc) 
+          (reg argl))
+after-call17
+  (assign argl (op list) (reg val))
+  (restore proc)
+  (test (op primitive-procedure?)
+        (reg proc))
+  (branch (label primitive-branch22))
+compiled-branch21
+  (assign continue (label after-call20))
+  (assign val
+          (op compiled-procedure-entry)
+          (reg proc))
+  (goto (reg val))
+primitive-branch22
+  (assign val 
+          (op apply-primitive-procedure) 
+          (reg proc) 
+          (reg argl))
+after-call20
+  (assign argl (op list) (reg val))
+  (restore env)
+  (assign val
+          (op lookup-variable-value) 
+          (const x) 
+          (reg env))
+  (assign argl
+          (op cons)
+          (reg val)
+          (reg argl))
+  (restore proc)
+  (restore continue)
+  (test (op primitive-procedure?)
+        (reg proc))
+  (branch (label primitive-branch25))
+compiled-branch24
+  (assign val (op compiled-procedure-entry)
+              (reg proc))
+  (goto (reg val))
+primitive-branch25
+  (assign val 
+          (op apply-primitive-procedure)
+          (reg proc) 
+          (reg argl))
+  (goto (reg continue))
+after-call23
+after-lambda15
+  (perform (op define-variable!) 
+           (const f) 
+           (reg val) 
+           (reg env))
+  (assign val (const ok))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.36:</strong> What order of evaluation does our
+compiler produce for operands of a combination?  Is it left-to-right,
+right-to-left, or some other order?  Where in the compiler is this order
+determined?  Modify the compiler so that it produces some other order of
+evaluation.  (See the discussion of order of evaluation for the
+explicit-control evaluator in <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e1" target="_blank" rel="noopener">5.4.1</a>.)  How does changing the
+order of operand evaluation affect the efficiency of the code that constructs
+the argument list?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.37:</strong> One way to understand the
+compiler’s <code>preserving</code> mechanism for optimizing stack usage is to see
+what extra operations would be generated if we did not use this idea.  Modify
+<code>preserving</code> so that it always generates the <code>save</code> and
+<code>restore</code> operations.  Compile some simple expressions and identify the
+unnecessary stack operations that are generated.  Compare the code to that
+generated with the <code>preserving</code> mechanism intact.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0196-Exercise-5_002e38"></span>Exercise 5.38:</strong> Our compiler is clever about
+avoiding unnecessary stack operations, but it is not clever at all when it
+comes to compiling calls to the primitive procedures of the language in terms
+of the primitive operations supplied by the machine.  For example, consider how
+much code is compiled to compute <code>(+ a 1)</code>: The code sets up an argument
+list in <code>argl</code>, puts the primitive addition procedure (which it finds by
+looking up the symbol <code>+</code> in the environment) into <code>proc</code>, and tests
+whether the procedure is primitive or compound.  The compiler always generates
+code to perform the test, as well as code for primitive and compound branches
+(only one of which will be executed).  We have not shown the part of the
+controller that implements primitives, but we presume that these instructions
+make use of primitive arithmetic operations in the machine’s data paths.
+Consider how much less code would be generated if the compiler could
+
+<em>open-code</em> primitives—that is, if it could generate code to directly
+use these primitive machine operations.  The expression <code>(+ a 1)</code> might be
+compiled into something as simple as<a class="rfn" href="#fn-0196-1" id="fr-0196-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(assign val (op lookup-variable-value) 
+            (const a) 
+            (reg env))
+(assign val (op +)
+            (reg val)
+            (const 1))</pre>
+
+<p>In this exercise we will extend our compiler to support open coding of selected
+primitives.  Special-purpose code will be generated for calls to these
+primitive procedures instead of the general procedure-application code.  In
+order to support this, we will augment our machine with special argument
+registers <code>arg1</code> and <code>arg2</code>.  The primitive arithmetic operations of
+the machine will take their inputs from <code>arg1</code> and <code>arg2</code>. The
+results may be put into <code>val</code>, <code>arg1</code>, or <code>arg2</code>.
+</p>
+<p>The compiler must be able to recognize the application of an open-coded
+primitive in the source program.  We will augment the dispatch in the
+<code>compile</code> procedure to recognize the names of these primitives in addition
+to the reserved words (the special forms) it currently
+recognizes.<a class="rfn" href="#fn-0196-2" id="fr-0196-2" aria-label="Note 2"><sup>2</sup></a> For each special
+form our compiler has a code generator.  In this exercise we will construct a
+family of code generators for the open-coded primitives.
+</p>
+<ol>
+<li> The open-coded primitives, unlike the special forms, all need their operands
+evaluated.  Write a code generator <code>spread-arguments</code> for use by all the
+open-coding code generators.  <code>Spread-arguments</code> should take an operand
+list and compile the given operands targeted to successive argument registers.
+Note that an operand may contain a call to an open-coded primitive, so argument
+registers will have to be preserved during operand evaluation.
+
+</li><li> For each of the primitive procedures <code>=</code>, <code>*</code>, <code>-</code>, and
+<code>+</code>, write a code generator that takes a combination with that operator,
+together with a target and a linkage descriptor, and produces code to spread
+the arguments into the registers and then perform the operation targeted to the
+given target with the given linkage.  You need only handle expressions with two
+operands.  Make <code>compile</code> dispatch to these code generators.
+
+</li><li> Try your new compiler on the <code>factorial</code> example.  Compare the resulting
+code with the result produced without open coding.
+
+</li><li> Extend your code generators for <code>+</code> and <code>*</code> so that they can handle
+expressions with arbitrary numbers of operands.  An expression with more than
+two operands will have to be compiled into a sequence of operations, each with
+only two inputs.
+
+</li></ol>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0196-1"><p>We have used the same symbol
+<code>+</code> here to denote both the source-language procedure and the machine
+operation.  In general there will not be a one-to-one correspondence between
+primitives of the source language and primitives of the machine. <a class="rback" href="#fr-0196-1" aria-label="Back to text">↩</a></p></li><li id="fn-0196-2"><p>Making the primitives into reserved words is in general a
+bad idea, since a user cannot then rebind these names to different procedures.
+Moreover, if we add reserved words to a compiler that is in use, existing
+programs that define procedures with these names will stop working.  See
+<a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#Exercise-5_002e44" target="_blank" rel="noopener">Exercise 5.44</a> for ideas on how to avoid this problem. <a class="rback" href="#fr-0196-2" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,151 @@
+<h4 class="rsec"><span class="rnum">5.4.1</span> The Core of the Explicit-Control Evaluator <span class="rpart">part 2 of 2</span></h4>
+<p>Each cycle of the argument-evaluation loop evaluates an operand from the list
+in <code>unev</code> and accumulates the result into <code>argl</code>.  To evaluate an
+operand, we place it in the <code>exp</code> register and go to <code>eval-dispatch</code>,
+after setting <code>continue</code> so that execution will resume with the
+argument-accumulation phase.  But first we save the arguments accumulated so
+far (held in <code>argl</code>), the environment (held in <code>env</code>), and the
+remaining operands to be evaluated (held in <code>unev</code>).  A special case is
+made for the evaluation of the last operand, which is handled at
+<code>ev-appl-last-arg</code>.
+</p>
+<pre class="lisp">ev-appl-operand-loop
+  (save argl)
+  (assign exp
+          (op first-operand)
+          (reg unev))
+  (test (op last-operand?) (reg unev))
+  (branch (label ev-appl-last-arg))
+  (save env)
+  (save unev)
+  (assign continue 
+          (label ev-appl-accumulate-arg))
+  (goto (label eval-dispatch))</pre>
+<p>When an operand has been evaluated, the value is accumulated into the list held
+in <code>argl</code>.  The operand is then removed from the list of unevaluated
+operands in <code>unev</code>, and the argument-evaluation continues.
+</p>
+<pre class="lisp">ev-appl-accumulate-arg
+  (restore unev)
+  (restore env)
+  (restore argl)
+  (assign argl 
+          (op adjoin-arg)
+          (reg val)
+          (reg argl))
+  (assign unev
+          (op rest-operands)
+          (reg unev))
+  (goto (label ev-appl-operand-loop))</pre>
+<p>Evaluation of the last argument is handled differently.  There is no need to
+save the environment or the list of unevaluated operands before going to
+<code>eval-dispatch</code>, since they will not be required after the last operand is
+evaluated.  Thus, we return from the evaluation to a special entry point
+<code>ev-appl-accum-last-arg</code>, which restores the argument list, accumulates
+the new argument, restores the saved procedure, and goes off to perform the
+application.<a class="rfn" href="#fn-0180-1" id="fr-0180-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">ev-appl-last-arg
+  (assign continue 
+          (label ev-appl-accum-last-arg))
+  (goto (label eval-dispatch))
+ev-appl-accum-last-arg
+  (restore argl)
+  (assign argl 
+          (op adjoin-arg)
+          (reg val)
+          (reg argl))
+  (restore proc)
+  (goto (label apply-dispatch))</pre>
+<p>The details of the argument-evaluation loop determine the order in which the
+interpreter evaluates the operands of a combination (e.g., left to right or
+right to left—see <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#Exercise-3_002e8" target="_blank" rel="noopener">Exercise 3.8</a>).  This order is not determined by the
+metacircular evaluator, which inherits its control structure from the
+underlying Scheme in which it is implemented.<a class="rfn" href="#fn-0180-2" id="fr-0180-2" aria-label="Note 2"><sup>2</sup></a> Because
+the <code>first-operand</code> selector (used in <code>ev-appl-operand-loop</code> to
+extract successive operands from <code>unev</code>) is implemented as <code>car</code> and
+the <code>rest-operands</code> selector is implemented as <code>cdr</code>, the
+explicit-control evaluator will evaluate the operands of a combination in
+left-to-right order.
+</p>
+<h5 class="rsub">Procedure application</h5>
+<p>The entry point <code>apply-dispatch</code> corresponds to the <code>apply</code> procedure
+of the metacircular evaluator.  By the time we get to <code>apply-dispatch</code>,
+the <code>proc</code> register contains the procedure to apply and <code>argl</code>
+contains the list of evaluated arguments to which it must be applied.  The
+saved value of <code>continue</code> (originally passed to <code>eval-dispatch</code> and
+saved at <code>ev-application</code>), which tells where to return with the result of
+the procedure application, is on the stack.  When the application is complete,
+the controller transfers to the entry point specified by the saved
+<code>continue</code>, with the result of the application in <code>val</code>.  As with the
+metacircular <code>apply</code>, there are two cases to consider.  Either the
+procedure to be applied is a primitive or it is a compound procedure.
+</p>
+<pre class="lisp">apply-dispatch
+  (test (op primitive-procedure?) (reg proc))
+  (branch (label primitive-apply))
+  (test (op compound-procedure?) (reg proc))
+  (branch (label compound-apply))
+  (goto (label unknown-procedure-type))</pre>
+<p>We assume that each primitive is implemented so as to obtain its arguments from
+<code>argl</code> and place its result in <code>val</code>.  To specify how the machine
+handles primitives, we would have to provide a sequence of controller
+instructions to implement each primitive and arrange for <code>primitive-apply</code>
+to dispatch to the instructions for the primitive identified by the contents of
+<code>proc</code>.  Since we are interested in the structure of the evaluation
+process rather than the details of the primitives, we will instead just use an
+<code>apply-primitive-procedure</code> operation that applies the procedure in
+<code>proc</code> to the arguments in <code>argl</code>.  For the purpose of simulating the
+evaluator with the simulator of <a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2" target="_blank" rel="noopener">5.2</a> we use the procedure
+<code>apply-primitive-procedure</code>, which calls on the underlying Scheme system
+to perform the application, just as we did for the metacircular evaluator in
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e4" target="_blank" rel="noopener">4.1.4</a>.  After computing the value of the primitive application,
+we restore <code>continue</code> and go to the designated entry point.
+</p>
+<pre class="lisp">primitive-apply
+  (assign val (op apply-primitive-procedure)
+              (reg proc)
+              (reg argl))
+  (restore continue)
+  (goto (reg continue))</pre>
+<p>To apply a compound procedure, we proceed just as with the metacircular
+evaluator.  We construct a frame that binds the procedure’s parameters to the
+arguments, use this frame to extend the environment carried by the procedure,
+and evaluate in this extended environment the sequence of expressions that
+forms the body of the procedure.  <code>Ev-sequence</code>, described below in
+<a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e2" target="_blank" rel="noopener">5.4.2</a>, handles the evaluation of the sequence.
+</p>
+<pre class="lisp">compound-apply
+  (assign unev 
+          (op procedure-parameters)
+          (reg proc))
+  (assign env
+          (op procedure-environment)
+          (reg proc))
+  (assign env
+          (op extend-environment)
+          (reg unev)
+          (reg argl)
+          (reg env))
+  (assign unev
+          (op procedure-body)
+          (reg proc))
+  (goto (label ev-sequence))</pre>
+<p><code>Compound-apply</code> is the only place in the interpreter where the <code>env</code>
+register is ever assigned a new value.  Just as in the metacircular evaluator,
+the new environment is constructed from the environment carried by the
+procedure, together with the argument list and the corresponding list of
+variables to be bound.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0180-1"><p>The optimization of treating the last operand specially
+is known as 
+<em>evlis tail recursion</em> (see <a href="https://sarabander.github.io/sicp/html/References.xhtml#Wand-1980" target="_blank" rel="noopener">Wand 1980</a>).  We could be
+somewhat more efficient in the argument evaluation loop if we made evaluation
+of the first operand a special case too.  This would permit us to postpone
+initializing <code>argl</code> until after evaluating the first operand, so as to
+avoid saving <code>argl</code> in this case.  The compiler in <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#g_t5_002e5" target="_blank" rel="noopener">5.5</a>
+performs this optimization.  (Compare the <code>construct-arglist</code> procedure of
+<a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#g_t5_002e5_002e3" target="_blank" rel="noopener">5.5.3</a>.) <a class="rback" href="#fr-0180-1" aria-label="Back to text">↩</a></p></li><li id="fn-0180-2"><p>The order of operand
+evaluation in the metacircular evaluator is determined by the order of
+evaluation of the arguments to <code>cons</code> in the procedure
+<code>list-of-values</code> of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a> (see <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e1" target="_blank" rel="noopener">Exercise 4.1</a>). <a class="rback" href="#fr-0180-2" aria-label="Back to text">↩</a></p></li></ol></aside>

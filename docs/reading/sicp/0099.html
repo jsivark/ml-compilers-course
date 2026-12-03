@@ -1,0 +1,108 @@
+<h4 class="rsec"><span class="rnum">3.4.1</span> The Nature of Time in Concurrent Systems <span class="rpart">part 1 of 2</span></h4>
+<p>On the surface, time seems straightforward.  It is an ordering imposed on
+events.<a class="rfn" href="#fn-0099-1" id="fr-0099-1" aria-label="Note 1"><sup>1</sup></a>  For any events <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math>, either <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> occurs before <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math>,
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math> are simultaneous, or <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> occurs after <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math>.  For instance,
+returning to the bank account example, suppose that Peter withdraws $10 and
+Paul withdraws $25 from a joint account that initially contains $100, leaving
+$65 in the account.  Depending on the order of the two withdrawals, the
+sequence of balances in the account is either $100 <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">→</mo>
+</math> $90 <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">→</mo>
+</math> $65 or $100 <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">→</mo>
+</math> $75
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">→</mo>
+</math> $65.  In a computer implementation of the banking system, this changing
+sequence of balances could be modeled by successive assignments to a variable
+<code>balance</code>.
+</p>
+<p>In complex situations, however, such a view can be problematic.  Suppose that
+Peter and Paul, and other people besides, are accessing the same bank account
+through a network of banking machines distributed all over the world.  The
+actual sequence of balances in the account will depend critically on the
+detailed timing of the accesses and the details of the communication among the
+machines.
+</p>
+<p>This indeterminacy in the order of events can pose serious problems in the
+design of concurrent systems.  For instance, suppose that the withdrawals made
+by Peter and Paul are implemented as two separate processes sharing a common
+variable <code>balance</code>, each process specified by the procedure given in
+<a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e1" target="_blank" rel="noopener">3.1.1</a>:
+</p>
+<pre class="lisp">(define (withdraw amount)
+  (if (&gt;= balance amount)
+      (begin 
+        (set! balance 
+              (- balance amount))
+        balance)
+      "Insufficient funds"))</pre>
+<p>If the two processes operate independently, then Peter might test the
+balance and attempt to withdraw a legitimate amount.  However, Paul
+might withdraw some funds in between the time that Peter checks the
+balance and the time Peter completes the withdrawal, thus invalidating
+Peter’s test.
+</p>
+<p>Things can be worse still.  Consider the expression
+</p>
+<pre class="lisp">(set! balance (- balance amount))</pre>
+<p>executed as part of each withdrawal process.  This consists of three steps: (1)
+accessing the value of the <code>balance</code> variable; (2) computing the new
+balance; (3) setting <code>balance</code> to this new value.  If Peter and Paul’s
+withdrawals execute this statement concurrently, then the two withdrawals might
+interleave the order in which they access <code>balance</code> and set it to the new
+value.
+</p>
+<p>The timing diagram in <a href="#r0099-Figure-3_002e29">Figure 3.29</a> depicts an order of events where
+<code>balance</code> starts at 100, Peter withdraws 10, Paul withdraws 25, and yet
+the final value of <code>balance</code> is 75.  As shown in the diagram, the reason
+for this anomaly is that Paul’s assignment of 75 to <code>balance</code> is made
+under the assumption that the value of <code>balance</code> to be decremented is 100.
+That assumption, however, became invalid when Peter changed <code>balance</code> to
+90.  This is a catastrophic failure for the banking system, because the total
+amount of money in the system is not conserved.  Before the transactions, the
+total amount of money was $100.  Afterwards, Peter has $10, Paul has $25, and
+the bank has $75.<a class="rfn" href="#fn-0099-2" id="fr-0099-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<figure class="rfig" id="r0099-Figure-3_002e29"><img src="reading/sicp/fig/chap3/Fig3.29b.std.svg" alt="Figure 3.29" width="542" height="521" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.29:</strong> Timing diagram showing how interleaving the order of events in two banking withdrawals can lead to an incorrect final balance.</p>
+</figcaption></figure>
+<p>The general phenomenon illustrated here is that several processes may share a
+common state variable.  What makes this complicated is that more than one
+process may be trying to manipulate the shared state at the same time.  For the
+bank account example, during each transaction, each customer should be able to
+act as if the other customers did not exist.  When a customer changes the
+balance in a way that depends on the balance, he must be able to assume that,
+just before the moment of change, the balance is still what he thought it was.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0099-1"><p>To quote some graffiti seen on a Cambridge building wall:
+“Time is a device that was invented to keep everything from happening at
+once.” <a class="rback" href="#fr-0099-1" aria-label="Back to text">↩</a></p></li><li id="fn-0099-2"><p>An even worse failure for this system could occur if
+the two <code>set!</code> operations attempt to change the balance simultaneously, in
+which case the actual data appearing in memory might end up being a random
+combination of the information being written by the two processes.  Most
+computers have interlocks on the primitive memory-write operations, which
+protect against such simultaneous access.  Even this seemingly simple kind of
+protection, however, raises implementation challenges in the design of
+multiprocessing computers, where elaborate 
+<em>cache-coherence</em> protocols
+are required to ensure that the various processors will maintain a consistent
+view of memory contents, despite the fact that data may be replicated
+(“cached”) among the different processors to increase the speed of memory
+access. <a class="rback" href="#fr-0099-2" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,436 @@
+<h4 class="rsec"><span class="rnum">1.3.4</span> Procedures as Returned Values <span class="rpart">part 1 of 2</span></h4>
+<p>The above examples demonstrate how the ability to pass procedures as arguments
+significantly enhances the expressive power of our programming language.  We
+can achieve even more expressive power by creating procedures whose returned
+values are themselves procedures.
+</p>
+<p>We can illustrate this idea by looking again at the fixed-point example
+described at the end of <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3_002e3" target="_blank" rel="noopener">1.3.3</a>.  We formulated a new version of
+the square-root procedure as a fixed-point search, starting with the
+observation that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msqrt>
+    <mi>x</mi>
+  </msqrt>
+</math> is a fixed-point of the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>y</mi>
+  </mrow>
+</math>.  Then we used average damping to make the approximations converge.
+Average damping is a useful general technique in itself.  Namely, given a
+function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>f</mi>
+</math>, we consider the function whose value at <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is equal to the
+average of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.
+</p>
+<p>We can express the idea of average damping by means of the following procedure:
+</p>
+<pre class="lisp">(define (average-damp f)
+  (lambda (x) 
+    (average x (f x))))</pre>
+<p><code>Average-damp</code> is a procedure that takes as its argument a procedure
+<code>f</code> and returns as its value a procedure (produced by the <code>lambda</code>)
+that, when applied to a number <code>x</code>, produces the average of <code>x</code> and
+<code>(f x)</code>.  For example, applying <code>average-damp</code> to the <code>square</code>
+procedure produces a procedure whose value at some number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is the average
+of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>x</mi>
+    <mn>2</mn>
+  </msup>
+</math>.  Applying this resulting procedure to 10 returns the
+average of 10 and 100, or 55:<a class="rfn" href="#fn-0027-1" id="fr-0027-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">((average-damp square) 10)
+<i>55</i></pre>
+<p>Using <code>average-damp</code>, we can reformulate the square-root procedure as
+follows:
+</p>
+<pre class="lisp">(define (sqrt x)
+  (fixed-point 
+   (average-damp 
+    (lambda (y) (/ x y)))
+   1.0))</pre>
+<p>Notice how this formulation makes explicit the three ideas in the method:
+fixed-point search, average damping, and the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>y</mi>
+  </mrow>
+</math>.
+It is instructive to compare this formulation of the square-root method with
+the original version given in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e7" target="_blank" rel="noopener">1.1.7</a>.  Bear in mind that these
+procedures express the same process, and notice how much clearer the idea
+becomes when we express the process in terms of these abstractions.  In
+general, there are many ways to formulate a process as a procedure.
+Experienced programmers know how to choose procedural formulations that are
+particularly perspicuous, and where useful elements of the process are exposed
+as separate entities that can be reused in other applications.  As a simple
+example of reuse, notice that the cube root of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is a fixed point of the
+function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>, so we can immediately generalize our
+square-root procedure to one that extracts cube roots:<a class="rfn" href="#fn-0027-2" id="fr-0027-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (cube-root x)
+  (fixed-point 
+   (average-damp 
+    (lambda (y) 
+      (/ x (square y))))
+   1.0))</pre>
+<h5 class="rsub">Newton’s method</h5>
+<p>When we first introduced the square-root procedure, in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e7" target="_blank" rel="noopener">1.1.7</a>, we
+mentioned that this was a special case of 
+<em>Newton’s method</em>.  
+If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>g</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is a differentiable function, then a solution of the equation
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>g</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math> is a fixed point of the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> where
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mi>x</mi>
+  <mo>−</mo>
+  <mfrac>
+    <mrow>
+      <mi>g</mi>
+      <mo stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo stretchy="false">)</mo>
+    </mrow>
+    <mrow>
+      <mi>D</mi>
+      <mi>g</mi>
+      <mo stretchy="false">(</mo>
+      <mi>x</mi>
+      <mo stretchy="false">)</mo>
+    </mrow>
+  </mfrac>
+</math>
+
+and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>D</mi>
+    <mi>g</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> is the derivative of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>g</mi>
+</math> evaluated at <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>.  Newton’s
+method is the use of the fixed-point method we saw above to approximate a
+solution of the equation by finding a fixed point of the function
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>f</mi>
+  </mrow>
+</math>.<a class="rfn" href="#fn-0027-3" id="fr-0027-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>For many functions <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>g</mi>
+</math> and for sufficiently good initial guesses for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>,
+Newton’s method converges very rapidly to a solution of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>g</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math>.<a class="rfn" href="#fn-0027-4" id="fr-0027-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<p>In order to implement Newton’s method as a procedure, we must first express the
+idea of derivative.  Note that “derivative,” like average damping, is
+something that transforms a function into another function.  For instance, the
+derivative of the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+  </mrow>
+</math> is the function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <mn>3</mn>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>.
+In general, if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>g</mi>
+</math> is a function and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>x</mi>
+  </mrow>
+</math> is a small number,
+then the derivative <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>D</mi>
+    <mi>g</mi>
+  </mrow>
+</math> of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>g</mi>
+</math> is the function whose value at any
+number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is given (in the limit of small <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>x</mi>
+  </mrow>
+</math>) by
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>D</mi>
+  <mi>g</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mrow>
+        <mi>g</mi>
+        <mo stretchy="false">(</mo>
+        <mi>x</mi>
+        <mo>+</mo>
+        <mi>d</mi>
+        <mi>x</mi>
+        <mo stretchy="false">)</mo>
+        <mo>−</mo>
+        <mi>g</mi>
+        <mo stretchy="false">(</mo>
+        <mi>x</mi>
+        <mo stretchy="false">)</mo>
+      </mrow>
+      <mrow>
+        <mi>d</mi>
+        <mi>x</mi>
+      </mrow>
+    </mfrac>
+    <mo>.</mo>
+  </mrow>
+</math>
+
+Thus, we can express the idea of derivative (taking <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>x</mi>
+  </mrow>
+</math> to be, say,
+0.00001) as the procedure
+</p>
+<pre class="lisp">(define (deriv g)
+  (lambda (x)
+    (/ (- (g (+ x dx)) (g x))
+       dx)))</pre>
+<p>along with the definition
+</p>
+<pre class="lisp">(define dx 0.00001)</pre>
+<p>Like <code>average-damp</code>, <code>deriv</code> is a procedure that takes a procedure as
+argument and returns a procedure as value.  For example, to approximate the
+derivative of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+  </mrow>
+</math> at 5 (whose exact value is 75) we can evaluate
+</p>
+<pre class="lisp">(define (cube x) (* x x x))
+
+((deriv cube) 5)
+<i>75.00014999664018</i></pre>
+<p>With the aid of <code>deriv</code>, we can express Newton’s method as a fixed-point
+process:
+</p>
+<pre class="lisp">(define (newton-transform g)
+  (lambda (x)
+    (- x (/ (g x) 
+            ((deriv g) x)))))
+
+(define (newtons-method g guess)
+  (fixed-point (newton-transform g) 
+               guess))</pre>
+<p>The <code>newton-transform</code> procedure expresses the formula at the beginning of
+this section, and <code>newtons-method</code> is readily defined in terms of this.
+It takes as arguments a procedure that computes the function for which we want
+to find a zero, together with an initial guess.  For instance, to find the
+square root of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, we can use Newton’s method to find a zero of the function
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo stretchy="false">↦</mo>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>−</mo>
+    <mi>x</mi>
+  </mrow>
+</math> starting with an initial guess of 1.<a class="rfn" href="#fn-0027-5" id="fr-0027-5" aria-label="Note 5"><sup>5</sup></a>
+</p>
+<p>This provides yet another form of the square-root procedure:
+</p>
+<pre class="lisp">(define (sqrt x)
+  (newtons-method 
+   (lambda (y) 
+     (- (square y) x)) 
+   1.0))</pre>
+<h5 class="rsub">Abstractions and first-class procedures</h5>
+<p>We’ve seen two ways to express the square-root computation as an instance of a
+more general method, once as a fixed-point search and once using Newton’s
+method.  Since Newton’s method was itself expressed as a fixed-point process,
+we actually saw two ways to compute square roots as fixed points.  Each method
+begins with a function and finds a fixed point of some transformation of the
+function.  We can express this general idea itself as a procedure:
+</p>
+<pre class="lisp">(define (fixed-point-of-transform 
+         g transform guess)
+  (fixed-point (transform g) guess))</pre>
+<p>This very general procedure takes as its arguments a procedure <code>g</code> that
+computes some function, a procedure that transforms <code>g</code>, and an initial
+guess.  The returned result is a fixed point of the transformed function.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0027-1"><p>Observe that this is a combination whose
+operator is itself a combination.  <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#Exercise-1_002e4" target="_blank" rel="noopener">Exercise 1.4</a> already demonstrated the
+ability to form such combinations, but that was only a toy example.  Here we
+begin to see the real need for such combinations—when applying a procedure
+that is obtained as the value returned by a higher-order procedure. <a class="rback" href="#fr-0027-1" aria-label="Back to text">↩</a></p></li><li id="fn-0027-2"><p>See
+<a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#Exercise-1_002e45" target="_blank" rel="noopener">Exercise 1.45</a> for a further generalization. <a class="rback" href="#fr-0027-2" aria-label="Back to text">↩</a></p></li><li id="fn-0027-3"><p>Elementary calculus books usually describe Newton’s method in
+terms of the sequence of approximations <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>n</mi>
+      <mo>+</mo>
+      <mn>1</mn>
+    </mrow>
+  </msub>
+  <mo>=</mo>
+  <msub>
+    <mi>x</mi>
+    <mi>n</mi>
+  </msub>
+  <mo>−</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>g</mi>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>x</mi>
+      <mi>n</mi>
+    </msub>
+    <mo stretchy="false">)</mo>
+    <mspace width="thinmathspace"/>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>D</mi>
+    <mi>g</mi>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>x</mi>
+      <mi>n</mi>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>. 
+Having language for talking about processes and using the idea of fixed points 
+simplifies the description of the method. <a class="rback" href="#fr-0027-3" aria-label="Back to text">↩</a></p></li><li id="fn-0027-4"><p>Newton’s
+method does not always converge to an answer, but it can
+be shown that in favorable cases each iteration doubles the number-of-digits
+accuracy of the approximation to the solution.  In such cases, Newton’s method
+will converge much more rapidly than the half-interval method. <a class="rback" href="#fr-0027-4" aria-label="Back to text">↩</a></p></li><li id="fn-0027-5"><p>For
+finding square roots, Newton’s method converges rapidly to the correct solution
+from any starting point. <a class="rback" href="#fr-0027-5" aria-label="Back to text">↩</a></p></li></ol></aside>

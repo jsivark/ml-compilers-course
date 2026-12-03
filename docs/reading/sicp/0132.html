@@ -1,0 +1,175 @@
+<h4 class="rsec"><span class="rnum">4.2.2</span> An Interpreter with Lazy Evaluation <span class="rpart">part 1 of 2</span></h4>
+<p>In this section we will implement a normal-order language that is the same as
+Scheme except that compound procedures are non-strict in each argument.
+Primitive procedures will still be strict.  It is not difficult to modify the
+evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a> so that the language it interprets behaves
+this way.  Almost all the required changes center around procedure application.
+</p>
+<p>The basic idea is that, when applying a procedure, the interpreter must
+determine which arguments are to be evaluated and which are to be delayed.  The
+delayed arguments are not evaluated; instead, they are transformed into objects
+called 
+<em>thunks</em>.<a class="rfn" href="#fn-0132-1" id="fr-0132-1" aria-label="Note 1"><sup>1</sup></a> The thunk must
+contain the information required to produce the value of the argument when it
+is needed, as if it had been evaluated at the time of the application.  Thus,
+the thunk must contain the argument expression and the environment in which the
+procedure application is being evaluated.
+</p>
+<p>The process of evaluating the expression in a thunk is called
+
+<em>forcing</em>.<a class="rfn" href="#fn-0132-2" id="fr-0132-2" aria-label="Note 2"><sup>2</sup></a>
+In general, a thunk will be forced only when its value is needed: when it is
+passed to a primitive procedure that will use the value of the thunk; when it
+is the value of a predicate of a conditional; and when it is the value of an
+operator that is about to be applied as a procedure.  One design choice we have
+available is whether or not to 
+<em>memoize</em> thunks, as we did with delayed
+objects in <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e1" target="_blank" rel="noopener">3.5.1</a>.  With memoization, the first time a thunk is
+forced, it stores the value that is computed.  Subsequent forcings simply
+return the stored value without repeating the computation.  We’ll make our
+interpreter memoize, because this is more efficient for many applications.
+There are tricky considerations here, however.<a class="rfn" href="#fn-0132-3" id="fr-0132-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<h5 class="rsub">Modifying the evaluator</h5>
+<p>The main difference between the lazy evaluator and the one in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a>
+is in the handling of procedure applications in <code>eval</code> and <code>apply</code>.
+</p>
+<p>The <code>application?</code> clause of <code>eval</code> becomes
+</p>
+<pre class="lisp">((application? exp)
+ (apply (actual-value (operator exp) env)
+        (operands exp)
+        env))</pre>
+<p>This is almost the same as the <code>application?</code> clause of <code>eval</code> in
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a>.  For lazy evaluation, however, we call <code>apply</code> with
+the operand expressions, rather than the arguments produced by evaluating them.
+Since we will need the environment to construct thunks if the arguments are to
+be delayed, we must pass this as well.  We still evaluate the operator, because
+<code>apply</code> needs the actual procedure to be applied in order to dispatch on
+its type (primitive versus compound) and apply it.
+</p>
+<p>Whenever we need the actual value of an expression, we use
+</p>
+<pre class="lisp">(define (actual-value exp env)
+  (force-it (eval exp env)))</pre>
+<p>instead of just <code>eval</code>, so that if the expression’s value is a thunk, it
+will be forced.
+</p>
+<p>Our new version of <code>apply</code> is also almost the same as the version in
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a>.  The difference is that <code>eval</code> has passed in
+unevaluated operand expressions: For primitive procedures (which are strict),
+we evaluate all the arguments before applying the primitive; for compound
+procedures (which are non-strict) we delay all the arguments before applying
+the procedure.
+</p>
+<pre class="lisp">(define (apply procedure arguments env)
+  (cond ((primitive-procedure? procedure)
+         (apply-primitive-procedure
+          procedure
+          (list-of-arg-values 
+           arguments 
+           env)))  ; changed
+        ((compound-procedure? procedure)
+         (eval-sequence
+          (procedure-body procedure)
+          (extend-environment
+           (procedure-parameters procedure)
+           (list-of-delayed-args 
+            arguments 
+            env)   ; changed
+           (procedure-environment procedure))))
+        (else (error "Unknown procedure 
+                      type: APPLY" 
+                     procedure))))</pre>
+<p>The procedures that process the arguments are just like <code>list-of-values</code>
+from <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a>, except that <code>list-of-delayed-args</code> delays the
+arguments instead of evaluating them, and <code>list-of-arg-values</code> uses
+<code>actual-value</code> instead of <code>eval</code>:
+</p>
+<pre class="lisp">(define (list-of-arg-values exps env)
+  (if (no-operands? exps)
+      '()
+      (cons (actual-value 
+             (first-operand exps) 
+             env)
+            (list-of-arg-values 
+             (rest-operands exps)
+             env))))
+
+(define (list-of-delayed-args exps env)
+  (if (no-operands? exps)
+      '()
+      (cons (delay-it 
+             (first-operand exps) 
+             env)
+            (list-of-delayed-args 
+             (rest-operands exps)
+             env))))</pre>
+<p>The other place we must change the evaluator is in the handling of <code>if</code>,
+where we must use <code>actual-value</code> instead of <code>eval</code> to get the value
+of the predicate expression before testing whether it is true or false:
+</p>
+<pre class="lisp">(define (eval-if exp env)
+  (if (true? (actual-value (if-predicate exp) 
+                           env))
+      (eval (if-consequent exp) env)
+      (eval (if-alternative exp) env)))</pre>
+<p>Finally, we must change the <code>driver-loop</code> procedure (<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e4" target="_blank" rel="noopener">4.1.4</a>)
+to use <code>actual-value</code> instead of <code>eval</code>, so that if a delayed value
+is propagated back to the read-eval-print loop, it will be forced before being
+printed.  We also change the prompts to indicate that this is the lazy
+evaluator:
+</p>
+<pre class="lisp">(define input-prompt  ";;; L-Eval input:")
+(define output-prompt ";;; L-Eval value:")
+
+(define (driver-loop)
+  (prompt-for-input input-prompt)
+  (let ((input (read)))
+    (let ((output (actual-value 
+                   input 
+                   the-global-environment)))
+      (announce-output output-prompt)
+      (user-print output)))
+  (driver-loop))</pre>
+<p>With these changes made, we can start the evaluator and test it.  The
+successful evaluation of the <code>try</code> expression discussed in 
+<a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#g_t4_002e2_002e1" target="_blank" rel="noopener">4.2.1</a> indicates that the interpreter is performing lazy evaluation:
+</p>
+<pre class="lisp">(define the-global-environment 
+  (setup-environment))
+
+(driver-loop)
+
+<i>;;; L-Eval input:</i>
+(define (try a b) (if (= a 0) 1 b))
+
+<i>;;; L-Eval value:</i>
+<i>ok</i>
+
+<i>;;; L-Eval input:</i>
+(try 0 (/ 1 0))
+
+<i>;;; L-Eval value:</i>
+<i>1</i></pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0132-1"><p>The word 
+<em>thunk</em> was invented by an
+informal working group that was discussing the implementation of call-by-name
+in Algol 60.  They observed that most of the analysis of (“thinking about”)
+the expression could be done at compile time; thus, at run time, the expression
+would already have been “thunk” about (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Ingerman-et-al_002e-1960" target="_blank" rel="noopener">Ingerman et al. 1960</a>). <a class="rback" href="#fr-0132-1" aria-label="Back to text">↩</a></p></li><li id="fn-0132-2"><p>This is analogous to the use of <code>force</code> on the
+delayed objects that were introduced in <a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a> to represent streams.
+The critical difference between what we are doing here and what we did in
+<a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a> is that we are building delaying and forcing into the
+evaluator, and thus making this uniform and automatic throughout the language. <a class="rback" href="#fr-0132-2" aria-label="Back to text">↩</a></p></li><li id="fn-0132-3"><p>Lazy evaluation
+combined with memoization is sometimes referred to as 
+<em>call-by-need</em>
+argument passing, in contrast to 
+<em>call-by-name</em> argument passing.
+(Call-by-name, introduced in Algol 60, is similar to non-memoized lazy
+evaluation.)  As language designers, we can build our evaluator to memoize, not
+to memoize, or leave this an option for programmers (<a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#Exercise-4_002e31" target="_blank" rel="noopener">Exercise 4.31</a>).  As
+you might expect from <a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a>, these choices raise issues that become
+both subtle and confusing in the presence of assignments.  (See <a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#Exercise-4_002e27" target="_blank" rel="noopener">Exercise 4.27</a> 
+and <a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#Exercise-4_002e29" target="_blank" rel="noopener">Exercise 4.29</a>.)  An excellent article by <a href="https://sarabander.github.io/sicp/html/References.xhtml#Clinger-_00281982_0029" target="_blank" rel="noopener">Clinger (1982)</a>
+attempts to clarify the multiple dimensions of confusion that arise here. <a class="rback" href="#fr-0132-3" aria-label="Back to text">↩</a></p></li></ol></aside>

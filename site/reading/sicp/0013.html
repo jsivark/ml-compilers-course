@@ -1,0 +1,164 @@
+<h4 class="rsec"><span class="rnum">1.2.1</span> Linear Recursion and Iteration <span class="rpart">part 2 of 2</span></h4>
+<p>Consider the first process.  The substitution model reveals a shape of
+expansion followed by contraction, indicated by the arrow in <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#Figure-1_002e3" target="_blank" rel="noopener">Figure 1.3</a>.
+The expansion occurs as the process builds up a chain of 
+<em>deferred operations</em> 
+(in this case, a chain of multiplications).  The contraction occurs
+as the operations are actually performed.  This type of process, characterized
+by a chain of deferred operations, is called a 
+<em>recursive process</em>.
+Carrying out this process requires that the interpreter keep track of the
+operations to be performed later on.  In the computation of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math>, the length
+of the chain of deferred multiplications, and hence the amount of information
+needed to keep track of it, grows linearly with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> (is proportional to
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>), just like the number of steps.  Such a process is called a
+
+<em>linear recursive process</em>.
+</p>
+<p>By contrast, the second process does not grow and shrink.  At each step, all we
+need to keep track of, for any <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, are the current values of the variables
+<code>product</code>, <code>counter</code>, and <code>max-count</code>.  We call this an
+
+<em>iterative process</em>.  In general, an iterative process is one whose
+state can be summarized by a fixed number of 
+<em>state variables</em>,
+together with a fixed rule that describes how the state variables should be
+updated as the process moves from state to state and an (optional) end test
+that specifies conditions under which the process should terminate.  In
+computing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math>, the number of steps required grows linearly with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  Such
+a process is called a 
+<em>linear iterative process</em>.
+</p>
+<p>The contrast between the two processes can be seen in another way.  In the
+iterative case, the program variables provide a complete description of the
+state of the process at any point.  If we stopped the computation between
+steps, all we would need to do to resume the computation is to supply the
+interpreter with the values of the three program variables.  Not so with the
+recursive process.  In this case there is some additional “hidden”
+information, maintained by the interpreter and not contained in the program
+variables, which indicates “where the process is” in negotiating the chain of
+deferred operations.  The longer the chain, the more information must be
+maintained.<a class="rfn" href="#fn-0013-1" id="fr-0013-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>In contrasting iteration and recursion, we must be careful not to confuse the
+notion of a recursive 
+<em>process</em> with the notion of a recursive
+
+<em>procedure</em>.  When we describe a procedure as recursive, we are
+referring to the syntactic fact that the procedure definition refers (either
+directly or indirectly) to the procedure itself.  But when we describe a
+process as following a pattern that is, say, linearly recursive, we are
+speaking about how the process evolves, not about the syntax of how a procedure
+is written.  It may seem disturbing that we refer to a recursive procedure such
+as <code>fact-iter</code> as generating an iterative process.  However, the process
+really is iterative: Its state is captured completely by its three state
+variables, and an interpreter need keep track of only three variables in order
+to execute the process.
+</p>
+<p>One reason that the distinction between process and procedure may be confusing
+is that most implementations of common languages (including Ada, Pascal, and C)
+are designed in such a way that the interpretation of any recursive procedure
+consumes an amount of memory that grows with the number of procedure calls,
+even when the process described is, in principle, iterative.  As a consequence,
+these languages can describe iterative processes only by resorting to
+special-purpose “looping constructs” such as <code>do</code>, <code>repeat</code>,
+<code>until</code>, <code>for</code>, and <code>while</code>.  The implementation of Scheme we
+shall consider in <a href="https://sarabander.github.io/sicp/html/Chapter-5.xhtml#Chapter-5" target="_blank" rel="noopener">Chapter 5</a> does not share this defect.  It will execute
+an iterative process in constant space, even if the iterative process is
+described by a recursive procedure.  An implementation with this property is
+called 
+<em>tail-recursive</em>.  With a tail-recursive implementation,
+iteration can be expressed using the ordinary procedure call mechanism, so that
+special iteration constructs are useful only as syntactic sugar.<a class="rfn" href="#fn-0013-2" id="fr-0013-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<blockquote>
+<p><strong>Exercise 1.9:</strong> Each of the following two
+procedures defines a method for adding two positive integers in terms of the
+procedures <code>inc</code>, which increments its argument by 1, and <code>dec</code>,
+which decrements its argument by 1.
+</p>
+<pre class="lisp">(define (+ a b)
+  (if (= a 0) 
+      b 
+      (inc (+ (dec a) b))))
+
+(define (+ a b)
+  (if (= a 0) 
+      b 
+      (+ (dec a) (inc b))))</pre>
+
+<p>Using the substitution model, illustrate the process generated by each
+procedure in evaluating <code>(+ 4 5)</code>.  Are these processes iterative or
+recursive?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.10:</strong> The following procedure computes
+a mathematical function called Ackermann’s function.
+</p>
+<pre class="lisp">(define (A x y)
+  (cond ((= y 0) 0)
+        ((= x 0) (* 2 y))
+        ((= y 1) 2)
+        (else (A (- x 1)
+                 (A x (- y 1))))))</pre>
+
+<p>What are the values of the following expressions?
+</p>
+<pre class="lisp">(A 1 10)
+(A 2 4)
+(A 3 3)</pre>
+
+<p>Consider the following procedures, where <code>A</code> is the procedure
+defined above:
+</p>
+<pre class="lisp">(define (f n) (A 0 n))
+(define (g n) (A 1 n))
+(define (h n) (A 2 n))
+(define (k n) (* 5 n n))</pre>
+
+<p>Give concise mathematical definitions for the functions computed by the
+procedures <code>f</code>, <code>g</code>, and <code>h</code> for positive integer values of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  For example, <code>(k n)</code> computes <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>5</mn>
+    <msup>
+      <mi>n</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0013-1"><p>When we discuss the implementation of procedures on
+register machines in <a href="https://sarabander.github.io/sicp/html/Chapter-5.xhtml#Chapter-5" target="_blank" rel="noopener">Chapter 5</a>, we will see that any iterative process
+can be realized “in hardware” as a machine that has a fixed set of registers
+and no auxiliary memory.  In contrast, realizing a recursive process requires a
+machine that uses an auxiliary data structure known as a 
+<em>stack</em>. <a class="rback" href="#fr-0013-1" aria-label="Back to text">↩</a></p></li><li id="fn-0013-2"><p>Tail
+recursion has long been known as a compiler optimization trick.  A coherent
+semantic basis for tail recursion was provided by Carl <a href="https://sarabander.github.io/sicp/html/References.xhtml#Hewitt-_00281977_0029" target="_blank" rel="noopener">Hewitt (1977)</a>, who
+explained it in terms of the “message-passing” model of computation that we
+shall discuss in <a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a>.  Inspired by this, Gerald Jay Sussman and Guy
+Lewis Steele Jr. (see <a href="https://sarabander.github.io/sicp/html/References.xhtml#Steele-and-Sussman-1975" target="_blank" rel="noopener">Steele and Sussman 1975</a>) constructed a tail-recursive interpreter for
+Scheme.  Steele later showed how tail recursion is a consequence of the natural
+way to compile procedure calls (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Steele-1977" target="_blank" rel="noopener">Steele 1977</a>).  The <abbr>IEEE</abbr> standard for
+Scheme requires that Scheme implementations be tail-recursive. <a class="rback" href="#fr-0013-2" aria-label="Back to text">↩</a></p></li></ol></aside>

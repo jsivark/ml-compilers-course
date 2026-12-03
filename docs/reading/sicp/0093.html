@@ -1,0 +1,304 @@
+<h4 class="rsec"><span class="rnum">3.3.4</span> A Simulator for Digital Circuits <span class="rpart">part 2 of 3</span></h4>
+<p>Using these procedures, we can define the primitive digital logic functions.
+To connect an input to an output through an inverter, we use <code>add-action!</code>
+to associate with the input wire a procedure that will be run whenever the
+signal on the input wire changes value.  The procedure computes the
+<code>logical-not</code> of the input signal, and then, after one
+<code>inverter-delay</code>, sets the output signal to be this new value:
+</p>
+<pre class="lisp">(define (inverter input output)
+  (define (invert-input)
+    (let ((new-value 
+           (logical-not (get-signal input))))
+      (after-delay 
+       inverter-delay
+       (lambda ()
+         (set-signal! output new-value)))))
+  (add-action! input invert-input)
+  'ok)
+
+(define (logical-not s)
+  (cond ((= s 0) 1)
+        ((= s 1) 0)
+        (else (error "Invalid signal" s))))</pre>
+<p>An and-gate is a little more complex.  The action procedure must be run if
+either of the inputs to the gate changes.  It computes the <code>logical-and</code>
+(using a procedure analogous to <code>logical-not</code>) of the values of the
+signals on the input wires and sets up a change to the new value to occur on
+the output wire after one <code>and-gate-delay</code>.
+</p>
+<pre class="lisp">(define (and-gate a1 a2 output)
+  (define (and-action-procedure)
+    (let ((new-value
+           (logical-and (get-signal a1) 
+                        (get-signal a2))))
+      (after-delay 
+       and-gate-delay
+       (lambda ()
+         (set-signal! output new-value)))))
+  (add-action! a1 and-action-procedure)
+  (add-action! a2 and-action-procedure)
+  'ok)</pre>
+<blockquote>
+<p><strong>Exercise 3.28:</strong> Define an or-gate as a primitive
+function box.  Your <code>or-gate</code> constructor should be similar to
+<code>and-gate</code>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.29:</strong> Another way to construct an
+or-gate is as a compound digital logic device, built from and-gates and
+inverters.  Define a procedure <code>or-gate</code> that accomplishes this.  What is
+the delay time of the or-gate in terms of <code>and-gate-delay</code> and
+<code>inverter-delay</code>?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0093-Exercise-3_002e30"></span>Exercise 3.30:</strong> <a href="#r0093-Figure-3_002e27">Figure 3.27</a> shows a
+
+<em>ripple-carry adder</em> formed by stringing together <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> full-adders.
+This is the simplest form of parallel adder for adding two <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>-bit binary
+numbers.  The inputs <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>A</mi>
+    <mn>1</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>A</mi>
+    <mn>2</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>A</mi>
+    <mn>3</mn>
+  </msub>
+</math>, …, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>A</mi>
+    <mi>n</mi>
+  </msub>
+</math> and 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>B</mi>
+    <mn>1</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>B</mi>
+    <mn>2</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>B</mi>
+    <mn>3</mn>
+  </msub>
+</math>,
+…, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>B</mi>
+    <mi>n</mi>
+  </msub>
+</math> are the two binary numbers to be added (each <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>A</mi>
+    <mi>k</mi>
+  </msub>
+</math> and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>B</mi>
+    <mi>k</mi>
+  </msub>
+</math> is a 0 or a 1).  The circuit generates <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mn>1</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mn>2</mn>
+  </msub>
+</math>, 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mn>3</mn>
+  </msub>
+</math>, …, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mi>n</mi>
+  </msub>
+</math>,
+the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> bits of the sum, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math>, the carry from the addition.  Write a
+procedure <code>ripple-carry-adder</code> that generates this circuit.  The procedure
+should take as arguments three lists of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> wires each—the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>A</mi>
+    <mi>k</mi>
+  </msub>
+</math>, the
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>B</mi>
+    <mi>k</mi>
+  </msub>
+</math>, and the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mi>k</mi>
+  </msub>
+</math>—and also another wire <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math>.  The major drawback of the
+ripple-carry adder is the need to wait for the carry signals to propagate.
+What is the delay needed to obtain the complete output from an <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>-bit
+ripple-carry adder, expressed in terms of the delays for and-gates, or-gates,
+and inverters?
+</p></blockquote>
+<figure class="rfig" id="r0093-Figure-3_002e27"><img src="reading/sicp/fig/chap3/Fig3.27b.std.svg" alt="Figure 3.27" width="451" height="140" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.27:</strong> A ripple-carry adder for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>-bit numbers.</p>
+</figcaption></figure>
+<h5 class="rsub">Representing wires</h5>
+<p>A wire in our simulation will be a computational object with two local state
+variables: a <code>signal-value</code> (initially taken to be 0) and a collection of
+<code>action-procedures</code> to be run when the signal changes value.  We implement
+the wire, using message-passing style, as a collection of local procedures
+together with a <code>dispatch</code> procedure that selects the appropriate local
+operation, just as we did with the simple bank-account object in 
+<a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e1" target="_blank" rel="noopener">3.1.1</a>:
+</p>
+<pre class="lisp">(define (make-wire)
+  (let ((signal-value 0) 
+        (action-procedures '()))
+    (define (set-my-signal! new-value)
+      (if (not (= signal-value new-value))
+          (begin (set! signal-value new-value)
+                 (call-each 
+                  action-procedures))
+          'done))
+    (define (accept-action-procedure! proc)
+      (set! action-procedures 
+            (cons proc action-procedures))
+      (proc))
+    (define (dispatch m)
+      (cond ((eq? m 'get-signal) 
+             signal-value)
+            ((eq? m 'set-signal!) 
+             set-my-signal!)
+            ((eq? m 'add-action!) 
+             accept-action-procedure!)
+            (else (error "Unknown operation: 
+                          WIRE" m))))
+    dispatch))</pre>
+<p>The local procedure <code>set-my-signal!</code> tests whether the new signal value
+changes the signal on the wire.  If so, it runs each of the action procedures,
+using the following procedure <code>call-each</code>, which calls each of the items
+in a list of no-argument procedures:
+</p>
+<pre class="lisp">(define (call-each procedures)
+  (if (null? procedures)
+      'done
+      (begin ((car procedures))
+             (call-each (cdr procedures)))))</pre>
+<p>The local procedure <code>accept-action-procedure!</code> adds the given procedure to
+the list of procedures to be run, and then runs the new procedure once.  (See
+<a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Exercise-3_002e31" target="_blank" rel="noopener">Exercise 3.31</a>.)
+</p>
+<p>With the local <code>dispatch</code> procedure set up as specified, we can provide
+the following procedures to access the local operations on
+wires:<a class="rfn" href="#fn-0093-1" id="fr-0093-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (get-signal wire)
+  (wire 'get-signal))
+(define (set-signal! wire new-value)
+  ((wire 'set-signal!) new-value))
+(define (add-action! wire action-procedure)
+  ((wire 'add-action!) action-procedure))</pre>
+<p>Wires, which have time-varying signals and may be incrementally attached to
+devices, are typical of mutable objects.  We have modeled them as procedures
+with local state variables that are modified by assignment.  When a new wire is
+created, a new set of state variables is allocated (by the <code>let</code>
+expression in <code>make-wire</code>) and a new <code>dispatch</code> procedure is
+constructed and returned, capturing the environment with the new state
+variables.
+</p>
+<p>The wires are shared among the various devices that have been connected to
+them.  Thus, a change made by an interaction with one device will affect all
+the other devices attached to the wire.  The wire communicates the change to
+its neighbors by calling the action procedures provided to it when the
+connections were established.
+</p>
+<h5 class="rsub">The agenda</h5>
+<p>The only thing needed to complete the simulator is <code>after-delay</code>.  The
+idea here is that we maintain a data structure, called an 
+<em>agenda</em>,
+that contains a schedule of things to do.  The following operations are defined
+for agendas:
+</p>
+<ul>
+<li> <code>(make-agenda)</code> returns a new empty agenda.
+
+</li><li> <code>(empty-agenda? ⟨<var>agenda</var>⟩)</code> is true if the specified agenda is
+empty.
+
+</li><li> <code>(first-agenda-item ⟨<var>agenda</var>⟩)</code> returns the first item on the
+agenda.
+
+</li><li> <code>(remove-first-agenda-item! ⟨<var>agenda</var>⟩)</code> modifies the agenda by
+removing the first item.
+
+</li><li> <code>(add-to-agenda! ⟨<var>time</var>⟩ ⟨<var>action</var>⟩ ⟨<var>agenda</var>⟩)</code> 
+modifies the agenda by adding the given action procedure to be run at the 
+specified time.
+
+</li><li> <code>(current-time ⟨<var>agenda</var>⟩)</code> returns the current simulation time.
+
+</li></ul>
+<p>The particular agenda that we use is denoted by <code>the-agenda</code>.  The
+procedure <code>after-delay</code> adds new elements to <code>the-agenda</code>:
+</p>
+<pre class="lisp">(define (after-delay delay action)
+  (add-to-agenda! 
+   (+ delay (current-time the-agenda))
+   action
+   the-agenda))</pre>
+<p>The simulation is driven by the procedure <code>propagate</code>, which operates on
+<code>the-agenda</code>, executing each procedure on the agenda in sequence.  In
+general, as the simulation runs, new items will be added to the agenda, and
+<code>propagate</code> will continue the simulation as long as there are items on the
+agenda:
+</p>
+<pre class="lisp">(define (propagate)
+  (if (empty-agenda? the-agenda)
+      'done
+      (let ((first-item 
+             (first-agenda-item the-agenda)))
+        (first-item)
+        (remove-first-agenda-item! the-agenda)
+        (propagate))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0093-1"><p>These procedures are simply
+syntactic sugar that allow us to use ordinary procedural syntax to access the
+local procedures of objects.  It is striking that we can interchange the role
+of “procedures” and “data” in such a simple way.  For example, if we write
+<code>(wire 'get-signal)</code> we think of <code>wire</code> as a procedure that is called
+with the message <code>get-signal</code> as input.  Alternatively, writing
+<code>(get-signal wire)</code> encourages us to think of <code>wire</code> as a data object
+that is the input to a procedure <code>get-signal</code>.  The truth of the matter is
+that, in a language in which we can deal with procedures as objects, there is
+no fundamental difference between “procedures” and “data,” and we can
+choose our syntactic sugar to allow us to program in whatever style we choose. <a class="rback" href="#fr-0093-1" aria-label="Back to text">↩</a></p></li></ol></aside>

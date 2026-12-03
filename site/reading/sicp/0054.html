@@ -1,0 +1,263 @@
+<h4 class="rsec"><span class="rnum">2.3.3</span> Example: Representing Sets <span class="rpart">part 2 of 3</span></h4>
+<p>How many steps does this save?  In the worst case, the item we are looking for
+may be the largest one in the set, so the number of steps is the same as for
+the unordered representation.  On the other hand, if we search for items of
+many different sizes we can expect that sometimes we will be able to stop
+searching at a point near the beginning of the list and that other times we
+will still need to examine most of the list.  On the average we should expect
+to have to examine about half of the items in the set.  Thus, the average
+number of steps required will be about <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mn>2</mn>
+  </mrow>
+</math>.  This is still
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> growth, but it does save us, on the average, a factor of 2
+in number of steps over the previous implementation.
+</p>
+<p>We obtain a more impressive speedup with <code>intersection-set</code>.  In the
+unordered representation this operation required <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>n</mi>
+      <mn>2</mn>
+    </msup>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> steps,
+because we performed a complete scan of <code>set2</code> for each element of
+<code>set1</code>.  But with the ordered representation, we can use a more clever
+method.  Begin by comparing the initial elements, <code>x1</code> and <code>x2</code>, of
+the two sets.  If <code>x1</code> equals <code>x2</code>, then that gives an element of the
+intersection, and the rest of the intersection is the intersection of the
+<code>cdr</code>-s of the two sets.  Suppose, however, that <code>x1</code> is less than
+<code>x2</code>.  Since <code>x2</code> is the smallest element in <code>set2</code>, we can
+immediately conclude that <code>x1</code> cannot appear anywhere in <code>set2</code> and
+hence is not in the intersection.  Hence, the intersection is equal to the
+intersection of <code>set2</code> with the <code>cdr</code> of <code>set1</code>.  Similarly, if
+<code>x2</code> is less than <code>x1</code>, then the intersection is given by the
+intersection of <code>set1</code> with the <code>cdr</code> of <code>set2</code>.  Here is the
+procedure:
+</p>
+<pre class="lisp">(define (intersection-set set1 set2)
+  (if (or (null? set1) (null? set2))
+      '()
+      (let ((x1 (car set1)) (x2 (car set2)))
+        (cond ((= x1 x2)
+               (cons x1 (intersection-set 
+                         (cdr set1)
+                         (cdr set2))))
+              ((&lt; x1 x2) (intersection-set 
+                          (cdr set1) 
+                          set2))
+              ((&lt; x2 x1) (intersection-set 
+                          set1 
+                          (cdr set2)))))))</pre>
+<p>To estimate the number of steps required by this process, observe that at each
+step we reduce the intersection problem to computing intersections of smaller
+sets—removing the first element from <code>set1</code> or <code>set2</code> or both.
+Thus, the number of steps required is at most the sum of the sizes of
+<code>set1</code> and <code>set2</code>, rather than the product of the sizes as with the
+unordered representation.  This is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> growth rather than
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>n</mi>
+      <mn>2</mn>
+    </msup>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>—a considerable speedup, even for sets of moderate size.
+</p>
+<blockquote>
+<p><strong><span id="r0054-Exercise-2_002e61"></span>Exercise 2.61:</strong> Give an implementation of
+<code>adjoin-set</code> using the ordered representation.  By analogy with
+<code>element-of-set?</code> show how to take advantage of the ordering to produce a
+procedure that requires on the average about half as many steps as with the
+unordered representation.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.62:</strong> Give a <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>
+implementation of <code>union-set</code> for sets represented as ordered lists.
+</p></blockquote>
+<h5 class="rsub">Sets as binary trees</h5>
+<p>We can do better than the ordered-list representation by arranging the set
+elements in the form of a tree.  Each node of the tree holds one element of the
+set, called the “entry” at that node, and a link to each of two other
+(possibly empty) nodes.  The “left” link points to elements smaller than the
+one at the node, and the “right” link to elements greater than the one at the
+node.  <a href="#r0054-Figure-2_002e16">Figure 2.16</a> shows some trees that represent the set
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo>,</mo>
+    <mn>5</mn>
+    <mo>,</mo>
+    <mn>7</mn>
+    <mo>,</mo>
+    <mn>9</mn>
+    <mo>,</mo>
+    <mn>11</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>.  The same set may be represented by a tree in a number of
+different ways.  The only thing we require for a valid representation is that
+all elements in the left subtree be smaller than the node entry and that all
+elements in the right subtree be larger.
+</p>
+<figure class="rfig" id="r0054-Figure-2_002e16"><img src="reading/sicp/fig/chap2/Fig2.16c.std.svg" alt="Figure 2.16" width="413" height="194" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.16:</strong> Various binary trees that represent the set <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo>,</mo>
+    <mn>5</mn>
+    <mo>,</mo>
+    <mn>7</mn>
+    <mo>,</mo>
+    <mn>9</mn>
+    <mo>,</mo>
+    <mn>11</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math>.</p>
+</figcaption></figure>
+<p>The advantage of the tree representation is this: Suppose we want to check
+whether a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is contained in a set.  We begin by comparing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> with
+the entry in the top node.  If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is less than this, we know that we need
+only search the left subtree; if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is greater, we need only search the
+right subtree.  Now, if the tree is “balanced,” each of these subtrees will
+be about half the size of the original.  Thus, in one step we have reduced the
+problem of searching a tree of size <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> to searching a tree of size <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mn>2</mn>
+  </mrow>
+</math>.
+Since the size of the tree is halved at each step, we should expect that the
+number of steps needed to search a tree of size <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> grows as
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.<a class="rfn" href="#fn-0054-1" id="fr-0054-1" aria-label="Note 1"><sup>1</sup></a> For large sets, this will be a
+significant speedup over the previous representations.
+</p>
+<p>We can represent trees by using lists.  Each node will be a list of three
+items: the entry at the node, the left subtree, and the right subtree.  A left
+or a right subtree of the empty list will indicate that there is no subtree
+connected there.  We can describe this representation by the following
+procedures:<a class="rfn" href="#fn-0054-2" id="fr-0054-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (entry tree) (car tree))
+(define (left-branch tree) (cadr tree))
+(define (right-branch tree) (caddr tree))
+(define (make-tree entry left right)
+  (list entry left right))</pre>
+<p>Now we can write the <code>element-of-set?</code> procedure using the strategy
+described above:
+</p>
+<pre class="lisp">(define (element-of-set? x set)
+  (cond ((null? set) false)
+        ((= x (entry set)) true)
+        ((&lt; x (entry set))
+         (element-of-set? 
+          x 
+          (left-branch set)))
+        ((&gt; x (entry set))
+         (element-of-set? 
+          x 
+          (right-branch set)))))</pre>
+<p>Adjoining an item to a set is implemented similarly and also requires
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> steps.  To adjoin an item <code>x</code>, we compare
+<code>x</code> with the node entry to determine whether <code>x</code> should be added to
+the right or to the left branch, and having adjoined <code>x</code> to the
+appropriate branch we piece this newly constructed branch together with the
+original entry and the other branch.  If <code>x</code> is equal to the entry, we
+just return the node.  If we are asked to adjoin <code>x</code> to an empty tree, we
+generate a tree that has <code>x</code> as the entry and empty right and left
+branches.  Here is the procedure:
+</p>
+<pre class="lisp">(define (adjoin-set x set)
+  (cond ((null? set) (make-tree x '() '()))
+        ((= x (entry set)) set)
+        ((&lt; x (entry set))
+         (make-tree 
+          (entry set)
+          (adjoin-set x (left-branch set))
+          (right-branch set)))
+        ((&gt; x (entry set))
+         (make-tree
+          (entry set)
+          (left-branch set)
+          (adjoin-set x (right-branch set))))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0054-1"><p>Halving the size of the problem at each
+step is the distinguishing characteristic of logarithmic growth, as we saw with
+the fast-exponentiation algorithm of <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e4" target="_blank" rel="noopener">1.2.4</a> and the half-interval
+search method of <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3_002e3" target="_blank" rel="noopener">1.3.3</a>. <a class="rback" href="#fr-0054-1" aria-label="Back to text">↩</a></p></li><li id="fn-0054-2"><p>We are representing sets in terms of trees, and trees in
+terms of lists—in effect, a data abstraction built upon a data abstraction.
+We can regard the procedures <code>entry</code>, <code>left-branch</code>,
+<code>right-branch</code>, and <code>make-tree</code> as a way of isolating the abstraction
+of a “binary tree” from the particular way we might wish to represent such a
+tree in terms of list structure. <a class="rback" href="#fr-0054-2" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,106 @@
+<h4 class="rsec"><span id="r0005-g_t1_002e1_002e4"></span><span class="rnum">1.1.4</span> Compound Procedures</h4>
+<p>We have identified in Lisp some of the elements that must appear in any
+powerful programming language:
+</p>
+<ul>
+<li> Numbers and arithmetic operations are primitive data and procedures.
+
+</li><li> Nesting of combinations provides a means of combining operations.
+
+</li><li> Definitions that associate names with values provide a limited means of
+abstraction.
+
+</li></ul>
+<p>Now we will learn about 
+<em>procedure definitions</em>, a much more powerful
+abstraction technique by which a compound operation can be given a name and
+then referred to as a unit.
+</p>
+<p>We begin by examining how to express the idea of “squaring.”  We might say,
+“To square something, multiply it by itself.”  This is expressed in our
+language as
+</p>
+<pre class="lisp">(define (square x) (* x x))</pre>
+<p>We can understand this in the following way:
+</p>
+<pre class="example">(define (square x)    (*       x       x))
+  |      |      |      |       |       |
+ To square something, multiply it by itself.</pre>
+<p>We have here a 
+<em>compound procedure</em>, which has been given the name
+<code>square</code>.  The procedure represents the operation of multiplying something
+by itself.  The thing to be multiplied is given a local name, <code>x</code>, which
+plays the same role that a pronoun plays in natural language.  Evaluating the
+definition creates this compound procedure and associates it with the name
+<code>square</code>.<a class="rfn" href="#fn-0005-1" id="fr-0005-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>The general form of a procedure definition is
+</p>
+<pre class="lisp">(define (⟨name⟩ ⟨formal parameters⟩) ⟨body⟩)</pre>
+<p>The <code>⟨</code><var>name</var><code>⟩</code> is a symbol to be associated with the procedure definition in
+the environment.<a class="rfn" href="#fn-0005-2" id="fr-0005-2" aria-label="Note 2"><sup>2</sup></a> The <code>⟨</code><var>formal parameters</var><code>⟩</code> 
+are the names used within the body of the procedure to refer to
+the corresponding arguments of the procedure.  The <code>⟨</code><var>body</var><code>⟩</code> is an
+expression that will yield the value of the procedure application when the
+formal parameters are replaced by the actual arguments to which the procedure
+is applied.<a class="rfn" href="#fn-0005-3" id="fr-0005-3" aria-label="Note 3"><sup>3</sup></a>  The <code>⟨</code><var>name</var><code>⟩</code> and
+the <code>⟨</code><var>formal parameters</var><code>⟩</code> are grouped within parentheses, just as they
+would be in an actual call to the procedure being defined.
+</p>
+<p>Having defined <code>square</code>, we can now use it:
+</p>
+<pre class="lisp">(square 21)
+<i>441</i>
+
+(square (+ 2 5))
+<i>49</i>
+
+(square (square 3))
+<i>81</i></pre>
+<p>We can also use <code>square</code> as a building block in defining other procedures.
+For example, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>x</mi>
+    <mn>2</mn>
+  </msup>
+  <mo>+</mo>
+  <msup>
+    <mi>y</mi>
+    <mn>2</mn>
+  </msup>
+</math> can be expressed as
+</p>
+<pre class="lisp">(+ (square x) (square y))</pre>
+<p>We can easily define a procedure <code>sum-of-squares</code> that, given any two
+numbers as arguments, produces the sum of their squares:
+</p>
+<pre class="lisp">(define (sum-of-squares x y)
+  (+ (square x) (square y)))
+
+(sum-of-squares 3 4)
+<i>25</i></pre>
+<p>Now we can use <code>sum-of-squares</code> as a building block in constructing
+further procedures:
+</p>
+<pre class="lisp">(define (f a)
+  (sum-of-squares (+ a 1) (* a 2)))
+
+(f 5)
+<i>136</i></pre>
+<p>Compound procedures are used in exactly the same way as primitive procedures.
+Indeed, one could not tell by looking at the definition of
+<code>sum-of-squares</code> given above whether <code>square</code> was built into the
+interpreter, like <code>+</code> and <code>*</code>, or defined as a compound procedure.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0005-1"><p>Observe that there are two different operations being
+combined here: we are creating the procedure, and we are giving it the name
+<code>square</code>.  It is possible, indeed important, to be able to separate these
+two notions—to create procedures without naming them, and to give names to
+procedures that have already been created.  We will see how to do this in
+<a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3_002e2" target="_blank" rel="noopener">1.3.2</a>. <a class="rback" href="#fr-0005-1" aria-label="Back to text">↩</a></p></li><li id="fn-0005-2"><p>Throughout this book, we will describe the general
+syntax of expressions by using italic symbols delimited by angle
+brackets—e.g., <code>⟨</code><var>name</var><code>⟩</code>—to denote the “slots” in the expression to be
+filled in when such an expression is actually used. <a class="rback" href="#fr-0005-2" aria-label="Back to text">↩</a></p></li><li id="fn-0005-3"><p>More generally, the body of the procedure can be a
+sequence of expressions.  In this case, the interpreter evaluates each
+expression in the sequence in turn and returns the value of the final
+expression as the value of the procedure application. <a class="rback" href="#fr-0005-3" aria-label="Back to text">↩</a></p></li></ol></aside>

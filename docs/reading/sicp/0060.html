@@ -1,0 +1,448 @@
+<h4 class="rsec"><span id="r0060-g_t2_002e4_002e1"></span><span class="rnum">2.4.1</span> Representations for Complex Numbers</h4>
+<p>We will develop a system that performs arithmetic operations on complex numbers
+as a simple but unrealistic example of a program that uses generic operations.
+We begin by discussing two plausible representations for complex numbers as
+ordered pairs: rectangular form (real part and imaginary part) and polar form
+(magnitude and angle).<a class="rfn" href="#fn-0060-1" id="fr-0060-1" aria-label="Note 1"><sup>1</sup></a>  
+Section <a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4_002e2" target="_blank" rel="noopener">2.4.2</a> will show how both representations can be made to coexist in a
+single system through the use of type tags and generic operations.
+</p>
+<p>Like rational numbers, complex numbers are naturally represented as ordered
+pairs.  The set of complex numbers can be thought of as a two-dimensional space
+with two orthogonal axes, the “real” axis and the “imaginary” axis. (See
+<a href="#r0060-Figure-2_002e20">Figure 2.20</a>.)  From this point of view, the complex number 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>z</mi>
+    <mo>=</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>i</mi>
+    <mi>y</mi>
+  </mrow>
+</math> (where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>i</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mspace width="0.1em"/>
+        <mn>2</mn>
+      </mrow>
+    </msup>
+    <mo>=</mo>
+    <mtext>−1</mtext>
+  </mrow>
+</math>) can be thought of as the point in the plane
+whose real coordinate is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> and whose imaginary coordinate is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math>.
+Addition of complex numbers reduces in this representation to addition of
+coordinates:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <mtext>Real-part</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mtext>Real-part</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>+</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd>
+        <mtext>Real-part</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mtext>Imaginary-part</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>+</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mtext>Imaginary-part</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>+</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd></mtd>
+      <mtd>
+        <mtext>Imaginary-part</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+</p>
+<figure class="rfig" id="r0060-Figure-2_002e20"><img src="reading/sicp/fig/chap2/Fig2.20.std.svg" alt="Figure 2.20" width="468" height="277" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.20:</strong> Complex numbers as points in the plane.</p>
+</figcaption></figure>
+<p>When multiplying complex numbers, it is more natural to think in terms of
+representing a complex number in polar form, as a magnitude and an angle (<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>r</mi>
+</math>
+and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> in <a href="#r0060-Figure-2_002e20">Figure 2.20</a>).  The product of two complex numbers is the
+vector obtained by stretching one complex number by the length of the other and
+then rotating it through the angle of the other:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <mtext>Magnitude</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>⋅</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mtext>Magnitude</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>⋅</mo>
+        <mtext>Magnitude</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mtext>Angle</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>⋅</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mtext>Angle</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>1</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>+</mo>
+        <mtext>Angle</mtext>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>z</mi>
+          <mn>2</mn>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+</p>
+<p>Thus, there are two different representations for complex numbers, which are
+appropriate for different operations.  Yet, from the viewpoint of someone
+writing a program that uses complex numbers, the principle of data abstraction
+suggests that all the operations for manipulating complex numbers should be
+available regardless of which representation is used by the computer.  For
+example, it is often useful to be able to find the magnitude of a complex
+number that is specified by rectangular coordinates.  Similarly, it is often
+useful to be able to determine the real part of a complex number that is
+specified by polar coordinates.
+</p>
+<p>To design such a system, we can follow the same data-abstraction strategy we
+followed in designing the rational-number package in <a href="https://sarabander.github.io/sicp/html/2_002e1.xhtml#g_t2_002e1_002e1" target="_blank" rel="noopener">2.1.1</a>.
+Assume that the operations on complex numbers are implemented in terms of four
+selectors: <code>real-part</code>, <code>imag-part</code>, <code>magnitude</code>, and
+<code>angle</code>.  Also assume that we have two procedures for constructing complex
+numbers: <code>make-from-real-imag</code> returns a complex number with specified
+real and imaginary parts, and <code>make-from-mag-ang</code> returns a complex number
+with specified magnitude and angle.  These procedures have the property that,
+for any complex number <code>z</code>, both
+</p>
+<pre class="lisp">(make-from-real-imag (real-part z) 
+                     (imag-part z))</pre>
+<p>and
+</p>
+<pre class="lisp">(make-from-mag-ang (magnitude z) 
+                   (angle z))</pre>
+<p>produce complex numbers that are equal to <code>z</code>.
+</p>
+<p>Using these constructors and selectors, we can implement arithmetic on complex
+numbers using the “abstract data” specified by the constructors and
+selectors, just as we did for rational numbers in <a href="https://sarabander.github.io/sicp/html/2_002e1.xhtml#g_t2_002e1_002e1" target="_blank" rel="noopener">2.1.1</a>.  As
+shown in the formulas above, we can add and subtract complex numbers in terms
+of real and imaginary parts while multiplying and dividing complex numbers in
+terms of magnitudes and angles:
+</p>
+<pre class="lisp">(define (add-complex z1 z2)
+  (make-from-real-imag 
+   (+ (real-part z1) (real-part z2))
+   (+ (imag-part z1) (imag-part z2))))
+
+(define (sub-complex z1 z2)
+  (make-from-real-imag 
+   (- (real-part z1) (real-part z2))
+   (- (imag-part z1) (imag-part z2))))
+
+(define (mul-complex z1 z2)
+  (make-from-mag-ang 
+   (* (magnitude z1) (magnitude z2))
+   (+ (angle z1) (angle z2))))
+
+(define (div-complex z1 z2)
+  (make-from-mag-ang 
+   (/ (magnitude z1) (magnitude z2))
+   (- (angle z1) (angle z2))))</pre>
+<p>To complete the complex-number package, we must choose a representation and we
+must implement the constructors and selectors in terms of primitive numbers and
+primitive list structure.  There are two obvious ways to do this: We can
+represent a complex number in “rectangular form” as a pair (real part,
+imaginary part) or in “polar form” as a pair (magnitude, angle).  Which shall
+we choose?
+</p>
+<p>In order to make the different choices concrete, imagine that there are two
+programmers, Ben Bitdiddle and Alyssa P. Hacker, who are independently
+designing representations for the complex-number system.  Ben chooses to
+represent complex numbers in rectangular form.  With this choice, selecting the
+real and imaginary parts of a complex number is straightforward, as is
+constructing a complex number with given real and imaginary parts.  To find the
+magnitude and the angle, or to construct a complex number with a given
+magnitude and angle, he uses the trigonometric relations
+</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <mi>x</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mi>r</mi>
+        <mi>cos</mi>
+        <mo>⁡</mo>
+        <mi>A</mi>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>y</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mi>r</mi>
+        <mi>sin</mi>
+        <mo>⁡</mo>
+        <mi>A</mi>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>r</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <msqrt>
+          <msup>
+            <mi>x</mi>
+            <mn>2</mn>
+          </msup>
+          <mo>+</mo>
+          <msup>
+            <mi>y</mi>
+            <mn>2</mn>
+          </msup>
+          <mo>,</mo>
+        </msqrt>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>A</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mi>arctan</mi>
+        <mo>⁡</mo>
+        <mo stretchy="false">(</mo>
+        <mi>y</mi>
+        <mo>,</mo>
+        <mi>x</mi>
+        <mo stretchy="false">)</mo>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+<p>which relate the real and imaginary parts <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> to the magnitude and
+the angle <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>r</mi>
+    <mo>,</mo>
+    <mi>A</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.<a class="rfn" href="#fn-0060-2" id="fr-0060-2" aria-label="Note 2"><sup>2</sup></a>  Ben’s
+representation is therefore given by the following selectors and constructors:
+</p>
+<pre class="lisp">(define (real-part z) (car z))
+(define (imag-part z) (cdr z))
+
+(define (magnitude z)
+  (sqrt (+ (square (real-part z)) 
+           (square (imag-part z)))))
+
+(define (angle z)
+  (atan (imag-part z) (real-part z)))
+
+(define (make-from-real-imag x y) 
+  (cons x y))
+
+(define (make-from-mag-ang r a)
+  (cons (* r (cos a)) (* r (sin a))))</pre>
+<p>Alyssa, in contrast, chooses to represent complex numbers in polar form.  For
+her, selecting the magnitude and angle is straightforward, but she has to use
+the trigonometric relations to obtain the real and imaginary parts.  Alyssa’s
+representation is:
+</p>
+<pre class="lisp">(define (real-part z)
+  (* (magnitude z) (cos (angle z))))
+
+(define (imag-part z)
+  (* (magnitude z) (sin (angle z))))
+
+(define (magnitude z) (car z))
+(define (angle z) (cdr z))
+
+(define (make-from-real-imag x y)
+  (cons (sqrt (+ (square x) (square y)))
+        (atan y x)))
+
+(define (make-from-mag-ang r a) 
+  (cons r a))</pre>
+<p>The discipline of data abstraction ensures that the same implementation of
+<code>add-complex</code>, <code>sub-complex</code>, <code>mul-complex</code>, and
+<code>div-complex</code> will work with either Ben’s representation or Alyssa’s
+representation.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0060-1"><p>In actual computational systems, rectangular
+form is preferable to polar form most of the time because of roundoff errors in
+conversion between rectangular and polar form.  This is why the complex-number
+example is unrealistic.  Nevertheless, it provides a clear illustration of the
+design of a system using generic operations and a good introduction to the more
+substantial systems to be developed later in this chapter. <a class="rback" href="#fr-0060-1" aria-label="Back to text">↩</a></p></li><li id="fn-0060-2"><p>The arctangent function referred to here,
+computed by Scheme’s <code>atan</code> procedure, is defined so as to take two
+arguments <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> and to return the angle whose tangent is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>x</mi>
+  </mrow>
+</math>.
+The signs of the arguments determine the quadrant of the angle. <a class="rback" href="#fr-0060-2" aria-label="Back to text">↩</a></p></li></ol></aside>

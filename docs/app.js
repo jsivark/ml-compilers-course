@@ -130,7 +130,7 @@
     });
     document.querySelectorAll("[data-part-progress]").forEach(function (el) {
       var ids = el.dataset.partProgress.split(","), k = ids.filter(function (i) { return done[i]; }).length;
-      el.textContent = k ? k + "/" + ids.length : "";
+      el.textContent = k ? k + " of " + ids.length + " done" : "";
     });
     var b = document.querySelector(".mark");
     if (b) { var on = !!done[b.dataset.mod]; b.classList.toggle("on", on); b.textContent = on ? "✓ Done" : "Mark module done"; }
@@ -139,10 +139,34 @@
     var b = e.target.closest(".mark");
     if (!b) return;
     done[b.dataset.mod] = !done[b.dataset.mod];
-    store.set("done", done);
+    store.set("done", done); store.set("last", +b.dataset.mod);
     paintProgress();
   });
   paintProgress();
+
+  // ---------- front page: continue where you left off ----------
+  (function () {
+    var box = document.querySelector("[data-continue]"); if (!box) return;
+    var pd = store.get("pdone", {}), last = store.get("last", null);
+    var links = Array.prototype.slice.call(document.querySelectorAll("#modules a[data-mod][data-steps]"));
+    var started = last !== null || Object.keys(done).some(function (k) { return done[k]; }) || Object.keys(pd).length;
+    if (!started || !links.length) return;
+    var from = 0;
+    if (last !== null) links.forEach(function (a, n) { if (+a.dataset.mod === +last) from = n; });
+    var pick = null;
+    for (var n = from; n < links.length && !pick; n++) if (!done[links[n].dataset.mod]) pick = links[n];
+    for (n = 0; n < links.length && !pick; n++) if (!done[links[n].dataset.mod]) pick = links[n];
+    if (!pick) { box.innerHTML = "Every module is marked done. Congratulations."; box.hidden = false; return; }
+    var id = pick.dataset.mod, ns = +pick.dataset.steps, np = +pick.dataset.psteps, hash = "", where = "";
+    for (var j = 0; j < ns; j++) if (!pd[id + ":s" + j]) { hash = "#s" + (j + 1); where = "step " + (j + 1) + " of " + ns; break; }
+    if (!hash) for (j = 0; j < np; j++) if (!pd[id + ":p" + j]) { hash = "#p" + (j + 1); where = "project step " + (j + 1) + " of " + np; break; }
+    var a = document.createElement("a"); a.href = pick.getAttribute("href") + hash; a.innerHTML = pick.innerHTML;
+    box.textContent = "";
+    var l = document.createElement("span"); l.className = "cont-l"; l.textContent = "Continue where you left off"; box.appendChild(l);
+    box.appendChild(a);
+    if (where) { var w = document.createElement("span"); w.className = "cont-w"; w.textContent = where; box.appendChild(w); }
+    box.hidden = false;
+  })();
 
   // ---------- "Ready to move on" checkboxes ----------
   var ready = store.get("ready", {});
@@ -156,7 +180,7 @@
   }
   boxes.forEach(function (x) {
     x.checked = !!ready[x.dataset.k];
-    x.addEventListener("change", function () { if (x.checked) ready[x.dataset.k] = true; else delete ready[x.dataset.k]; store.set("ready", ready); paintReady(); });
+    x.addEventListener("change", function () { if (x.checked) ready[x.dataset.k] = true; else delete ready[x.dataset.k]; store.set("ready", ready); store.set("last", +x.dataset.k.split(":")[0]); paintReady(); });
   });
   paintReady();
 
@@ -293,7 +317,7 @@
       btns.forEach(function (b) {
         b.addEventListener("click", function () {
           var k = b.dataset.k; if (pdone[k]) delete pdone[k]; else pdone[k] = true;
-          store.set("pdone", pdone); paint(true);
+          store.set("pdone", pdone); store.set("last", +k.split(":")[0]); paint(true);
           // finishing a step closes it and opens the next unfinished one
           var li = b.closest(".pstep");
           if (pdone[k]) { li.querySelector("details").open = false;
@@ -327,6 +351,102 @@
       cnt.textContent = w.length ? n + " of " + tips.length + " tips" : tips.length + " tips";
       none.hidden = n > 0;
     });
+  })();
+
+  // ---------- daily reading card: today's SICP part in full, plus a Feynman chapter link ----------
+  // A part is shown until it is marked read; the next one appears from the following day.
+  (function () {
+    var box = document.querySelector("[data-daily]"); if (!box || !window.fetch) return;
+    var today = new Date().toLocaleDateString("en-CA");          // local yyyy-mm-dd
+    var st = store.get("daily", null) || { i: 0, done: null, f: 0, fdone: null, log: [] };
+    if (st.done && st.done < today) { st.i++; st.done = null; }
+    if (st.fdone && st.fdone < today) { st.f++; st.fdone = null; }
+    store.set("daily", st);
+    var R = base + "reading/";
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    Promise.all([fetch(R + "sicp/index.json").then(function (r) { return r.json(); }),
+                 fetch(R + "feynman.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })])
+    .then(function (res) {
+      var bk = res[0], fy = res[1], parts = bk.parts || [];
+      if (st.i >= parts.length) { box.appendChild(el("p", "d-fin", "You have read all of SICP, one part a day. Wonderful.")); box.hidden = false; return; }
+      var p = parts[st.i];
+      return fetch(R + "sicp/" + p.file).then(function (r) { return r.text(); }).then(function (frag) { render(bk, p, frag, fy); });
+    }).catch(function () { box.hidden = true; });
+
+    function streak() {
+      var w = el("span", "d-streak"); w.setAttribute("aria-label", "Days read this week");
+      for (var k = 6; k >= 0; k--) {
+        var d = new Date(); d.setDate(d.getDate() - k); var ds = d.toLocaleDateString("en-CA");
+        var dot = el("i", st.log.indexOf(ds) >= 0 ? "on" : ""); dot.title = ds; w.appendChild(dot);
+      }
+      return w;
+    }
+    function render(bk, p, frag, fy) {
+      box.textContent = "";
+      box.appendChild(el("span", "d-ribbon")).setAttribute("aria-hidden", "true");
+      var h = el("div", "d-h");
+      h.appendChild(el("span", "d-k", "Today's reading"));
+      h.appendChild(el("span", "d-day", "Day " + (st.i + 1) + " of " + bk.parts.length));
+      h.appendChild(streak());
+      box.appendChild(h);
+      var src = el("p", "d-src");
+      src.appendChild(el("span", "d-lam", "λ")).setAttribute("aria-hidden", "true");
+      src.appendChild(document.createTextNode("SICP · " + (p.sec.indexOf(".") < 0 ? "Chapter " : "§") + p.sec + (p.of > 1 ? " · part " + p.part + " of " + p.of : "") + " · about " + Math.max(1, Math.round(p.words / 230)) + " min"));
+      box.appendChild(src);
+      box.appendChild(el("h3", "d-t", p.title));
+      var body = el("div", "d-body"); body.innerHTML = frag; box.appendChild(body);   // our own build output, sanitised at build time
+      var more = el("button", "d-more", "Read today's part"); more.type = "button"; more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", function () {
+        var open = box.classList.toggle("open"); more.setAttribute("aria-expanded", open);
+        more.textContent = open ? "Fold it away" : "Read today's part";
+        if (!open) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
+      var foot = el("div", "d-foot");
+      var done = el("button", "d-done"); done.type = "button";
+      var note = el("span", "d-note");
+      function paintDone() {
+        var on = st.done === today;
+        box.classList.toggle("read", on);
+        done.textContent = on ? "Read ✓" : "Mark as read"; done.setAttribute("aria-pressed", on);
+        note.textContent = on ? "The next part arrives tomorrow." : "";
+      }
+      done.addEventListener("click", function () {
+        if (st.done === today) { st.done = null; st.log = st.log.filter(function (d) { return d !== today; }); }
+        else { st.done = today; if (st.log.indexOf(today) < 0) st.log.push(today); st.log = st.log.slice(-60); }
+        store.set("daily", st); paintDone();
+        var s2 = streak(); box.querySelector(".d-streak").replaceWith(s2);
+      });
+      foot.appendChild(more); foot.appendChild(done); foot.appendChild(note);
+      box.appendChild(foot);
+      paintDone();
+      if (fy && fy.chapters && st.f < fy.chapters.length) {
+        var c = fy.chapters[st.f], f = el("div", "d-feyn");
+        f.appendChild(el("span", "d-k", "Also today · Feynman"));
+        var a = el("a", "d-fa", "Vol. " + c.vol + " · Ch. " + c.ch + " · " + c.title); a.href = c.url; a.target = "_blank"; a.rel = "noopener";
+        a.appendChild(el("span", "", " ↗")).setAttribute("aria-hidden", "true");
+        f.appendChild(a);
+        var lab = el("label", "d-fl"), cb = el("input"); cb.type = "checkbox"; cb.checked = st.fdone === today;
+        lab.appendChild(cb); lab.appendChild(el("span", "", "Finished this chapter"));
+        cb.addEventListener("change", function () { st.fdone = cb.checked ? today : null; store.set("daily", st); });
+        f.appendChild(lab);
+        f.appendChild(el("span", "d-fn", "Chapter " + (st.f + 1) + " of " + fy.chapters.length + " · read it on Caltech's site; the next chapter shows the day after you tick it."));
+        box.appendChild(f);
+      }
+      var lic = el("p", "d-lic");
+      lic.innerHTML = 'SICP by Abelson, Sussman and Sussman, HTML edition by Andres Raba, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, adapted into daily parts · <a href="' + bk.source + '" target="_blank" rel="noopener">full book</a>. The Feynman Lectures © Caltech; linked, not copied.';
+      box.appendChild(lic);
+      box.hidden = false;
+    }
+  })();
+
+  // ---------- print: open every step, tip and section, then restore ----------
+  (function () {
+    var shut = [];
+    addEventListener("beforeprint", function () {
+      shut = Array.prototype.filter.call(document.querySelectorAll("details"), function (d) { return !d.open; });
+      shut.forEach(function (d) { d.open = true; });
+    });
+    addEventListener("afterprint", function () { shut.forEach(function (d) { d.open = false; }); shut = []; });
   })();
 
   // ---------- light/dark toggle ----------

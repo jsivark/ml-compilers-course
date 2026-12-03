@@ -1,0 +1,182 @@
+<h4 class="rsec"><span class="rnum">3.5.1</span> Streams Are Delayed Lists <span class="rpart">part 3 of 3</span></h4>
+<p><code>Stream-filter</code> now looks at the <code>stream-car</code> of this stream, 10,001,
+sees that this is not prime either, forces another <code>stream-cdr</code>, and so
+on, until <code>stream-enumerate-interval</code> yields the prime 10,007, whereupon
+<code>stream-filter</code>, according to its definition, returns
+</p>
+<pre class="lisp">(cons-stream 
+ (stream-car stream)
+ (stream-filter pred (stream-cdr stream)))</pre>
+<p>which in this case is
+</p>
+<pre class="lisp">(cons 10007
+      (delay
+        (stream-filter
+         prime?
+         (cons 10008
+               (delay
+                 (stream-enumerate-interval 
+                  10009 1000000))))))</pre>
+<p>This result is now passed to <code>stream-cdr</code> in our original expression.
+This forces the delayed <code>stream-filter</code>, which in turn keeps forcing the
+delayed <code>stream-enumerate-interval</code> until it finds the next prime, which
+is 10,009.  Finally, the result passed to <code>stream-car</code> in our original
+expression is
+</p>
+<pre class="lisp">(cons 10009
+      (delay
+        (stream-filter
+         prime?
+         (cons 10010
+               (delay
+                 (stream-enumerate-interval 
+                  10011 1000000))))))</pre>
+<p><code>Stream-car</code> returns 10,009, and the computation is complete.  Only as
+many integers were tested for primality as were necessary to find the second
+prime, and the interval was enumerated only as far as was necessary to feed the
+prime filter.
+</p>
+<p>In general, we can think of delayed evaluation as “demand-driven”
+programming, whereby each stage in the stream process is activated only enough
+to satisfy the next stage.  What we have done is to decouple the actual order
+of events in the computation from the apparent structure of our procedures.  We
+write procedures as if the streams existed “all at once” when, in reality,
+the computation is performed incrementally, as in traditional programming
+styles.
+</p>
+<h5 class="rsub">Implementing <code>delay</code> and <code>force</code></h5>
+<p>Although <code>delay</code> and <code>force</code> may seem like mysterious operations,
+their implementation is really quite straightforward.  <code>Delay</code> must
+package an expression so that it can be evaluated later on demand, and we can
+accomplish this simply by treating the expression as the body of a procedure.
+<code>Delay</code> can be a special form such that
+</p>
+<pre class="lisp">(delay ⟨exp⟩)</pre>
+<p>is syntactic sugar for
+</p>
+<pre class="lisp">(lambda () ⟨exp⟩)</pre>
+<p><code>Force</code> simply calls the procedure (of no arguments) produced by
+<code>delay</code>, so we can implement <code>force</code> as a procedure:
+</p>
+<pre class="lisp">(define (force delayed-object)
+  (delayed-object))</pre>
+<p>This implementation suffices for <code>delay</code> and <code>force</code> to work as
+advertised, but there is an important optimization that we can include.  In
+many applications, we end up forcing the same delayed object many times.  This
+can lead to serious inefficiency in recursive programs involving streams.  (See
+<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e57" target="_blank" rel="noopener">Exercise 3.57</a>.)  The solution is to build delayed objects so that the
+first time they are forced, they store the value that is computed.  Subsequent
+forcings will simply return the stored value without repeating the computation.
+In other words, we implement <code>delay</code> as a special-purpose memoized
+procedure similar to the one described in <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Exercise-3_002e27" target="_blank" rel="noopener">Exercise 3.27</a>.  One way to
+accomplish this is to use the following procedure, which takes as argument a
+procedure (of no arguments) and returns a memoized version of the procedure.
+The first time the memoized procedure is run, it saves the computed result.  On
+subsequent evaluations, it simply returns the result.
+</p>
+<pre class="lisp">(define (memo-proc proc)
+  (let ((already-run? false) (result false))
+    (lambda ()
+      (if (not already-run?)
+          (begin (set! result (proc))
+                 (set! already-run? true)
+                 result)
+          result))))</pre>
+<p><code>Delay</code> is then defined so that <code>(delay ⟨<var>exp</var>⟩)</code> is equivalent
+to
+</p>
+<pre class="lisp">(memo-proc (lambda () ⟨exp⟩))</pre>
+<p>and <code>force</code> is as defined previously.<a class="rfn" href="#fn-0107-1" id="fr-0107-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<blockquote>
+<p><strong><span id="r0107-Exercise-3_002e50"></span>Exercise 3.50:</strong> Complete the following
+definition, which generalizes <code>stream-map</code> to allow procedures that take
+multiple arguments, analogous to <code>map</code> in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e1" target="_blank" rel="noopener">2.2.1</a>, 
+<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Footnote-78" target="_blank" rel="noopener">Footnote 78</a>.
+</p>
+<pre class="lisp">(define (stream-map proc . argstreams)
+  (if (⟨??⟩ (car argstreams))
+      the-empty-stream
+      (⟨??⟩
+       (apply proc (map ⟨??⟩ argstreams))
+       (apply stream-map
+              (cons proc 
+                    (map ⟨??⟩ 
+                         argstreams))))))</pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0107-Exercise-3_002e51"></span>Exercise 3.51:</strong> In order to take a closer look at
+delayed evaluation, we will use the following procedure, which simply returns
+its argument after printing it:
+</p>
+<pre class="lisp">(define (show x)
+  (display-line x)
+  x)</pre>
+
+<p>What does the interpreter print in response to evaluating each expression in
+the following sequence?<a class="rfn" href="#fn-0107-2" id="fr-0107-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define x 
+  (stream-map 
+   show 
+   (stream-enumerate-interval 0 10)))
+
+(stream-ref x 5)
+(stream-ref x 7)</pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0107-Exercise-3_002e52"></span>Exercise 3.52:</strong> Consider the sequence of
+expressions
+</p>
+<pre class="lisp">(define sum 0)
+
+(define (accum x)
+  (set! sum (+ x sum))
+  sum)
+
+(define seq 
+  (stream-map 
+   accum 
+   (stream-enumerate-interval 1 20)))
+
+(define y (stream-filter even? seq))
+
+(define z 
+  (stream-filter 
+   (lambda (x) 
+     (= (remainder x 5) 0)) seq))
+
+(stream-ref y 7)
+(display-stream z)</pre>
+
+<p>What is the value of <code>sum</code> after each of the above expressions is
+evaluated?  What is the printed response to evaluating the <code>stream-ref</code>
+and <code>display-stream</code> expressions?  Would these responses differ if we had
+implemented <code>(delay ⟨<var>exp</var>⟩)</code> simply as <code>(lambda () ⟨<var>exp</var>⟩)</code>
+without using the optimization provided by <code>memo-proc</code>?  Explain.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0107-1"><p>There are many possible
+implementations of streams other than the one described in this section.
+Delayed evaluation, which is the key to making streams practical, was inherent
+in Algol 60’s 
+<em>call-by-name</em> parameter-passing method.  The use of this
+mechanism to implement streams was first described by <a href="https://sarabander.github.io/sicp/html/References.xhtml#Landin-_00281965_0029" target="_blank" rel="noopener">Landin (1965)</a>.  Delayed
+evaluation for streams was introduced into Lisp by <a href="https://sarabander.github.io/sicp/html/References.xhtml#Friedman-and-Wise-_00281976_0029" target="_blank" rel="noopener">Friedman and Wise (1976)</a>. In
+their implementation, <code>cons</code> always delays evaluating its arguments, so
+that lists automatically behave as streams.  The memoizing optimization is also
+known as 
+<em>call-by-need</em>.  The Algol community would refer to our
+original delayed objects as 
+<em>call-by-name thunks</em> and to the optimized
+versions as 
+<em>call-by-need thunks</em>. <a class="rback" href="#fr-0107-1" aria-label="Back to text">↩</a></p></li><li id="fn-0107-2"><p>Exercises such as <a href="#r0107-Exercise-3_002e51">Exercise 3.51</a> and
+<a href="#r0107-Exercise-3_002e52">Exercise 3.52</a> are valuable for testing our understanding of how
+<code>delay</code> works.  On the other hand, intermixing delayed evaluation with
+printing—and, even worse, with assignment—is extremely confusing, and
+instructors of courses on computer languages have traditionally tormented their
+students with examination questions such as the ones in this section.  Needless
+to say, writing programs that depend on such subtleties is odious programming
+style.  Part of the power of stream processing is that it lets us ignore the
+order in which events actually happen in our programs.  Unfortunately, this is
+precisely what we cannot afford to do in the presence of assignment, which
+forces us to be concerned with time and change. <a class="rback" href="#fr-0107-2" aria-label="Back to text">↩</a></p></li></ol></aside>

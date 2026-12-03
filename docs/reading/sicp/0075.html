@@ -1,0 +1,158 @@
+<h4 class="rsec"><span id="r0075-g_t3_002e1_002e1"></span><span class="rnum">3.1.1</span> Local State Variables <span class="rpart">part 1 of 2</span></h4>
+<p>To illustrate what we mean by having a computational object with time-varying
+state, let us model the situation of withdrawing money from a bank account.  We
+will do this using a procedure <code>withdraw</code>, which takes as argument an
+<code>amount</code> to be withdrawn.  If there is enough money in the account to
+accommodate the withdrawal, then <code>withdraw</code> should return the balance
+remaining after the withdrawal.  Otherwise, <code>withdraw</code> should return the
+message <em>Insufficient funds</em>. For example, if we begin with $100 in the
+account, we should obtain the following sequence of responses using
+<code>withdraw</code>:
+</p>
+<pre class="lisp">(withdraw 25)
+<i>75</i>
+
+(withdraw 25)
+<i>50</i>
+
+(withdraw 60)
+<i>"Insufficient funds"</i>
+
+(withdraw 15)
+<i>35</i></pre>
+<p>Observe that the expression <code>(withdraw 25)</code>, evaluated twice, yields
+different values.  This is a new kind of behavior for a procedure.  Until now,
+all our procedures could be viewed as specifications for computing mathematical
+functions.  A call to a procedure computed the value of the function applied to
+the given arguments, and two calls to the same procedure with the same
+arguments always produced the same result.<a class="rfn" href="#fn-0075-1" id="fr-0075-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>To implement <code>withdraw</code>, we can use a variable <code>balance</code> to indicate
+the balance of money in the account and define <code>withdraw</code> as a procedure
+that accesses <code>balance</code>.  The <code>withdraw</code> procedure checks to see if
+<code>balance</code> is at least as large as the requested <code>amount</code>.  If so,
+<code>withdraw</code> decrements <code>balance</code> by <code>amount</code> and returns the new
+value of <code>balance</code>.  Otherwise, <code>withdraw</code> returns the
+<em>Insufficient funds</em> message.  Here are the definitions of <code>balance</code>
+and <code>withdraw</code>:
+</p>
+<pre class="lisp">(define balance 100)
+
+(define (withdraw amount)
+  (if (&gt;= balance amount)
+      (begin (set! balance (- balance amount))
+             balance)
+      "Insufficient funds"))</pre>
+<p>Decrementing <code>balance</code> is accomplished by the expression
+</p>
+<pre class="lisp">(set! balance (- balance amount))</pre>
+<p>This uses the <code>set!</code> special form, whose syntax is
+</p>
+<pre class="lisp">(set! ⟨name⟩ ⟨new-value⟩)</pre>
+<p>Here <code>⟨</code><var>name</var><code>⟩</code> is a symbol and <code>⟨</code><var>new-value</var><code>⟩</code> is any expression.
+<code>Set!</code> changes <code>⟨</code><var>name</var><code>⟩</code> so that its value is the result obtained by
+evaluating <code>⟨</code><var>new-value</var><code>⟩</code>.  In the case at hand, we are changing
+<code>balance</code> so that its new value will be the result of subtracting
+<code>amount</code> from the previous value of <code>balance</code>.<a class="rfn" href="#fn-0075-2" id="fr-0075-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p><code>Withdraw</code> also uses the <code>begin</code> special form to cause two
+expressions to be evaluated in the case where the <code>if</code> test is true: first
+decrementing <code>balance</code> and then returning the value of <code>balance</code>.  In
+general, evaluating the expression
+</p>
+<pre class="lisp">(begin ⟨exp₁⟩ ⟨exp₂⟩ … ⟨expₖ⟩)</pre>
+<p>causes the expressions <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>e</mi>
+    <mi>x</mi>
+    <msub>
+      <mi>p</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> through <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>e</mi>
+    <mi>x</mi>
+    <msub>
+      <mi>p</mi>
+      <mi>k</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> to be evaluated
+in sequence and the value of the final expression <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>e</mi>
+    <mi>x</mi>
+    <msub>
+      <mi>p</mi>
+      <mi>k</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> to be
+returned as the value of the entire <code>begin</code> form.<a class="rfn" href="#fn-0075-3" id="fr-0075-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>Although <code>withdraw</code> works as desired, the variable <code>balance</code> presents
+a problem.  As specified above, <code>balance</code> is a name defined in the global
+environment and is freely accessible to be examined or modified by any
+procedure.  It would be much better if we could somehow make <code>balance</code>
+internal to <code>withdraw</code>, so that <code>withdraw</code> would be the only
+procedure that could access <code>balance</code> directly and any other procedure
+could access <code>balance</code> only indirectly (through calls to <code>withdraw</code>).
+This would more accurately model the notion that <code>balance</code> is a local
+state variable used by <code>withdraw</code> to keep track of the state of the
+account.
+</p>
+<p>We can make <code>balance</code> internal to <code>withdraw</code> by rewriting the
+definition as follows:
+</p>
+<pre class="lisp">(define new-withdraw
+  (let ((balance 100))
+    (lambda (amount)
+      (if (&gt;= balance amount)
+          (begin (set! balance 
+                       (- balance amount))
+                 balance)
+          "Insufficient funds"))))</pre>
+<p>What we have done here is use <code>let</code> to establish an environment with a
+local variable <code>balance</code>, bound to the initial value 100.  Within this
+local environment, we use <code>lambda</code> to create a procedure that takes
+<code>amount</code> as an argument and behaves like our previous <code>withdraw</code>
+procedure.  This procedure—returned as the result of evaluating the
+<code>let</code> expression—is <code>new-withdraw</code>, which behaves in precisely the
+same way as <code>withdraw</code> but whose variable <code>balance</code> is not accessible
+by any other procedure.<a class="rfn" href="#fn-0075-4" id="fr-0075-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0075-1"><p>Actually, this is not quite
+true.  One exception was the random-number generator in <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e6" target="_blank" rel="noopener">1.2.6</a>.
+Another exception involved the operation/type tables we introduced in 
+<a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4_002e3" target="_blank" rel="noopener">2.4.3</a>, where the values of two calls to <code>get</code> with the same
+arguments depended on intervening calls to <code>put</code>.  On the other hand,
+until we introduce assignment, we have no way to create such procedures
+ourselves. <a class="rback" href="#fr-0075-1" aria-label="Back to text">↩</a></p></li><li id="fn-0075-2"><p>The value of
+a <code>set!</code> expression is implementation-dependent.  <code>Set!</code> should be
+used only for its effect, not for its value.
+</p>
+<p>The name <code>set!</code> reflects a naming convention used in Scheme: Operations
+that change the values of variables (or that change data structures, as we will
+see in <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3" target="_blank" rel="noopener">3.3</a>) are given names that end with an exclamation point.
+This is similar to the convention of designating predicates by names that end
+with a question mark. <a class="rback" href="#fr-0075-2" aria-label="Back to text">↩</a></p></li><li id="fn-0075-3"><p>We have already
+used <code>begin</code> implicitly in our programs, because in Scheme the body of a
+procedure can be a sequence of expressions.  Also, the <code>⟨</code><var>consequent</var><code>⟩</code> part
+of each clause in a <code>cond</code> expression can be a sequence of expressions
+rather than a single expression. <a class="rback" href="#fr-0075-3" aria-label="Back to text">↩</a></p></li><li id="fn-0075-4"><p>In programming-language jargon, the variable
+<code>balance</code> is said to be 
+<em>encapsulated</em> within the
+<code>new-withdraw</code> procedure.  Encapsulation reflects the general
+system-design principle known as the 
+<em>hiding principle</em>: One can make a
+system more modular and robust by protecting parts of the system from each
+other; that is, by providing information access only to those parts of the
+system that have a “need to know.” <a class="rback" href="#fr-0075-4" aria-label="Back to text">↩</a></p></li></ol></aside>

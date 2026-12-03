@@ -1,0 +1,118 @@
+<h4 class="rsec"><span class="rnum">4.1.7</span> Separating Syntactic Analysis from Execution <span class="rpart">part 1 of 2</span></h4>
+<p>The evaluator implemented above is simple, but it is very inefficient, because
+the syntactic analysis of expressions is interleaved with their execution.
+Thus if a program is executed many times, its syntax is analyzed many times.
+Consider, for example, evaluating <code>(factorial 4)</code> using the following
+definition of <code>factorial</code>:
+</p>
+<pre class="lisp">(define (factorial n)
+  (if (= n 1)
+      1
+      (* (factorial (- n 1)) n)))</pre>
+<p>Each time <code>factorial</code> is called, the evaluator must determine that the
+body is an <code>if</code> expression and extract the predicate.  Only then can it
+evaluate the predicate and dispatch on its value.  Each time it evaluates the
+expression <code>(* (factorial (- n 1)) n)</code>, or the subexpressions
+<code>(factorial (- n 1))</code> and <code>(- n 1)</code>, the evaluator must perform the
+case analysis in <code>eval</code> to determine that the expression is an
+application, and must extract its operator and operands.  This analysis is
+expensive.  Performing it repeatedly is wasteful.
+</p>
+<p>We can transform the evaluator to be significantly more efficient by arranging
+things so that syntactic analysis is performed only once.<a class="rfn" href="#fn-0129-1" id="fr-0129-1" aria-label="Note 1"><sup>1</sup></a> We split <code>eval</code>, which takes an expression and an
+environment, into two parts.  The procedure <code>analyze</code> takes only the
+expression.  It performs the syntactic analysis and returns a new procedure,
+the 
+<em>execution procedure</em>, that encapsulates the work to be done in
+executing the analyzed expression.  The execution procedure takes an
+environment as its argument and completes the evaluation.  This saves work
+because <code>analyze</code> will be called only once on an expression, while the
+execution procedure may be called many times.
+</p>
+<p>With the separation into analysis and execution, <code>eval</code> now becomes
+</p>
+<pre class="lisp">(define (eval exp env) ((analyze exp) env))</pre>
+<p>The result of calling <code>analyze</code> is the execution procedure to be applied
+to the environment.  The <code>analyze</code> procedure is the same case analysis as
+performed by the original <code>eval</code> of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a>, except that the
+procedures to which we dispatch perform only analysis, not full evaluation:
+</p>
+<pre class="lisp">(define (analyze exp)
+  (cond ((self-evaluating? exp)
+         (analyze-self-evaluating exp))
+        ((quoted? exp) 
+         (analyze-quoted exp))
+        ((variable? exp) 
+         (analyze-variable exp))
+        ((assignment? exp) 
+         (analyze-assignment exp))
+        ((definition? exp) 
+         (analyze-definition exp))
+        ((if? exp) 
+         (analyze-if exp))
+        ((lambda? exp) 
+         (analyze-lambda exp))
+        ((begin? exp) 
+         (analyze-sequence 
+          (begin-actions exp)))
+        ((cond? exp) 
+         (analyze (cond-&gt;if exp)))
+        ((application? exp) 
+         (analyze-application exp))
+        (else
+         (error "Unknown expression 
+                 type: ANALYZE" 
+                exp))))</pre>
+<p>Here is the simplest syntactic analysis procedure, which handles
+self-evaluating expressions.  It returns an execution procedure that ignores
+its environment argument and just returns the expression:
+</p>
+<pre class="lisp">(define (analyze-self-evaluating exp)
+  (lambda (env) exp))</pre>
+<p>For a quoted expression, we can gain a little efficiency by extracting the text
+of the quotation only once, in the analysis phase, rather than in the execution
+phase.
+</p>
+<pre class="lisp">(define (analyze-quoted exp)
+  (let ((qval (text-of-quotation exp)))
+    (lambda (env) qval)))</pre>
+<p>Looking up a variable value must still be done in the execution phase, since
+this depends upon knowing the environment.<a class="rfn" href="#fn-0129-2" id="fr-0129-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (analyze-variable exp)
+  (lambda (env) 
+    (lookup-variable-value exp env)))</pre>
+<p><code>Analyze-assignment</code> also must defer actually setting the variable until
+the execution, when the environment has been supplied.  However, the fact that
+the <code>assignment-value</code> expression can be analyzed (recursively) during
+analysis is a major gain in efficiency, because the <code>assignment-value</code>
+expression will now be analyzed only once.  The same holds true for
+definitions.
+</p>
+<pre class="lisp">(define (analyze-assignment exp)
+  (let ((var (assignment-variable exp))
+        (vproc (analyze 
+                (assignment-value exp))))
+    (lambda (env)
+      (set-variable-value! 
+       var (vproc env) env)
+      'ok)))
+
+(define (analyze-definition exp)
+  (let ((var (definition-variable exp))
+        (vproc (analyze 
+                (definition-value exp))))
+    (lambda (env)
+      (define-variable! var (vproc env) env)
+      'ok)))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0129-1"><p>This
+technique is an integral part of the compilation process, which we shall
+discuss in <a href="https://sarabander.github.io/sicp/html/Chapter-5.xhtml#Chapter-5" target="_blank" rel="noopener">Chapter 5</a>.  Jonathan Rees wrote a Scheme interpreter like this
+in about 1982 for the T project (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Rees-and-Adams-1982" target="_blank" rel="noopener">Rees and Adams 1982</a>).  Marc <a href="https://sarabander.github.io/sicp/html/References.xhtml#Feeley-_00281986_0029" target="_blank" rel="noopener">Feeley (1986)</a> (see
+also <a href="https://sarabander.github.io/sicp/html/References.xhtml#Feeley-and-Lapalme-1987" target="_blank" rel="noopener">Feeley and Lapalme 1987</a>) independently invented this technique in his
+master’s thesis. <a class="rback" href="#fr-0129-1" aria-label="Back to text">↩</a></p></li><li id="fn-0129-2"><p>There is, however, an
+important part of the variable search that <em>can</em> be done as part of the
+syntactic analysis.  As we will show in <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#g_t5_002e5_002e6" target="_blank" rel="noopener">5.5.6</a>, one can determine
+the position in the environment structure where the value of the variable will
+be found, thus obviating the need to scan the environment for the entry that
+matches the variable. <a class="rback" href="#fr-0129-2" aria-label="Back to text">↩</a></p></li></ol></aside>

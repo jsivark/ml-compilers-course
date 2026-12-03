@@ -1,0 +1,147 @@
+<h4 class="rsec"><span id="r0140-g_t4_002e3_002e3"></span><span class="rnum">4.3.3</span> Implementing the Amb Evaluator <span class="rpart">part 1 of 3</span></h4>
+<p>The evaluation of an ordinary Scheme expression may return a value, may never
+terminate, or may signal an error.  In nondeterministic Scheme the evaluation
+of an expression may in addition result in the discovery of a dead end, in
+which case evaluation must backtrack to a previous choice point.  The
+interpretation of nondeterministic Scheme is complicated by this extra case.
+</p>
+<p>We will construct the <code>amb</code> evaluator for nondeterministic Scheme by
+modifying the analyzing evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e7" target="_blank" rel="noopener">4.1.7</a>.<a class="rfn" href="#fn-0140-1" id="fr-0140-1" aria-label="Note 1"><sup>1</sup></a>  As in the analyzing
+evaluator, evaluation of an expression is accomplished by calling an execution
+procedure produced by analysis of that expression.  The difference between the
+interpretation of ordinary Scheme and the interpretation of nondeterministic
+Scheme will be entirely in the execution procedures.
+</p>
+<h5 class="rsub">Execution procedures and continuations</h5>
+<p>Recall that the execution procedures for the ordinary evaluator take one
+argument: the environment of execution.  In contrast, the execution procedures
+in the <code>amb</code> evaluator take three arguments: the environment, and two
+procedures called 
+<em>continuation procedures</em>.  The evaluation of an
+expression will finish by calling one of these two continuations: If the
+evaluation results in a value, the 
+<em>success continuation</em> is called
+with that value; if the evaluation results in the discovery of a dead end, the
+
+<em>failure continuation</em> is called.  Constructing and calling appropriate
+continuations is the mechanism by which the nondeterministic evaluator
+implements backtracking.
+</p>
+<p>It is the job of the success continuation to receive a value and proceed with
+the computation.  Along with that value, the success continuation is passed
+another failure continuation, which is to be called subsequently if the use of
+that value leads to a dead end.
+</p>
+<p>It is the job of the failure continuation to try another branch of the
+nondeterministic process.  The essence of the nondeterministic language is in
+the fact that expressions may represent choices among alternatives.  The
+evaluation of such an expression must proceed with one of the indicated
+alternative choices, even though it is not known in advance which choices will
+lead to acceptable results.  To deal with this, the evaluator picks one of the
+alternatives and passes this value to the success continuation.  Together with
+this value, the evaluator constructs and passes along a failure continuation
+that can be called later to choose a different alternative.
+</p>
+<p>A failure is triggered during evaluation (that is, a failure continuation is
+called) when a user program explicitly rejects the current line of attack (for
+example, a call to <code>require</code> may result in execution of <code>(amb)</code>, an
+expression that always fails—see <a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#g_t4_002e3_002e1" target="_blank" rel="noopener">4.3.1</a>).  The failure
+continuation in hand at that point will cause the most recent choice point to
+choose another alternative.  If there are no more alternatives to be considered
+at that choice point, a failure at an earlier choice point is triggered, and so
+on.  Failure continuations are also invoked by the driver loop in response to a
+<code>try-again</code> request, to find another value of the expression.
+</p>
+<p>In addition, if a side-effect operation (such as assignment to a variable)
+occurs on a branch of the process resulting from a choice, it may be necessary,
+when the process finds a dead end, to undo the side effect before making a new
+choice.  This is accomplished by having the side-effect operation produce a
+failure continuation that undoes the side effect and propagates the failure.
+</p>
+<p>In summary, failure continuations are constructed by
+</p>
+<ul>
+<li> <code>amb</code> expressions—to provide a mechanism to make alternative choices if
+the current choice made by the <code>amb</code> expression leads to a dead end;
+
+</li><li> the top-level driver—to provide a mechanism to report failure when the
+choices are exhausted;
+
+</li><li> assignments—to intercept failures and undo assignments during backtracking.
+
+</li></ul>
+<p>Failures are initiated only when a dead end is encountered.  This occurs
+</p>
+<ul>
+<li> if the user program executes <code>(amb)</code>;
+
+</li><li> if the user types <code>try-again</code> at the top-level driver.
+
+</li></ul>
+<p>Failure continuations are also called during processing of a failure:
+</p>
+<ul>
+<li> When the failure continuation created by an assignment finishes undoing a side
+effect, it calls the failure continuation it intercepted, in order to propagate
+the failure back to the choice point that led to this assignment or to the top
+level.
+
+</li><li> When the failure continuation for an <code>amb</code> runs out of choices, it calls
+the failure continuation that was originally given to the <code>amb</code>, in order
+to propagate the failure back to the previous choice point or to the top level.
+
+</li></ul>
+<h5 class="rsub">Structure of the evaluator</h5>
+<p>The syntax- and data-representation procedures for the <code>amb</code> evaluator,
+and also the basic <code>analyze</code> procedure, are identical to those in the
+evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e7" target="_blank" rel="noopener">4.1.7</a>, except for the fact that we need additional
+syntax procedures to recognize the <code>amb</code> special form:<a class="rfn" href="#fn-0140-2" id="fr-0140-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (amb? exp) (tagged-list? exp 'amb))
+(define (amb-choices exp) (cdr exp))</pre>
+<p>We must also add to the dispatch in <code>analyze</code> a clause that will recognize
+this special form and generate an appropriate execution procedure:
+</p>
+<pre class="lisp">((amb? exp) (analyze-amb exp))</pre>
+<p>The top-level procedure <code>ambeval</code> (similar to the version of <code>eval</code>
+given in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e7" target="_blank" rel="noopener">4.1.7</a>) analyzes the given expression and applies the
+resulting execution procedure to the given environment, together with two given
+continuations:
+</p>
+<pre class="lisp">(define (ambeval exp env succeed fail)
+  ((analyze exp) env succeed fail))</pre>
+<p>A success continuation is a procedure of two arguments: the value just obtained
+and another failure continuation to be used if that value leads to a subsequent
+failure. A failure continuation is a procedure of no arguments.  So the general
+form of an execution procedure is
+</p>
+<pre class="lisp">(lambda (env succeed fail)
+  ;; succeed is (lambda (value fail) …)
+  ;; fail is (lambda () …)
+  …)</pre>
+<p>For example, executing
+</p>
+<pre class="lisp">(ambeval ⟨exp⟩
+         the-global-environment
+         (lambda (value fail) value)
+         (lambda () 'failed))</pre>
+<p>will attempt to evaluate the given expression and will return either the
+expression’s value (if the evaluation succeeds) or the symbol <code>failed</code> (if
+the evaluation fails).  The call to <code>ambeval</code> in the driver loop shown
+below uses much more complicated continuation procedures, which continue the
+loop and support the <code>try-again</code> request.
+</p>
+<p>Most of the complexity of the <code>amb</code> evaluator results from the mechanics
+of passing the continuations around as the execution procedures call each
+other.  In going through the following code, you should compare each of the
+execution procedures with the corresponding procedure for the ordinary
+evaluator given in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e7" target="_blank" rel="noopener">4.1.7</a>.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0140-1"><p>We chose to
+implement the lazy evaluator in <a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#g_t4_002e2" target="_blank" rel="noopener">4.2</a> as a modification of the
+ordinary metacircular evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a>.  In contrast, we will
+base the <code>amb</code> evaluator on the analyzing evaluator of 
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e7" target="_blank" rel="noopener">4.1.7</a>, because the execution procedures in that evaluator provide a
+convenient framework for implementing backtracking. <a class="rback" href="#fr-0140-1" aria-label="Back to text">↩</a></p></li><li id="fn-0140-2"><p>We assume
+that the evaluator supports <code>let</code> (see <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e22" target="_blank" rel="noopener">Exercise 4.22</a>), which we have
+used in our nondeterministic programs. <a class="rback" href="#fr-0140-2" aria-label="Back to text">↩</a></p></li></ol></aside>

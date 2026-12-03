@@ -1,0 +1,194 @@
+<h4 class="rsec"><span class="rnum">3.3.5</span> Propagation of Constraints <span class="rpart">part 2 of 3</span></h4>
+<p><code>C</code> finds that the <code>user</code>, who set its value originally, is now
+retracting that value, so <code>C</code> agrees to lose its value, as shown by the
+probe, and informs the rest of the network of this fact.  This information
+eventually propagates to <code>F</code>, which now finds that it has no reason for
+continuing to believe that its own value is 77.  Thus, <code>F</code> also gives up
+its value, as shown by the probe.
+</p>
+<p>Now that <code>F</code> has no value, we are free to set it to 212:
+</p>
+<pre class="lisp">(set-value! F 212 'user)
+<i>Probe: Fahrenheit temp = 212</i>
+<i>Probe: Celsius temp = 100</i>
+<i>done</i></pre>
+<p>This new value, when propagated through the network, forces <code>C</code> to have a
+value of 100, and this is registered by the probe on <code>C</code>.  Notice that the
+very same network is being used to compute <code>C</code> given <code>F</code> and to
+compute <code>F</code> given <code>C</code>.  This nondirectionality of computation is the
+distinguishing feature of constraint-based systems.
+</p>
+<h5 class="rsub">Implementing the constraint system</h5>
+<p>The constraint system is implemented via procedural objects with local state,
+in a manner very similar to the digital-circuit simulator of 
+<a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e4" target="_blank" rel="noopener">3.3.4</a>.  Although the primitive objects of the constraint system are
+somewhat more complex, the overall system is simpler, since there is no concern
+about agendas and logic delays.
+</p>
+<p>The basic operations on connectors are the following:
+</p>
+<ul>
+<li> <code>(has-value? ⟨<var>connector</var>⟩)</code> tells whether the connector has a value.
+
+</li><li> <code>(get-value ⟨<var>connector</var>⟩)</code> returns the connector’s current value.
+
+</li><li> <code>(set-value! ⟨<var>connector</var>⟩ ⟨<var>new-value</var>⟩ ⟨<var>informant</var>⟩)</code>
+indicates that the informant is requesting the connector to set its value to
+the new value.
+
+</li><li> <code>(forget-value! ⟨<var>connector</var>⟩ ⟨<var>retractor</var>⟩)</code> tells the connector
+that the retractor is requesting it to forget its value.
+
+</li><li> <code>(connect ⟨<var>connector</var>⟩ ⟨<var>new-constraint</var>⟩)</code> tells the connector
+to participate in the new constraint.
+
+</li></ul>
+<p>The connectors communicate with the constraints by means of the procedures
+<code>inform-about-value</code>, which tells the given constraint that the connector
+has a value, and <code>inform-about-no-value</code>, which tells the constraint that
+the connector has lost its value.
+</p>
+<p><code>Adder</code> constructs an adder constraint among summand connectors <code>a1</code>
+and <code>a2</code> and a <code>sum</code> connector.  An adder is implemented as a
+procedure with local state (the procedure <code>me</code> below):
+</p>
+<pre class="lisp">(define (adder a1 a2 sum)
+  (define (process-new-value)
+    (cond ((and (has-value? a1) 
+                (has-value? a2))
+           (set-value! sum
+                       (+ (get-value a1) 
+                          (get-value a2))
+                       me))
+          ((and (has-value? a1) 
+                (has-value? sum))
+           (set-value! a2
+                       (- (get-value sum) 
+                          (get-value a1))
+                       me))
+          ((and (has-value? a2) 
+                (has-value? sum))
+           (set-value! a1
+                       (- (get-value sum) 
+                          (get-value a2))
+                       me))))
+  (define (process-forget-value)
+    (forget-value! sum me)
+    (forget-value! a1 me)
+    (forget-value! a2 me)
+    (process-new-value))
+  (define (me request)
+    (cond ((eq? request 'I-have-a-value)
+           (process-new-value))
+          ((eq? request 'I-lost-my-value)
+           (process-forget-value))
+          (else (error "Unknown request: 
+                        ADDER" request))))
+  (connect a1 me)
+  (connect a2 me)
+  (connect sum me)
+  me)</pre>
+<p><code>Adder</code> connects the new adder to the designated connectors and returns it
+as its value.  The procedure <code>me</code>, which represents the adder, acts as a
+dispatch to the local procedures.  The following “syntax interfaces” (see
+Footnote 155 in <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e4" target="_blank" rel="noopener">3.3.4</a>) are used in conjunction with
+the dispatch:
+</p>
+<pre class="lisp">(define (inform-about-value constraint)
+  (constraint 'I-have-a-value))
+(define (inform-about-no-value constraint)
+  (constraint 'I-lost-my-value))</pre>
+<p>The adder’s local procedure <code>process-new-value</code> is called when the adder
+is informed that one of its connectors has a value. The adder first checks to
+see if both <code>a1</code> and <code>a2</code> have values. If so, it tells <code>sum</code> to
+set its value to the sum of the two addends.  The <code>informant</code> argument to
+<code>set-value!</code> is <code>me</code>, which is the adder object itself.  If <code>a1</code>
+and <code>a2</code> do not both have values, then the adder checks to see if perhaps
+<code>a1</code> and <code>sum</code> have values.  If so, it sets <code>a2</code> to the
+difference of these two.  Finally, if <code>a2</code> and <code>sum</code> have values,
+this gives the adder enough information to set <code>a1</code>.  If the adder is told
+that one of its connectors has lost a value, it requests that all of its
+connectors now lose their values.  (Only those values that were set by this
+adder are actually lost.)  Then it runs <code>process-new-value</code>.  The reason
+for this last step is that one or more connectors may still have a value (that
+is, a connector may have had a value that was not originally set by the adder),
+and these values may need to be propagated back through the adder.
+</p>
+<p>A multiplier is very similar to an adder. It will set its <code>product</code> to 0
+if either of the factors is 0, even if the other factor is not known.
+</p>
+<pre class="lisp">(define (multiplier m1 m2 product)
+  (define (process-new-value)
+    (cond ((or (and (has-value? m1) 
+                    (= (get-value m1) 0))
+               (and (has-value? m2) 
+                    (= (get-value m2) 0)))
+           (set-value! product 0 me))
+          ((and (has-value? m1) 
+                (has-value? m2))
+           (set-value! product
+                       (* (get-value m1) 
+                          (get-value m2))
+                       me))
+          ((and (has-value? product) 
+                (has-value? m1))
+           (set-value! m2
+                       (/ (get-value product) 
+                          (get-value m1))
+                       me))
+          ((and (has-value? product) 
+                (has-value? m2))
+           (set-value! m1
+                       (/ (get-value product) 
+                          (get-value m2))
+                       me))))
+  (define (process-forget-value)
+    (forget-value! product me)
+    (forget-value! m1 me)
+    (forget-value! m2 me)
+    (process-new-value))
+  (define (me request)
+    (cond ((eq? request 'I-have-a-value)
+           (process-new-value))
+          ((eq? request 'I-lost-my-value)
+           (process-forget-value))
+          (else
+           (error "Unknown request: 
+                   MULTIPLIER" 
+                  request))))
+  (connect m1 me)
+  (connect m2 me)
+  (connect product me)
+  me)</pre>
+<p>A <code>constant</code> constructor simply sets the value of the designated
+connector.  Any <code>I-have-a-value</code> or <code>I-lost-my-value</code> message sent to
+the constant box will produce an error.
+</p>
+<pre class="lisp">(define (constant value connector)
+  (define (me request)
+    (error "Unknown request: CONSTANT" 
+           request))
+  (connect connector me)
+  (set-value! connector value me)
+  me)</pre>
+<p>Finally, a probe prints a message about the setting or unsetting of
+the designated connector:
+</p>
+<pre class="lisp">(define (probe name connector)
+  (define (print-probe value)
+    (newline) (display "Probe: ")
+    (display name) (display " = ")
+    (display value))
+  (define (process-new-value)
+    (print-probe (get-value connector)))
+  (define (process-forget-value)
+    (print-probe "?"))
+  (define (me request)
+    (cond ((eq? request 'I-have-a-value)
+           (process-new-value))
+          ((eq? request 'I-lost-my-value)
+           (process-forget-value))
+          (else (error "Unknown request: 
+                        PROBE" request))))
+  (connect connector me)
+  me)</pre>

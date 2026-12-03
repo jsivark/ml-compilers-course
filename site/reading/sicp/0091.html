@@ -1,0 +1,144 @@
+<h4 class="rsec"><span class="rnum">3.3.3</span> Representing Tables <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">Creating local tables</h5>
+<p>The <code>lookup</code> and <code>insert!</code> operations defined above take the table as
+an argument.  This enables us to use programs that access more than one table.
+Another way to deal with multiple tables is to have separate <code>lookup</code> and
+<code>insert!</code> procedures for each table.  We can do this by representing a
+table procedurally, as an object that maintains an internal table as part of
+its local state.  When sent an appropriate message, this “table object”
+supplies the procedure with which to operate on the internal table.  Here is a
+generator for two-dimensional tables represented in this fashion:
+</p>
+<pre class="lisp">(define (make-table)
+  (let ((local-table (list '*table*)))
+    (define (lookup key-1 key-2)
+      (let ((subtable 
+             (assoc key-1 (cdr local-table))))
+        (if subtable
+            (let ((record 
+                   (assoc key-2 
+                          (cdr subtable))))
+              (if record (cdr record) false))
+            false)))
+    (define (insert! key-1 key-2 value)
+      (let ((subtable 
+             (assoc key-1 (cdr local-table))))
+        (if subtable
+            (let ((record 
+                   (assoc key-2 
+                          (cdr subtable))))
+              (if record
+                  (set-cdr! record value)
+                  (set-cdr! 
+                   subtable
+                   (cons (cons key-2 value)
+                         (cdr subtable)))))
+            (set-cdr! 
+             local-table
+             (cons (list key-1
+                         (cons key-2 value))
+                   (cdr local-table)))))
+      'ok)
+    (define (dispatch m)
+      (cond ((eq? m 'lookup-proc) lookup)
+            ((eq? m 'insert-proc!) insert!)
+            (else (error "Unknown operation: 
+                          TABLE" m))))
+    dispatch))</pre>
+<p>Using <code>make-table</code>, we could implement the <code>get</code> and <code>put</code>
+operations used in <a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4_002e3" target="_blank" rel="noopener">2.4.3</a> for data-directed programming, as
+follows:
+</p>
+<pre class="lisp">(define operation-table (make-table))
+(define get (operation-table 'lookup-proc))
+(define put (operation-table 'insert-proc!))</pre>
+<p><code>Get</code> takes as arguments two keys, and <code>put</code> takes as arguments two
+keys and a value.  Both operations access the same local table, which is
+encapsulated within the object created by the call to <code>make-table</code>.
+</p>
+<blockquote>
+<p><strong>Exercise 3.24:</strong> In the table implementations
+above, the keys are tested for equality using <code>equal?</code> (called by
+<code>assoc</code>).  This is not always the appropriate test.  For instance, we
+might have a table with numeric keys in which we don’t need an exact match to
+the number we’re looking up, but only a number within some tolerance of it.
+Design a table constructor <code>make-table</code> that takes as an argument a
+<code>same-key?</code> procedure that will be used to test “equality” of keys.
+<code>Make-table</code> should return a <code>dispatch</code> procedure that can be used to
+access appropriate <code>lookup</code> and <code>insert!</code> procedures for a local
+table.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.25:</strong> Generalizing one- and
+two-dimensional tables, show how to implement a table in which values are
+stored under an arbitrary number of keys and different values may be stored
+under different numbers of keys.  The <code>lookup</code> and <code>insert!</code>
+procedures should take as input a list of keys used to access the table.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.26:</strong> To search a table as implemented
+above, one needs to scan through the list of records.  This is basically the
+unordered list representation of <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e3" target="_blank" rel="noopener">2.3.3</a>.  For large tables, it may
+be more efficient to structure the table in a different manner.  Describe a
+table implementation where the (key, value) records are organized using a
+binary tree, assuming that keys can be ordered in some way (e.g., numerically
+or alphabetically).  (Compare <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#Exercise-2_002e66" target="_blank" rel="noopener">Exercise 2.66</a> of <a href="https://sarabander.github.io/sicp/html/Chapter-2.xhtml#Chapter-2" target="_blank" rel="noopener">Chapter 2</a>.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.27:</strong> 
+<em>Memoization</em> (also
+called 
+<em>tabulation</em>) is a technique that enables a procedure to record,
+in a local table, values that have previously been computed.  This technique
+can make a vast difference in the performance of a program.  A memoized
+procedure maintains a table in which values of previous calls are stored using
+as keys the arguments that produced the values.  When the memoized procedure is
+asked to compute a value, it first checks the table to see if the value is
+already there and, if so, just returns that value.  Otherwise, it computes the
+new value in the ordinary way and stores this in the table.  As an example of
+memoization, recall from <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e2" target="_blank" rel="noopener">1.2.2</a> the exponential process for
+computing Fibonacci numbers:
+</p>
+<pre class="lisp">(define (fib n)
+  (cond ((= n 0) 0)
+        ((= n 1) 1)
+        (else (+ (fib (- n 1))
+                 (fib (- n 2))))))</pre>
+
+<p>The memoized version of the same procedure is
+</p>
+<pre class="lisp">(define memo-fib
+  (memoize 
+   (lambda (n)
+     (cond ((= n 0) 0)
+           ((= n 1) 1)
+           (else 
+            (+ (memo-fib (- n 1))
+               (memo-fib (- n 2))))))))</pre>
+
+<p>where the memoizer is defined as
+</p>
+<pre class="lisp">(define (memoize f)
+  (let ((table (make-table)))
+    (lambda (x)
+      (let ((previously-computed-result 
+             (lookup x table)))
+        (or previously-computed-result
+            (let ((result (f x)))
+              (insert! x result table)
+              result))))))</pre>
+
+<p>Draw an environment diagram to analyze the computation of <code>(memo-fib 3)</code>.
+Explain why <code>memo-fib</code> computes the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> Fibonacci number in a number
+of steps proportional to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  Would the scheme still work if we had simply
+defined <code>memo-fib</code> to be <code>(memoize fib)</code>?
+</p></blockquote>

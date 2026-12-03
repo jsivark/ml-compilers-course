@@ -1,0 +1,366 @@
+<h4 class="rsec"><span class="rnum">2.5.3</span> Example: Symbolic Algebra <span class="rpart">part 3 of 4</span></h4>
+<blockquote>
+<p><strong>Exercise 2.88:</strong> Extend the polynomial system to
+include subtraction of polynomials.  (Hint: You may find it helpful to define a
+generic negation operation.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.89:</strong> Define procedures that implement
+the term-list representation described above as appropriate for dense
+polynomials.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.90:</strong> Suppose we want to have a
+polynomial system that is efficient for both sparse and dense polynomials.  One
+way to do this is to allow both kinds of term-list representations in our
+system.  The situation is analogous to the complex-number example of 
+<a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4" target="_blank" rel="noopener">2.4</a>, where we allowed both rectangular and polar representations.  To do
+this we must distinguish different types of term lists and make the operations
+on term lists generic.  Redesign the polynomial system to implement this
+generalization.  This is a major effort, not a local change.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0072-Exercise-2_002e91"></span>Exercise 2.91:</strong> A univariate polynomial can be
+divided by another one to produce a polynomial quotient and a polynomial
+remainder.  For example,
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mrow>
+        <msup>
+          <mi>x</mi>
+          <mn>5</mn>
+        </msup>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+      <mrow>
+        <msup>
+          <mi>x</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </mfrac>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>+</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+  </mrow>
+  <mtext> remainder </mtext>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo>−</mo>
+    <mn>1.</mn>
+  </mrow>
+</math>
+Division can be performed via long division.  That is, divide the highest-order
+term of the dividend by the highest-order term of the divisor.  The result is
+the first term of the quotient.  Next, multiply the result by the divisor,
+subtract that from the dividend, and produce the rest of the answer by
+recursively dividing the difference by the divisor.  Stop when the order of the
+divisor exceeds the order of the dividend and declare the dividend to be the
+remainder.  Also, if the dividend ever becomes zero, return zero as both
+quotient and remainder.
+</p>
+<p>We can design a <code>div-poly</code> procedure on the model of <code>add-poly</code> and
+<code>mul-poly</code>. The procedure checks to see if the two polys have the same
+variable.  If so, <code>div-poly</code> strips off the variable and passes the
+problem to <code>div-terms</code>, which performs the division operation on term
+lists. <code>Div-poly</code> finally reattaches the variable to the result supplied
+by <code>div-terms</code>.  It is convenient to design <code>div-terms</code> to compute
+both the quotient and the remainder of a division.  <code>Div-terms</code> can take
+two term lists as arguments and return a list of the quotient term list and the
+remainder term list.
+</p>
+<p>Complete the following definition of <code>div-terms</code> by filling in the missing
+expressions.  Use this to implement <code>div-poly</code>, which takes two polys as
+arguments and returns a list of the quotient and remainder polys.
+</p>
+<pre class="lisp">(define (div-terms L1 L2)
+  (if (empty-termlist? L1)
+      (list (the-empty-termlist) 
+            (the-empty-termlist))
+      (let ((t1 (first-term L1))
+            (t2 (first-term L2)))
+        (if (&gt; (order t2) (order t1))
+            (list (the-empty-termlist) L1)
+            (let ((new-c (div (coeff t1) 
+                              (coeff t2)))
+                  (new-o (- (order t1) 
+                            (order t2))))
+              (let ((rest-of-result
+                     ⟨compute rest of result 
+                     recursively⟩ ))
+                ⟨form complete result⟩ ))))))</pre>
+</blockquote>
+<h5 class="rsub">Hierarchies of types in symbolic algebra</h5>
+<p>Our polynomial system illustrates how objects of one type (polynomials) may in
+fact be complex objects that have objects of many different types as parts.
+This poses no real difficulty in defining generic operations.  We need only
+install appropriate generic operations for performing the necessary
+manipulations of the parts of the compound types.  In fact, we saw that
+polynomials form a kind of “recursive data abstraction,” in that parts of a
+polynomial may themselves be polynomials.  Our generic operations and our
+data-directed programming style can handle this complication without much
+trouble.
+</p>
+<p>On the other hand, polynomial algebra is a system for which the data types
+cannot be naturally arranged in a tower.  For instance, it is possible to have
+polynomials in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> whose coefficients are polynomials in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math>.  It is also
+possible to have polynomials in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> whose coefficients are polynomials in
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>.  Neither of these types is “above” the other in any natural way, yet
+it is often necessary to add together elements from each set.  There are
+several ways to do this.  One possibility is to convert one polynomial to the
+type of the other by expanding and rearranging terms so that both polynomials
+have the same principal variable.  One can impose a towerlike structure on this
+by ordering the variables and thus always converting any polynomial to a
+“canonical form” with the highest-priority variable dominant and the
+lower-priority variables buried in the coefficients.  This strategy works
+fairly well, except that the conversion may expand a polynomial unnecessarily,
+making it hard to read and perhaps less efficient to work with.  The tower
+strategy is certainly not natural for this domain or for any domain where the
+user can invent new types dynamically using old types in various combining
+forms, such as trigonometric functions, power series, and integrals.
+</p>
+<p>It should not be surprising that controlling coercion is a serious problem in
+the design of large-scale algebraic-manipulation systems.  Much of the
+complexity of such systems is concerned with relationships among diverse types.
+Indeed, it is fair to say that we do not yet completely understand coercion.
+In fact, we do not yet completely understand the concept of a data type.
+Nevertheless, what we know provides us with powerful structuring and modularity
+principles to support the design of large systems.
+</p>
+<blockquote>
+<p><strong>Exercise 2.92:</strong> By imposing an ordering on
+variables, extend the polynomial package so that addition and multiplication of
+polynomials works for polynomials in different variables.  (This is not easy!)
+</p></blockquote>
+<h5 class="rsub">Extended exercise: Rational functions</h5>
+<p>We can extend our generic arithmetic system to include 
+<em>rational functions</em>.  
+These are “fractions” whose numerator and denominator are
+polynomials, such as
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mrow>
+          <mi>x</mi>
+          <mo>+</mo>
+          <mn>1</mn>
+        </mrow>
+        <mrow>
+          <msup>
+            <mi>x</mi>
+            <mn>3</mn>
+          </msup>
+          <mo>−</mo>
+          <mn>1</mn>
+        </mrow>
+      </mfrac>
+    </mrow>
+    <mo>.</mo>
+  </mrow>
+</math>
+The system should be able to add, subtract, multiply, and divide rational
+functions, and to perform such computations as
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mrow>
+        <mi>x</mi>
+        <mo>+</mo>
+        <mn>1</mn>
+      </mrow>
+      <mrow>
+        <msup>
+          <mi>x</mi>
+          <mn>3</mn>
+        </msup>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </mfrac>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mi>x</mi>
+      <mrow>
+        <msup>
+          <mi>x</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>−</mo>
+        <mn>1</mn>
+      </mrow>
+    </mfrac>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mrow>
+          <msup>
+            <mi>x</mi>
+            <mn>3</mn>
+          </msup>
+          <mo>+</mo>
+          <mn>2</mn>
+          <msup>
+            <mi>x</mi>
+            <mn>2</mn>
+          </msup>
+          <mo>+</mo>
+          <mn>3</mn>
+          <mi>x</mi>
+          <mo>+</mo>
+          <mn>1</mn>
+        </mrow>
+        <mrow>
+          <msup>
+            <mi>x</mi>
+            <mn>4</mn>
+          </msup>
+          <mo>+</mo>
+          <msup>
+            <mi>x</mi>
+            <mn>3</mn>
+          </msup>
+          <mo>−</mo>
+          <mi>x</mi>
+          <mo>−</mo>
+          <mn>1</mn>
+        </mrow>
+      </mfrac>
+    </mrow>
+    <mo>.</mo>
+  </mrow>
+</math>
+(Here the sum has been simplified by removing common factors.  Ordinary “cross
+multiplication” would have produced a fourth-degree polynomial over a
+fifth-degree polynomial.)
+</p>
+<p>If we modify our rational-arithmetic package so that it uses generic
+operations, then it will do what we want, except for the problem of reducing
+fractions to lowest terms.
+</p>
+<blockquote>
+<p><strong>Exercise 2.93:</strong> Modify the rational-arithmetic
+package to use generic operations, but change <code>make-rat</code> so that it does
+not attempt to reduce fractions to lowest terms.  Test your system by calling
+<code>make-rational</code> on two polynomials to produce a rational function:
+</p>
+<pre class="lisp">(define p1 (make-polynomial 'x '((2 1) (0 1))))
+(define p2 (make-polynomial 'x '((3 1) (0 1))))
+(define rf (make-rational p2 p1))</pre>
+
+<p>Now add <code>rf</code> to itself, using <code>add</code>. You will observe that this
+addition procedure does not reduce fractions to lowest terms.
+</p></blockquote>
+<p>We can reduce polynomial fractions to lowest terms using the same idea we used
+with integers: modifying <code>make-rat</code> to divide both the numerator and the
+denominator by their greatest common divisor.  The notion of “greatest common
+divisor” makes sense for polynomials.  In fact, we can compute the
+<abbr>GCD</abbr> of two polynomials using essentially the same Euclid’s Algorithm
+that works for integers.<a class="rfn" href="#fn-0072-1" id="fr-0072-1" aria-label="Note 1"><sup>1</sup></a>  The integer version is
+</p>
+<pre class="lisp">(define (gcd a b)
+  (if (= b 0)
+      a
+      (gcd b (remainder a b))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0072-1"><p>The fact that Euclid’s Algorithm works for
+polynomials is formalized in algebra by saying that polynomials form a kind of
+algebraic domain called a 
+<em>Euclidean ring</em>.  A Euclidean ring is a
+domain that admits addition, subtraction, and commutative multiplication,
+together with a way of assigning to each element <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> of the ring a positive
+integer “measure” <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>m</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> with the properties that 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>m</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+    <mo>≥</mo>
+    <mi>m</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> for any nonzero <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> and that, given any <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math>, there exists a <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>q</mi>
+</math> such that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo>=</mo>
+    <mi>q</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>r</mi>
+  </mrow>
+</math> and either
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>r</mi>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math> or <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>m</mi>
+    <mo stretchy="false">(</mo>
+    <mi>r</mi>
+    <mo stretchy="false">)</mo>
+    <mo>&lt;</mo>
+    <mi>m</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  From an abstract point of view, this
+is what is needed to prove that Euclid’s Algorithm works.  For the domain of
+integers, the measure <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math> of an integer is the absolute value of the integer
+itself.  For the domain of polynomials, the measure of a polynomial is its
+degree. <a class="rback" href="#fr-0072-1" aria-label="Back to text">↩</a></p></li></ol></aside>

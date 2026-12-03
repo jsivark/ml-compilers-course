@@ -1,0 +1,190 @@
+<h4 class="rsec"><span class="rnum">5.1.5</span> Instruction Summary</h4>
+<p>A controller instruction in our register-machine language has one of the
+following forms, where each <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.06em"/>
+    <mi>i</mi>
+    <mi>n</mi>
+    <mi>p</mi>
+    <mi>u</mi>
+    <msub>
+      <mi>t</mi>
+      <mi>i</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> is either 
+<code>(reg ⟨<var>register-name</var>⟩)</code> or <code>(const ⟨<var>constant-value</var>⟩)</code>.  
+These instructions were introduced in <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#g_t5_002e1_002e1" target="_blank" rel="noopener">5.1.1</a>:
+</p>
+<pre class="lisp">(assign ⟨register-name⟩ (reg ⟨register-name⟩))
+(assign ⟨register-name⟩ 
+        (const ⟨constant-value⟩))
+(assign ⟨register-name⟩ 
+        (op ⟨operation-name⟩) 
+        ⟨input₁⟩ … ⟨inputₙ⟩)
+(perform (op ⟨operation-name⟩) 
+         ⟨input₁⟩ 
+         … 
+         ⟨inputₙ⟩)
+(test (op ⟨operation-name⟩) 
+      ⟨input₁⟩ 
+      … 
+      ⟨inputₙ⟩)
+(branch (label ⟨label-name⟩))
+(goto (label ⟨label-name⟩))</pre>
+<p>The use of registers to hold labels was introduced in <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#g_t5_002e1_002e3" target="_blank" rel="noopener">5.1.3</a>:
+</p>
+<pre class="lisp">(assign ⟨register-name⟩ (label ⟨label-name⟩))
+(goto (reg ⟨register-name⟩))</pre>
+<p>Instructions to use the stack were introduced in <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#g_t5_002e1_002e4" target="_blank" rel="noopener">5.1.4</a>:
+</p>
+<pre class="lisp">(save ⟨register-name⟩)
+(restore ⟨register-name⟩)</pre>
+<p>The only kind of <code>⟨</code><var>constant-value</var><code>⟩</code> we have seen so far is a number,
+but later we will use strings, symbols, and lists.
+For example,<br/>
+<code>(const "abc")</code> is the string <code>"abc"</code>,<br/>
+<code>(const abc)</code> is the symbol <code>abc</code>,<br/>
+<code>(const (a b c))</code> is the list <code>(a b c)</code>,<br/>
+and <code>(const ())</code> is the empty list.
+</p>
+<h4 class="rsec"><span id="r0167-g_t5_002e2"></span><span class="rnum">5.2</span> A Register-Machine Simulator</h4>
+<p>In order to gain a good understanding of the design of register machines, we
+must test the machines we design to see if they perform as expected.  One way
+to test a design is to hand-simulate the operation of the controller, as in
+<a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Exercise-5_002e5" target="_blank" rel="noopener">Exercise 5.5</a>.  But this is extremely tedious for all but the simplest
+machines.  In this section we construct a simulator for machines described in
+the register-machine language.  The simulator is a Scheme program with four
+interface procedures.  The first uses a description of a register machine to
+construct a model of the machine (a data structure whose parts correspond to
+the parts of the machine to be simulated), and the other three allow us to
+simulate the machine by manipulating the model:
+</p>
+<blockquote>
+
+<pre class="lisp">(make-machine ⟨register-names⟩
+              ⟨operations⟩
+              ⟨controller⟩)</pre>
+
+<p>constructs and returns a model of the machine with the given registers,
+operations, and controller.
+</p>
+<pre class="lisp">(set-register-contents! ⟨machine-model⟩ 
+                        ⟨register-name⟩ 
+                        ⟨value⟩)</pre>
+
+<p>stores a value in a simulated register in the given machine.
+</p>
+<pre class="lisp">(get-register-contents ⟨machine-model⟩
+                       ⟨register-name⟩)</pre>
+
+<p>returns the contents of a simulated register in the given machine.
+</p>
+<pre class="lisp">(start ⟨machine-model⟩)</pre>
+
+<p>simulates the execution of the given machine, starting from the beginning of
+the controller sequence and stopping when it reaches the end of the sequence.
+</p></blockquote>
+<p>As an example of how these procedures are used, we can define
+<code>gcd-machine</code> to be a model of the <abbr>GCD</abbr> machine of 
+<a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#g_t5_002e1_002e1" target="_blank" rel="noopener">5.1.1</a> as follows:
+</p>
+<pre class="lisp">(define gcd-machine
+  (make-machine
+   '(a b t)
+   (list (list 'rem remainder) (list '= =))
+   '(test-b
+       (test (op =) (reg b) (const 0))
+       (branch (label gcd-done))
+       (assign t (op rem) (reg a) (reg b))
+       (assign a (reg b))
+       (assign b (reg t))
+       (goto (label test-b))
+     gcd-done)))</pre>
+<p>The first argument to <code>make-machine</code> is a list of register names.  The
+next argument is a table (a list of two-element lists) that pairs each
+operation name with a Scheme procedure that implements the operation (that is,
+produces the same output value given the same input values).  The last argument
+specifies the controller as a list of labels and machine instructions, as in
+<a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#g_t5_002e1" target="_blank" rel="noopener">5.1</a>.
+</p>
+<p>To compute <abbr>GCD</abbr>s with this machine, we set the input registers, start
+the machine, and examine the result when the simulation terminates:
+</p>
+<pre class="lisp">(set-register-contents! gcd-machine 'a 206)
+<i>done</i>
+
+(set-register-contents! gcd-machine 'b 40)
+<i>done</i>
+
+(start gcd-machine)
+<i>done</i>
+
+(get-register-contents gcd-machine 'a)
+<i>2</i></pre>
+<p>This computation will run much more slowly than a <code>gcd</code> procedure written
+in Scheme, because we will simulate low-level machine instructions, such as
+<code>assign</code>, by much more complex operations.
+</p>
+<blockquote>
+<p><strong>Exercise 5.7:</strong> Use the simulator to test the
+machines you designed in <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Exercise-5_002e4" target="_blank" rel="noopener">Exercise 5.4</a>.
+</p></blockquote>
+<h4 class="rsec"><span id="r0167-g_t5_002e2_002e1"></span><span class="rnum">5.2.1</span> The Machine Model <span class="rpart">part 1 of 2</span></h4>
+<p>The machine model generated by <code>make-machine</code> is represented as a
+procedure with local state using the message-passing techniques developed in
+<a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a>.  To build this model, <code>make-machine</code> begins by calling
+the procedure <code>make-new-machine</code> to construct the parts of the machine
+model that are common to all register machines.  This basic machine model
+constructed by <code>make-new-machine</code> is essentially a container for some
+registers and a stack, together with an execution mechanism that processes the
+controller instructions one by one.
+</p>
+<p><code>Make-machine</code> then extends this basic model (by sending it messages) to
+include the registers, operations, and controller of the particular machine
+being defined.  First it allocates a register in the new machine for each of
+the supplied register names and installs the designated operations in the
+machine.  Then it uses an 
+<em>assembler</em> (described below in 
+<a href="https://sarabander.github.io/sicp/html/5_002e2.xhtml#g_t5_002e2_002e2" target="_blank" rel="noopener">5.2.2</a>) to transform the controller list into instructions for the new
+machine and installs these as the machine’s instruction sequence.
+<code>Make-machine</code> returns as its value the modified machine model.
+</p>
+<pre class="lisp">(define (make-machine register-names 
+                      ops 
+                      controller-text)
+  (let ((machine (make-new-machine)))
+    (for-each (lambda (register-name)
+                ((machine 'allocate-register) 
+                 register-name))
+              register-names)
+    ((machine 'install-operations) ops)
+    ((machine 'install-instruction-sequence)
+     (assemble controller-text machine))
+    machine))</pre>
+<h5 class="rsub">Registers</h5>
+<p>We will represent a register as a procedure with local state, as in
+<a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a>.  The procedure <code>make-register</code> creates a register that
+holds a value that can be accessed or changed:
+</p>
+<pre class="lisp">(define (make-register name)
+  (let ((contents '*unassigned*))
+    (define (dispatch message)
+      (cond ((eq? message 'get) contents)
+            ((eq? message 'set)
+             (lambda (value) 
+               (set! contents value)))
+            (else
+             (error "Unknown request: 
+                     REGISTER"
+                    message))))
+    dispatch))</pre>
+<p>The following procedures are used to access registers:
+</p>
+<pre class="lisp">(define (get-contents register)
+  (register 'get))
+
+(define (set-contents! register value)
+  ((register 'set) value))</pre>

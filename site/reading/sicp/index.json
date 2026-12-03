@@ -1,0 +1,2020 @@
+{
+ "book": "Structure and Interpretation of Computer Programs",
+ "authors": "Harold Abelson and Gerald Jay Sussman with Julie Sussman",
+ "license": "CC BY-SA 4.0",
+ "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+ "source": "https://sarabander.github.io/sicp/",
+ "edition": "HTML5 edition by Andres Raba (github.com/sarabander/sicp)",
+ "parts": [
+  {
+   "n": 1,
+   "sec": "1",
+   "title": "Building Abstractions with Procedures",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 2,
+   "words": 726,
+   "file": "0001.html"
+  },
+  {
+   "n": 2,
+   "sec": "1",
+   "title": "Building Abstractions with Procedures",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 683,
+   "file": "0002.html"
+  },
+  {
+   "n": 3,
+   "sec": "1.1",
+   "title": "The Elements of Programming",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 1090,
+   "file": "0003.html"
+  },
+  {
+   "n": 4,
+   "sec": "1.1.2",
+   "title": "Naming and the Environment",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 1277,
+   "file": "0004.html"
+  },
+  {
+   "n": 5,
+   "sec": "1.1.4",
+   "title": "Compound Procedures",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 596,
+   "file": "0005.html"
+  },
+  {
+   "n": 6,
+   "sec": "1.1.5",
+   "title": "The Substitution Model for Procedure Application",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 1029,
+   "file": "0006.html"
+  },
+  {
+   "n": 7,
+   "sec": "1.1.6",
+   "title": "Conditional Expressions and Predicates",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 1279,
+   "file": "0007.html"
+  },
+  {
+   "n": 8,
+   "sec": "1.1.7",
+   "title": "Example: Square Roots by Newton’s Method",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 2,
+   "words": 659,
+   "file": "0008.html"
+  },
+  {
+   "n": 9,
+   "sec": "1.1.7",
+   "title": "Example: Square Roots by Newton’s Method",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 736,
+   "file": "0009.html"
+  },
+  {
+   "n": 10,
+   "sec": "1.1.8",
+   "title": "Procedures as Black-Box Abstractions",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 2,
+   "words": 786,
+   "file": "0010.html"
+  },
+  {
+   "n": 11,
+   "sec": "1.1.8",
+   "title": "Procedures as Black-Box Abstractions",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 844,
+   "file": "0011.html"
+  },
+  {
+   "n": 12,
+   "sec": "1.2",
+   "title": "Procedures and the Processes They Generate",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 876,
+   "file": "0012.html"
+  },
+  {
+   "n": 13,
+   "sec": "1.2.1",
+   "title": "Linear Recursion and Iteration",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 993,
+   "file": "0013.html"
+  },
+  {
+   "n": 14,
+   "sec": "1.2.2",
+   "title": "Tree Recursion",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 2,
+   "words": 777,
+   "file": "0014.html"
+  },
+  {
+   "n": 15,
+   "sec": "1.2.2",
+   "title": "Tree Recursion",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 836,
+   "file": "0015.html"
+  },
+  {
+   "n": 16,
+   "sec": "1.2.3",
+   "title": "Orders of Growth",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 752,
+   "file": "0016.html"
+  },
+  {
+   "n": 17,
+   "sec": "1.2.4",
+   "title": "Exponentiation",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 1151,
+   "file": "0017.html"
+  },
+  {
+   "n": 18,
+   "sec": "1.2.5",
+   "title": "Greatest Common Divisors",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 841,
+   "file": "0018.html"
+  },
+  {
+   "n": 19,
+   "sec": "1.2.6",
+   "title": "Example: Testing for Primality",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 3,
+   "words": 951,
+   "file": "0019.html"
+  },
+  {
+   "n": 20,
+   "sec": "1.2.6",
+   "title": "Example: Testing for Primality",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 3,
+   "words": 860,
+   "file": "0020.html"
+  },
+  {
+   "n": 21,
+   "sec": "1.2.6",
+   "title": "Example: Testing for Primality",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 3,
+   "of": 3,
+   "words": 737,
+   "file": "0021.html"
+  },
+  {
+   "n": 22,
+   "sec": "1.3",
+   "title": "Formulating Abstractions with Higher-Order Procedures",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 821,
+   "file": "0022.html"
+  },
+  {
+   "n": 23,
+   "sec": "1.3.1",
+   "title": "Procedures as Arguments",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 849,
+   "file": "0023.html"
+  },
+  {
+   "n": 24,
+   "sec": "1.3.2",
+   "title": "Constructing Procedures Using Lambda",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 1,
+   "words": 1168,
+   "file": "0024.html"
+  },
+  {
+   "n": 25,
+   "sec": "1.3.3",
+   "title": "Procedures as General Methods",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 2,
+   "words": 916,
+   "file": "0025.html"
+  },
+  {
+   "n": 26,
+   "sec": "1.3.3",
+   "title": "Procedures as General Methods",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 882,
+   "file": "0026.html"
+  },
+  {
+   "n": 27,
+   "sec": "1.3.4",
+   "title": "Procedures as Returned Values",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 1,
+   "of": 2,
+   "words": 1134,
+   "file": "0027.html"
+  },
+  {
+   "n": 28,
+   "sec": "1.3.4",
+   "title": "Procedures as Returned Values",
+   "chapter": "1 Building Abstractions with Procedures",
+   "part": 2,
+   "of": 2,
+   "words": 1109,
+   "file": "0028.html"
+  },
+  {
+   "n": 29,
+   "sec": "2",
+   "title": "Building Abstractions with Data",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 2,
+   "words": 775,
+   "file": "0029.html"
+  },
+  {
+   "n": 30,
+   "sec": "2",
+   "title": "Building Abstractions with Data",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 2,
+   "words": 828,
+   "file": "0030.html"
+  },
+  {
+   "n": 31,
+   "sec": "2.1",
+   "title": "Introduction to Data Abstraction",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 591,
+   "file": "0031.html"
+  },
+  {
+   "n": 32,
+   "sec": "2.1.1",
+   "title": "Example: Arithmetic Operations for Rational Numbers",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 2,
+   "words": 784,
+   "file": "0032.html"
+  },
+  {
+   "n": 33,
+   "sec": "2.1.2",
+   "title": "Abstraction Barriers",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 829,
+   "file": "0033.html"
+  },
+  {
+   "n": 34,
+   "sec": "2.1.3",
+   "title": "What Is Meant by Data?",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 1158,
+   "file": "0034.html"
+  },
+  {
+   "n": 35,
+   "sec": "2.1.4",
+   "title": "Extended Exercise: Interval Arithmetic",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 2,
+   "words": 673,
+   "file": "0035.html"
+  },
+  {
+   "n": 36,
+   "sec": "2.1.4",
+   "title": "Extended Exercise: Interval Arithmetic",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 2,
+   "words": 653,
+   "file": "0036.html"
+  },
+  {
+   "n": 37,
+   "sec": "2.2",
+   "title": "Hierarchical Data and the Closure Property",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 628,
+   "file": "0037.html"
+  },
+  {
+   "n": 38,
+   "sec": "2.2.1",
+   "title": "Representing Sequences",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 3,
+   "words": 845,
+   "file": "0038.html"
+  },
+  {
+   "n": 39,
+   "sec": "2.2.1",
+   "title": "Representing Sequences",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 3,
+   "words": 866,
+   "file": "0039.html"
+  },
+  {
+   "n": 40,
+   "sec": "2.2.1",
+   "title": "Representing Sequences",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 3,
+   "words": 779,
+   "file": "0040.html"
+  },
+  {
+   "n": 41,
+   "sec": "2.2.2",
+   "title": "Hierarchical Structures",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 2,
+   "words": 710,
+   "file": "0041.html"
+  },
+  {
+   "n": 42,
+   "sec": "2.2.2",
+   "title": "Hierarchical Structures",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 2,
+   "words": 668,
+   "file": "0042.html"
+  },
+  {
+   "n": 43,
+   "sec": "2.2.3",
+   "title": "Sequences as Conventional Interfaces",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 3,
+   "words": 1292,
+   "file": "0043.html"
+  },
+  {
+   "n": 44,
+   "sec": "2.2.3",
+   "title": "Sequences as Conventional Interfaces",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 3,
+   "words": 1284,
+   "file": "0044.html"
+  },
+  {
+   "n": 45,
+   "sec": "2.2.3",
+   "title": "Sequences as Conventional Interfaces",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 3,
+   "words": 1287,
+   "file": "0045.html"
+  },
+  {
+   "n": 46,
+   "sec": "2.2.4",
+   "title": "Example: A Picture Language",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 4,
+   "words": 1060,
+   "file": "0046.html"
+  },
+  {
+   "n": 47,
+   "sec": "2.2.4",
+   "title": "Example: A Picture Language",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 4,
+   "words": 1017,
+   "file": "0047.html"
+  },
+  {
+   "n": 48,
+   "sec": "2.2.4",
+   "title": "Example: A Picture Language",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 4,
+   "words": 997,
+   "file": "0048.html"
+  },
+  {
+   "n": 49,
+   "sec": "2.2.4",
+   "title": "Example: A Picture Language",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 4,
+   "of": 4,
+   "words": 969,
+   "file": "0049.html"
+  },
+  {
+   "n": 50,
+   "sec": "2.3",
+   "title": "Symbolic Data",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 1255,
+   "file": "0050.html"
+  },
+  {
+   "n": 51,
+   "sec": "2.3.2",
+   "title": "Example: Symbolic Differentiation",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 2,
+   "words": 845,
+   "file": "0051.html"
+  },
+  {
+   "n": 52,
+   "sec": "2.3.2",
+   "title": "Example: Symbolic Differentiation",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 2,
+   "words": 720,
+   "file": "0052.html"
+  },
+  {
+   "n": 53,
+   "sec": "2.3.3",
+   "title": "Example: Representing Sets",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 3,
+   "words": 1061,
+   "file": "0053.html"
+  },
+  {
+   "n": 54,
+   "sec": "2.3.3",
+   "title": "Example: Representing Sets",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 3,
+   "words": 1167,
+   "file": "0054.html"
+  },
+  {
+   "n": 55,
+   "sec": "2.3.3",
+   "title": "Example: Representing Sets",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 3,
+   "words": 1200,
+   "file": "0055.html"
+  },
+  {
+   "n": 56,
+   "sec": "2.3.4",
+   "title": "Example: Huffman Encoding Trees",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 3,
+   "words": 983,
+   "file": "0056.html"
+  },
+  {
+   "n": 57,
+   "sec": "2.3.4",
+   "title": "Example: Huffman Encoding Trees",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 3,
+   "words": 930,
+   "file": "0057.html"
+  },
+  {
+   "n": 58,
+   "sec": "2.3.4",
+   "title": "Example: Huffman Encoding Trees",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 3,
+   "words": 831,
+   "file": "0058.html"
+  },
+  {
+   "n": 59,
+   "sec": "2.4",
+   "title": "Multiple Representations for Abstract Data",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 732,
+   "file": "0059.html"
+  },
+  {
+   "n": 60,
+   "sec": "2.4.1",
+   "title": "Representations for Complex Numbers",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 1029,
+   "file": "0060.html"
+  },
+  {
+   "n": 61,
+   "sec": "2.4.2",
+   "title": "Tagged data",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 1124,
+   "file": "0061.html"
+  },
+  {
+   "n": 62,
+   "sec": "2.4.3",
+   "title": "Data-Directed Programming and Additivity",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 3,
+   "words": 860,
+   "file": "0062.html"
+  },
+  {
+   "n": 63,
+   "sec": "2.4.3",
+   "title": "Data-Directed Programming and Additivity",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 3,
+   "words": 922,
+   "file": "0063.html"
+  },
+  {
+   "n": 64,
+   "sec": "2.4.3",
+   "title": "Data-Directed Programming and Additivity",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 3,
+   "words": 849,
+   "file": "0064.html"
+  },
+  {
+   "n": 65,
+   "sec": "2.5",
+   "title": "Systems with Generic Operations",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 1,
+   "words": 792,
+   "file": "0065.html"
+  },
+  {
+   "n": 66,
+   "sec": "2.5.1",
+   "title": "Generic Arithmetic Operations",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 2,
+   "words": 792,
+   "file": "0066.html"
+  },
+  {
+   "n": 67,
+   "sec": "2.5.2",
+   "title": "Combining Data of Different Types",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 3,
+   "words": 1025,
+   "file": "0067.html"
+  },
+  {
+   "n": 68,
+   "sec": "2.5.2",
+   "title": "Combining Data of Different Types",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 3,
+   "words": 923,
+   "file": "0068.html"
+  },
+  {
+   "n": 69,
+   "sec": "2.5.2",
+   "title": "Combining Data of Different Types",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 3,
+   "words": 1188,
+   "file": "0069.html"
+  },
+  {
+   "n": 70,
+   "sec": "2.5.3",
+   "title": "Example: Symbolic Algebra",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 1,
+   "of": 4,
+   "words": 1211,
+   "file": "0070.html"
+  },
+  {
+   "n": 71,
+   "sec": "2.5.3",
+   "title": "Example: Symbolic Algebra",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 2,
+   "of": 4,
+   "words": 1246,
+   "file": "0071.html"
+  },
+  {
+   "n": 72,
+   "sec": "2.5.3",
+   "title": "Example: Symbolic Algebra",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 3,
+   "of": 4,
+   "words": 1246,
+   "file": "0072.html"
+  },
+  {
+   "n": 73,
+   "sec": "2.5.3",
+   "title": "Example: Symbolic Algebra",
+   "chapter": "2 Building Abstractions with Data",
+   "part": 4,
+   "of": 4,
+   "words": 1130,
+   "file": "0073.html"
+  },
+  {
+   "n": 74,
+   "sec": "3",
+   "title": "Modularity, Objects, and State",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 826,
+   "file": "0074.html"
+  },
+  {
+   "n": 75,
+   "sec": "3.1.1",
+   "title": "Local State Variables",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 904,
+   "file": "0075.html"
+  },
+  {
+   "n": 76,
+   "sec": "3.1.1",
+   "title": "Local State Variables",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 971,
+   "file": "0076.html"
+  },
+  {
+   "n": 77,
+   "sec": "3.1.2",
+   "title": "The Benefits of Introducing Assignment",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 815,
+   "file": "0077.html"
+  },
+  {
+   "n": 78,
+   "sec": "3.1.2",
+   "title": "The Benefits of Introducing Assignment",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 815,
+   "file": "0078.html"
+  },
+  {
+   "n": 79,
+   "sec": "3.1.3",
+   "title": "The Costs of Introducing Assignment",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 1090,
+   "file": "0079.html"
+  },
+  {
+   "n": 80,
+   "sec": "3.1.3",
+   "title": "The Costs of Introducing Assignment",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 1125,
+   "file": "0080.html"
+  },
+  {
+   "n": 81,
+   "sec": "3.2",
+   "title": "The Environment Model of Evaluation",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 576,
+   "file": "0081.html"
+  },
+  {
+   "n": 82,
+   "sec": "3.2.1",
+   "title": "The Rules for Evaluation",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 969,
+   "file": "0082.html"
+  },
+  {
+   "n": 83,
+   "sec": "3.2.2",
+   "title": "Applying Simple Procedures",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 675,
+   "file": "0083.html"
+  },
+  {
+   "n": 84,
+   "sec": "3.2.3",
+   "title": "Frames as the Repository of Local State",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 916,
+   "file": "0084.html"
+  },
+  {
+   "n": 85,
+   "sec": "3.2.4",
+   "title": "Internal Definitions",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 712,
+   "file": "0085.html"
+  },
+  {
+   "n": 86,
+   "sec": "3.3",
+   "title": "Modeling with Mutable Data",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 1227,
+   "file": "0086.html"
+  },
+  {
+   "n": 87,
+   "sec": "3.3.1",
+   "title": "Mutable List Structure",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 1266,
+   "file": "0087.html"
+  },
+  {
+   "n": 88,
+   "sec": "3.3.2",
+   "title": "Representing Queues",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 705,
+   "file": "0088.html"
+  },
+  {
+   "n": 89,
+   "sec": "3.3.2",
+   "title": "Representing Queues",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 698,
+   "file": "0089.html"
+  },
+  {
+   "n": 90,
+   "sec": "3.3.3",
+   "title": "Representing Tables",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 858,
+   "file": "0090.html"
+  },
+  {
+   "n": 91,
+   "sec": "3.3.3",
+   "title": "Representing Tables",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 803,
+   "file": "0091.html"
+  },
+  {
+   "n": 92,
+   "sec": "3.3.4",
+   "title": "A Simulator for Digital Circuits",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 3,
+   "words": 1129,
+   "file": "0092.html"
+  },
+  {
+   "n": 93,
+   "sec": "3.3.4",
+   "title": "A Simulator for Digital Circuits",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 3,
+   "words": 1213,
+   "file": "0093.html"
+  },
+  {
+   "n": 94,
+   "sec": "3.3.4",
+   "title": "A Simulator for Digital Circuits",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 3,
+   "of": 3,
+   "words": 1185,
+   "file": "0094.html"
+  },
+  {
+   "n": 95,
+   "sec": "3.3.5",
+   "title": "Propagation of Constraints",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 3,
+   "words": 1059,
+   "file": "0095.html"
+  },
+  {
+   "n": 96,
+   "sec": "3.3.5",
+   "title": "Propagation of Constraints",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 3,
+   "words": 1095,
+   "file": "0096.html"
+  },
+  {
+   "n": 97,
+   "sec": "3.3.5",
+   "title": "Propagation of Constraints",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 3,
+   "of": 3,
+   "words": 1210,
+   "file": "0097.html"
+  },
+  {
+   "n": 98,
+   "sec": "3.4",
+   "title": "Concurrency: Time Is of the Essence",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 536,
+   "file": "0098.html"
+  },
+  {
+   "n": 99,
+   "sec": "3.4.1",
+   "title": "The Nature of Time in Concurrent Systems",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 741,
+   "file": "0099.html"
+  },
+  {
+   "n": 100,
+   "sec": "3.4.1",
+   "title": "The Nature of Time in Concurrent Systems",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 822,
+   "file": "0100.html"
+  },
+  {
+   "n": 101,
+   "sec": "3.4.2",
+   "title": "Mechanisms for Controlling Concurrency",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 4,
+   "words": 1155,
+   "file": "0101.html"
+  },
+  {
+   "n": 102,
+   "sec": "3.4.2",
+   "title": "Mechanisms for Controlling Concurrency",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 4,
+   "words": 1242,
+   "file": "0102.html"
+  },
+  {
+   "n": 103,
+   "sec": "3.4.2",
+   "title": "Mechanisms for Controlling Concurrency",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 3,
+   "of": 4,
+   "words": 1143,
+   "file": "0103.html"
+  },
+  {
+   "n": 104,
+   "sec": "3.4.2",
+   "title": "Mechanisms for Controlling Concurrency",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 4,
+   "of": 4,
+   "words": 1054,
+   "file": "0104.html"
+  },
+  {
+   "n": 105,
+   "sec": "3.5",
+   "title": "Streams",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 1,
+   "words": 1071,
+   "file": "0105.html"
+  },
+  {
+   "n": 106,
+   "sec": "3.5.1",
+   "title": "Streams Are Delayed Lists",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 3,
+   "words": 1034,
+   "file": "0106.html"
+  },
+  {
+   "n": 107,
+   "sec": "3.5.1",
+   "title": "Streams Are Delayed Lists",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 3,
+   "of": 3,
+   "words": 1052,
+   "file": "0107.html"
+  },
+  {
+   "n": 108,
+   "sec": "3.5.2",
+   "title": "Infinite Streams",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 1285,
+   "file": "0108.html"
+  },
+  {
+   "n": 109,
+   "sec": "3.5.2",
+   "title": "Infinite Streams",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 1228,
+   "file": "0109.html"
+  },
+  {
+   "n": 110,
+   "sec": "3.5.3",
+   "title": "Exploiting the Stream Paradigm",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 3,
+   "words": 1204,
+   "file": "0110.html"
+  },
+  {
+   "n": 111,
+   "sec": "3.5.3",
+   "title": "Exploiting the Stream Paradigm",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 3,
+   "words": 1224,
+   "file": "0111.html"
+  },
+  {
+   "n": 112,
+   "sec": "3.5.3",
+   "title": "Exploiting the Stream Paradigm",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 3,
+   "of": 3,
+   "words": 1181,
+   "file": "0112.html"
+  },
+  {
+   "n": 113,
+   "sec": "3.5.4",
+   "title": "Streams and Delayed Evaluation",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 884,
+   "file": "0113.html"
+  },
+  {
+   "n": 114,
+   "sec": "3.5.4",
+   "title": "Streams and Delayed Evaluation",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 790,
+   "file": "0114.html"
+  },
+  {
+   "n": 115,
+   "sec": "3.5.5",
+   "title": "Modularity of Functional Programs and Modularity of Objects",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 1,
+   "of": 2,
+   "words": 961,
+   "file": "0115.html"
+  },
+  {
+   "n": 116,
+   "sec": "3.5.5",
+   "title": "Modularity of Functional Programs and Modularity of Objects",
+   "chapter": "3 Modularity, Objects, and State",
+   "part": 2,
+   "of": 2,
+   "words": 998,
+   "file": "0116.html"
+  },
+  {
+   "n": 117,
+   "sec": "4",
+   "title": "Metalinguistic Abstraction",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 696,
+   "file": "0117.html"
+  },
+  {
+   "n": 118,
+   "sec": "4",
+   "title": "Metalinguistic Abstraction",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 703,
+   "file": "0118.html"
+  },
+  {
+   "n": 119,
+   "sec": "4.1",
+   "title": "The Metacircular Evaluator",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 1,
+   "words": 732,
+   "file": "0119.html"
+  },
+  {
+   "n": 120,
+   "sec": "4.1.1",
+   "title": "The Core of the Evaluator",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 710,
+   "file": "0120.html"
+  },
+  {
+   "n": 121,
+   "sec": "4.1.1",
+   "title": "The Core of the Evaluator",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 666,
+   "file": "0121.html"
+  },
+  {
+   "n": 122,
+   "sec": "4.1.2",
+   "title": "Representing Expressions",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 1128,
+   "file": "0122.html"
+  },
+  {
+   "n": 123,
+   "sec": "4.1.2",
+   "title": "Representing Expressions",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 967,
+   "file": "0123.html"
+  },
+  {
+   "n": 124,
+   "sec": "4.1.3",
+   "title": "Evaluator Data Structures",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 1,
+   "words": 1201,
+   "file": "0124.html"
+  },
+  {
+   "n": 125,
+   "sec": "4.1.4",
+   "title": "Running the Evaluator as a Program",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 1,
+   "words": 989,
+   "file": "0125.html"
+  },
+  {
+   "n": 126,
+   "sec": "4.1.5",
+   "title": "Data as Programs",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 1,
+   "words": 1126,
+   "file": "0126.html"
+  },
+  {
+   "n": 127,
+   "sec": "4.1.6",
+   "title": "Internal Definitions",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 938,
+   "file": "0127.html"
+  },
+  {
+   "n": 128,
+   "sec": "4.1.6",
+   "title": "Internal Definitions",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 1030,
+   "file": "0128.html"
+  },
+  {
+   "n": 129,
+   "sec": "4.1.7",
+   "title": "Separating Syntactic Analysis from Execution",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 743,
+   "file": "0129.html"
+  },
+  {
+   "n": 130,
+   "sec": "4.1.7",
+   "title": "Separating Syntactic Analysis from Execution",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 693,
+   "file": "0130.html"
+  },
+  {
+   "n": 131,
+   "sec": "4.2",
+   "title": "Variations on a Scheme — Lazy Evaluation",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 1,
+   "words": 937,
+   "file": "0131.html"
+  },
+  {
+   "n": 132,
+   "sec": "4.2.2",
+   "title": "An Interpreter with Lazy Evaluation",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 1113,
+   "file": "0132.html"
+  },
+  {
+   "n": 133,
+   "sec": "4.2.2",
+   "title": "An Interpreter with Lazy Evaluation",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 1289,
+   "file": "0133.html"
+  },
+  {
+   "n": 134,
+   "sec": "4.2.3",
+   "title": "Streams as Lazy Lists",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 1,
+   "words": 838,
+   "file": "0134.html"
+  },
+  {
+   "n": 135,
+   "sec": "4.3",
+   "title": "Variations on a Scheme — Nondeterministic Computing",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 1,
+   "words": 730,
+   "file": "0135.html"
+  },
+  {
+   "n": 136,
+   "sec": "4.3.1",
+   "title": "Amb and Search",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 554,
+   "file": "0136.html"
+  },
+  {
+   "n": 137,
+   "sec": "4.3.1",
+   "title": "Amb and Search",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 960,
+   "file": "0137.html"
+  },
+  {
+   "n": 138,
+   "sec": "4.3.2",
+   "title": "Examples of Nondeterministic Programs",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 1169,
+   "file": "0138.html"
+  },
+  {
+   "n": 139,
+   "sec": "4.3.2",
+   "title": "Examples of Nondeterministic Programs",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 1234,
+   "file": "0139.html"
+  },
+  {
+   "n": 140,
+   "sec": "4.3.3",
+   "title": "Implementing the Amb Evaluator",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 3,
+   "words": 1082,
+   "file": "0140.html"
+  },
+  {
+   "n": 141,
+   "sec": "4.3.3",
+   "title": "Implementing the Amb Evaluator",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 3,
+   "words": 1115,
+   "file": "0141.html"
+  },
+  {
+   "n": 142,
+   "sec": "4.3.3",
+   "title": "Implementing the Amb Evaluator",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 3,
+   "of": 3,
+   "words": 1082,
+   "file": "0142.html"
+  },
+  {
+   "n": 143,
+   "sec": "4.4",
+   "title": "Logic Programming",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 727,
+   "file": "0143.html"
+  },
+  {
+   "n": 144,
+   "sec": "4.4",
+   "title": "Logic Programming",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 750,
+   "file": "0144.html"
+  },
+  {
+   "n": 145,
+   "sec": "4.4.1",
+   "title": "Deductive Information Retrieval",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 3,
+   "words": 1138,
+   "file": "0145.html"
+  },
+  {
+   "n": 146,
+   "sec": "4.4.1",
+   "title": "Deductive Information Retrieval",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 3,
+   "words": 1069,
+   "file": "0146.html"
+  },
+  {
+   "n": 147,
+   "sec": "4.4.1",
+   "title": "Deductive Information Retrieval",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 3,
+   "of": 3,
+   "words": 1093,
+   "file": "0147.html"
+  },
+  {
+   "n": 148,
+   "sec": "4.4.2",
+   "title": "How the Query System Works",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 3,
+   "words": 980,
+   "file": "0148.html"
+  },
+  {
+   "n": 149,
+   "sec": "4.4.2",
+   "title": "How the Query System Works",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 3,
+   "words": 1052,
+   "file": "0149.html"
+  },
+  {
+   "n": 150,
+   "sec": "4.4.2",
+   "title": "How the Query System Works",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 3,
+   "of": 3,
+   "words": 1157,
+   "file": "0150.html"
+  },
+  {
+   "n": 151,
+   "sec": "4.4.3",
+   "title": "Is Logic Programming Mathematical Logic?",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 2,
+   "words": 1148,
+   "file": "0151.html"
+  },
+  {
+   "n": 152,
+   "sec": "4.4.3",
+   "title": "Is Logic Programming Mathematical Logic?",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 2,
+   "words": 1070,
+   "file": "0152.html"
+  },
+  {
+   "n": 153,
+   "sec": "4.4.4",
+   "title": "Implementing the Query System",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 1,
+   "of": 6,
+   "words": 1161,
+   "file": "0153.html"
+  },
+  {
+   "n": 154,
+   "sec": "4.4.4",
+   "title": "Implementing the Query System",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 2,
+   "of": 6,
+   "words": 1173,
+   "file": "0154.html"
+  },
+  {
+   "n": 155,
+   "sec": "4.4.4",
+   "title": "Implementing the Query System",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 3,
+   "of": 6,
+   "words": 1140,
+   "file": "0155.html"
+  },
+  {
+   "n": 156,
+   "sec": "4.4.4",
+   "title": "Implementing the Query System",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 4,
+   "of": 6,
+   "words": 1036,
+   "file": "0156.html"
+  },
+  {
+   "n": 157,
+   "sec": "4.4.4",
+   "title": "Implementing the Query System",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 5,
+   "of": 6,
+   "words": 1058,
+   "file": "0157.html"
+  },
+  {
+   "n": 158,
+   "sec": "4.4.4",
+   "title": "Implementing the Query System",
+   "chapter": "4 Metalinguistic Abstraction",
+   "part": 6,
+   "of": 6,
+   "words": 1075,
+   "file": "0158.html"
+  },
+  {
+   "n": 159,
+   "sec": "5",
+   "title": "Computing with Register Machines",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 613,
+   "file": "0159.html"
+  },
+  {
+   "n": 160,
+   "sec": "5.1",
+   "title": "Designing Register Machines",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 964,
+   "file": "0160.html"
+  },
+  {
+   "n": 161,
+   "sec": "5.1.1",
+   "title": "A Language for Describing Register Machines",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 757,
+   "file": "0161.html"
+  },
+  {
+   "n": 162,
+   "sec": "5.1.1",
+   "title": "A Language for Describing Register Machines",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 608,
+   "file": "0162.html"
+  },
+  {
+   "n": 163,
+   "sec": "5.1.2",
+   "title": "Abstraction in Machine Design",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 784,
+   "file": "0163.html"
+  },
+  {
+   "n": 164,
+   "sec": "5.1.3",
+   "title": "Subroutines",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 703,
+   "file": "0164.html"
+  },
+  {
+   "n": 165,
+   "sec": "5.1.4",
+   "title": "Using a Stack to Implement Recursion",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 1039,
+   "file": "0165.html"
+  },
+  {
+   "n": 166,
+   "sec": "5.1.4",
+   "title": "Using a Stack to Implement Recursion",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 844,
+   "file": "0166.html"
+  },
+  {
+   "n": 167,
+   "sec": "5.1.5",
+   "title": "Instruction Summary",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 954,
+   "file": "0167.html"
+  },
+  {
+   "n": 168,
+   "sec": "5.2.1",
+   "title": "The Machine Model",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 903,
+   "file": "0168.html"
+  },
+  {
+   "n": 169,
+   "sec": "5.2.2",
+   "title": "The Assembler",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 1070,
+   "file": "0169.html"
+  },
+  {
+   "n": 170,
+   "sec": "5.2.3",
+   "title": "Generating Execution Procedures for Instructions",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 969,
+   "file": "0170.html"
+  },
+  {
+   "n": 171,
+   "sec": "5.2.3",
+   "title": "Generating Execution Procedures for Instructions",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 1088,
+   "file": "0171.html"
+  },
+  {
+   "n": 172,
+   "sec": "5.2.4",
+   "title": "Monitoring Machine Performance",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 876,
+   "file": "0172.html"
+  },
+  {
+   "n": 173,
+   "sec": "5.3",
+   "title": "Storage Allocation and Garbage Collection",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 1153,
+   "file": "0173.html"
+  },
+  {
+   "n": 174,
+   "sec": "5.3.1",
+   "title": "Memory as Vectors",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 1149,
+   "file": "0174.html"
+  },
+  {
+   "n": 175,
+   "sec": "5.3.2",
+   "title": "Maintaining the Illusion of Infinite Memory",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 3,
+   "words": 873,
+   "file": "0175.html"
+  },
+  {
+   "n": 176,
+   "sec": "5.3.2",
+   "title": "Maintaining the Illusion of Infinite Memory",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 3,
+   "words": 812,
+   "file": "0176.html"
+  },
+  {
+   "n": 177,
+   "sec": "5.3.2",
+   "title": "Maintaining the Illusion of Infinite Memory",
+   "chapter": "5 Computing with Register Machines",
+   "part": 3,
+   "of": 3,
+   "words": 815,
+   "file": "0177.html"
+  },
+  {
+   "n": 178,
+   "sec": "5.4",
+   "title": "The Explicit-Control Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 522,
+   "file": "0178.html"
+  },
+  {
+   "n": 179,
+   "sec": "5.4.1",
+   "title": "The Core of the Explicit-Control Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 984,
+   "file": "0179.html"
+  },
+  {
+   "n": 180,
+   "sec": "5.4.1",
+   "title": "The Core of the Explicit-Control Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 1038,
+   "file": "0180.html"
+  },
+  {
+   "n": 181,
+   "sec": "5.4.2",
+   "title": "Sequence Evaluation and Tail Recursion",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 1035,
+   "file": "0181.html"
+  },
+  {
+   "n": 182,
+   "sec": "5.4.3",
+   "title": "Conditionals, Assignments, and Definitions",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 638,
+   "file": "0182.html"
+  },
+  {
+   "n": 183,
+   "sec": "5.4.4",
+   "title": "Running the Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 914,
+   "file": "0183.html"
+  },
+  {
+   "n": 184,
+   "sec": "5.4.4",
+   "title": "Running the Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 873,
+   "file": "0184.html"
+  },
+  {
+   "n": 185,
+   "sec": "5.5",
+   "title": "Compilation",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 708,
+   "file": "0185.html"
+  },
+  {
+   "n": 186,
+   "sec": "5.5",
+   "title": "Compilation",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 737,
+   "file": "0186.html"
+  },
+  {
+   "n": 187,
+   "sec": "5.5.1",
+   "title": "Structure of the Compiler",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 672,
+   "file": "0187.html"
+  },
+  {
+   "n": 188,
+   "sec": "5.5.1",
+   "title": "Structure of the Compiler",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 821,
+   "file": "0188.html"
+  },
+  {
+   "n": 189,
+   "sec": "5.5.2",
+   "title": "Compiling Expressions",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 1127,
+   "file": "0189.html"
+  },
+  {
+   "n": 190,
+   "sec": "5.5.2",
+   "title": "Compiling Expressions",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 936,
+   "file": "0190.html"
+  },
+  {
+   "n": 191,
+   "sec": "5.5.3",
+   "title": "Compiling Combinations",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 1153,
+   "file": "0191.html"
+  },
+  {
+   "n": 192,
+   "sec": "5.5.3",
+   "title": "Compiling Combinations",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 1131,
+   "file": "0192.html"
+  },
+  {
+   "n": 193,
+   "sec": "5.5.4",
+   "title": "Combining Instruction Sequences",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 1,
+   "words": 1026,
+   "file": "0193.html"
+  },
+  {
+   "n": 194,
+   "sec": "5.5.5",
+   "title": "An Example of Compiled Code",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 3,
+   "words": 859,
+   "file": "0194.html"
+  },
+  {
+   "n": 195,
+   "sec": "5.5.5",
+   "title": "An Example of Compiled Code",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 3,
+   "words": 872,
+   "file": "0195.html"
+  },
+  {
+   "n": 196,
+   "sec": "5.5.5",
+   "title": "An Example of Compiled Code",
+   "chapter": "5 Computing with Register Machines",
+   "part": 3,
+   "of": 3,
+   "words": 1160,
+   "file": "0196.html"
+  },
+  {
+   "n": 197,
+   "sec": "5.5.6",
+   "title": "Lexical Addressing",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 2,
+   "words": 720,
+   "file": "0197.html"
+  },
+  {
+   "n": 198,
+   "sec": "5.5.6",
+   "title": "Lexical Addressing",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 2,
+   "words": 727,
+   "file": "0198.html"
+  },
+  {
+   "n": 199,
+   "sec": "5.5.7",
+   "title": "Interfacing Compiled Code to the Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 1,
+   "of": 3,
+   "words": 813,
+   "file": "0199.html"
+  },
+  {
+   "n": 200,
+   "sec": "5.5.7",
+   "title": "Interfacing Compiled Code to the Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 2,
+   "of": 3,
+   "words": 793,
+   "file": "0200.html"
+  },
+  {
+   "n": 201,
+   "sec": "5.5.7",
+   "title": "Interfacing Compiled Code to the Evaluator",
+   "chapter": "5 Computing with Register Machines",
+   "part": 3,
+   "of": 3,
+   "words": 870,
+   "file": "0201.html"
+  }
+ ]
+}

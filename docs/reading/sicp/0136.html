@@ -1,0 +1,90 @@
+<h4 class="rsec"><span id="r0136-g_t4_002e3_002e1"></span><span class="rnum">4.3.1</span> Amb and Search <span class="rpart">part 1 of 2</span></h4>
+<p>To extend Scheme to support nondeterminism, we introduce a new special form
+called <code>amb</code>.<a class="rfn" href="#fn-0136-1" id="fr-0136-1" aria-label="Note 1"><sup>1</sup></a>
+The expression
+</p>
+<pre class="lisp">(amb ⟨e₁⟩ ⟨e₂⟩ … ⟨eₙ⟩)</pre>
+<p>returns the value of one of the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> expressions <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.03em"/>
+    <msub>
+      <mi>e</mi>
+      <mi>i</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>
+“ambiguously.”  For example, the expression
+</p>
+<pre class="lisp">(list (amb 1 2 3) (amb 'a 'b))</pre>
+<p>can have six possible values:
+</p>
+<pre class="example">(1 a) (1 b) (2 a) (2 b) (3 a) (3 b)</pre>
+<p><code>Amb</code> with a single choice produces an ordinary (single) value.
+</p>
+<p><code>Amb</code> with no choices—the expression <code>(amb)</code>—is an expression
+with no acceptable values.  Operationally, we can think of <code>(amb)</code> as an
+expression that when evaluated causes the computation to “fail”: The
+computation aborts and no value is produced.  Using this idea, we can express
+the requirement that a particular predicate expression <code>p</code> must be true as
+follows:
+</p>
+<pre class="lisp">(define (require p)
+  (if (not p) (amb)))</pre>
+<p>With <code>amb</code> and <code>require</code>, we can implement the <code>an-element-of</code>
+procedure used above:
+</p>
+<pre class="lisp">(define (an-element-of items)
+  (require (not (null? items)))
+  (amb (car items) 
+       (an-element-of (cdr items))))</pre>
+<p><code>An-element-of</code> fails if the list is empty.  Otherwise it ambiguously
+returns either the first element of the list or an element chosen from the rest
+of the list.
+</p>
+<p>We can also express infinite ranges of choices.  The following procedure
+potentially returns any integer greater than or equal to some given <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>:
+</p>
+<pre class="lisp">(define (an-integer-starting-from n)
+  (amb n (an-integer-starting-from (+ n 1))))</pre>
+<p>This is like the stream procedure <code>integers-starting-from</code> described in
+<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e2" target="_blank" rel="noopener">3.5.2</a>, but with an important difference: The stream procedure
+returns an object that represents the sequence of all integers beginning with
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, whereas the <code>amb</code> procedure returns a single integer.<a class="rfn" href="#fn-0136-2" id="fr-0136-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>Abstractly, we can imagine that evaluating an <code>amb</code> expression causes time
+to split into branches, where the computation continues on each branch with one
+of the possible values of the expression.  We say that <code>amb</code> represents a
+
+<em>nondeterministic choice point</em>.  If we had a machine with a sufficient
+number of processors that could be dynamically allocated, we could implement
+the search in a straightforward way.  Execution would proceed as in a
+sequential machine, until an <code>amb</code> expression is encountered.  At this
+point, more processors would be allocated and initialized to continue all of
+the parallel executions implied by the choice.  Each processor would proceed
+sequentially as if it were the only choice, until it either terminates by
+encountering a failure, or it further subdivides, or it finishes.<a class="rfn" href="#fn-0136-3" id="fr-0136-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0136-1"><p>The idea of <code>amb</code> for nondeterministic
+programming was first described in 1961 by John McCarthy (see <a href="https://sarabander.github.io/sicp/html/References.xhtml#McCarthy-1963" target="_blank" rel="noopener">McCarthy 1963</a>). <a class="rback" href="#fr-0136-1" aria-label="Back to text">↩</a></p></li><li id="fn-0136-2"><p>In
+actuality, the distinction between nondeterministically returning a single
+choice and returning all choices depends somewhat on our point of view.  From
+the perspective of the code that uses the value, the nondeterministic choice
+returns a single value.  From the perspective of the programmer designing the
+code, the nondeterministic choice potentially returns all possible values, and
+the computation branches so that each value is investigated separately. <a class="rback" href="#fr-0136-2" aria-label="Back to text">↩</a></p></li><li id="fn-0136-3"><p>One
+might object that this is a hopelessly inefficient mechanism.  It might require
+millions of processors to solve some easily stated problem this way, and most
+of the time most of those processors would be idle.  This objection should be
+taken in the context of history.  Memory used to be considered just such an
+expensive commodity.  In 1964 a megabyte of <abbr>RAM</abbr> cost about $400,000.  Now every
+personal computer has many megabytes of <abbr>RAM</abbr>, and most of the time most of that
+<abbr>RAM</abbr> is unused.  It is hard to underestimate the cost of mass-produced
+electronics. <a class="rback" href="#fr-0136-3" aria-label="Back to text">↩</a></p></li></ol></aside>

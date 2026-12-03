@@ -1,0 +1,153 @@
+<h4 class="rsec"><span class="rnum">4.4.4</span> Implementing the Query System <span class="rpart">part 2 of 6</span></h4>
+<pre class="lisp">(define (lisp-value call frame-stream)
+  (stream-flatmap
+   (lambda (frame)
+     (if (execute
+          (instantiate
+           call
+           frame
+           (lambda (v f)
+             (error 
+              "Unknown pat var: LISP-VALUE" 
+              v))))
+         (singleton-stream frame)
+         the-empty-stream))
+   frame-stream))
+(put 'lisp-value 'qeval lisp-value)</pre>
+<p><code>Execute</code>, which applies the predicate to the arguments, must <code>eval</code>
+the predicate expression to get the procedure to apply.  However, it must not
+evaluate the arguments, since they are already the actual arguments, not
+expressions whose evaluation (in Lisp) will produce the arguments.  Note that
+<code>execute</code> is implemented using <code>eval</code> and <code>apply</code> from the
+underlying Lisp system.
+</p>
+<pre class="lisp">(define (execute exp)
+  (apply (eval (predicate exp) 
+               user-initial-environment)
+         (args exp)))</pre>
+<p>The <code>always-true</code> special form provides for a query that is always
+satisfied.  It ignores its contents (normally empty) and simply passes through
+all the frames in the input stream.  <code>Always-true</code> is used by the
+<code>rule-body</code> selector (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e7" target="_blank" rel="noopener">4.4.4.7</a>) to provide bodies for rules
+that were defined without bodies (that is, rules whose conclusions are always
+satisfied).
+</p>
+<pre class="lisp">(define (always-true ignore frame-stream) 
+  frame-stream)
+(put 'always-true 'qeval always-true)</pre>
+<p>The selectors that define the syntax of <code>not</code> and <code>lisp-value</code> are
+given in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e7" target="_blank" rel="noopener">4.4.4.7</a>.
+</p>
+<span id="r0154-g_t4_002e4_002e4_002e3"></span>
+<h5 class="rsub">4.4.4.3 Finding Assertions by Pattern Matching</h5>
+<p><code>Find-assertions</code>, called by <code>simple-query</code> (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e2" target="_blank" rel="noopener">4.4.4.2</a>),
+takes as input a pattern and a frame.  It returns a stream of frames, each
+extending the given one by a data-base match of the given pattern.  It uses
+<code>fetch-assertions</code> (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e5" target="_blank" rel="noopener">4.4.4.5</a>) to get a stream of all the
+assertions in the data base that should be checked for a match against the
+pattern and the frame.  The reason for <code>fetch-assertions</code> here is that we
+can often apply simple tests that will eliminate many of the entries in the
+data base from the pool of candidates for a successful match.  The system would
+still work if we eliminated <code>fetch-assertions</code> and simply checked a stream
+of all assertions in the data base, but the computation would be less efficient
+because we would need to make many more calls to the matcher.
+</p>
+<pre class="lisp">(define (find-assertions pattern frame)
+  (stream-flatmap 
+    (lambda (datum) 
+      (check-an-assertion datum pattern frame))
+    (fetch-assertions pattern frame)))</pre>
+<p><code>Check-an-assertion</code> takes as arguments a pattern, a data object
+(assertion), and a frame and returns either a one-element stream containing the
+extended frame or <code>the-empty-stream</code> if the match fails.
+</p>
+<pre class="lisp">(define (check-an-assertion 
+         assertion query-pat query-frame)
+  (let ((match-result
+         (pattern-match 
+          query-pat assertion query-frame)))
+    (if (eq? match-result 'failed)
+        the-empty-stream
+        (singleton-stream match-result))))</pre>
+<p>The basic pattern matcher returns either the symbol <code>failed</code> or an
+extension of the given frame.  The basic idea of the matcher is to check the
+pattern against the data, element by element, accumulating bindings for the
+pattern variables.  If the pattern and the data object are the same, the match
+succeeds and we return the frame of bindings accumulated so far.  Otherwise, if
+the pattern is a variable we extend the current frame by binding the variable
+to the data, so long as this is consistent with the bindings already in the
+frame.  If the pattern and the data are both pairs, we (recursively) match the
+<code>car</code> of the pattern against the <code>car</code> of the data to produce a
+frame; in this frame we then match the <code>cdr</code> of the pattern against the
+<code>cdr</code> of the data.  If none of these cases are applicable, the match fails
+and we return the symbol <code>failed</code>.
+</p>
+<pre class="lisp">(define (pattern-match pat dat frame)
+  (cond ((eq? frame 'failed) 'failed)
+        ((equal? pat dat) frame)
+        ((var? pat) 
+         (extend-if-consistent 
+          pat dat frame))
+        ((and (pair? pat) (pair? dat))
+         (pattern-match 
+          (cdr pat) 
+          (cdr dat)
+          (pattern-match
+           (car pat) (car dat) frame)))
+        (else 'failed)))</pre>
+<p>Here is the procedure that extends a frame by adding a new binding, if this is
+consistent with the bindings already in the frame:
+</p>
+<pre class="lisp">(define (extend-if-consistent var dat frame)
+  (let ((binding (binding-in-frame var frame)))
+    (if binding
+        (pattern-match 
+         (binding-value binding) dat frame)
+        (extend var dat frame))))</pre>
+<p>If there is no binding for the variable in the frame, we simply add the binding
+of the variable to the data.  Otherwise we match, in the frame, the data
+against the value of the variable in the frame.  If the stored value contains
+only constants, as it must if it was stored during pattern matching by
+<code>extend-if-consistent</code>, then the match simply tests whether the stored and
+new values are the same.  If so, it returns the unmodified frame; if not, it
+returns a failure indication.  The stored value may, however, contain pattern
+variables if it was stored during unification (see <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e4" target="_blank" rel="noopener">4.4.4.4</a>).  The
+recursive match of the stored pattern against the new data will add or check
+bindings for the variables in this pattern.  For example, suppose we have a
+frame in which <code>?x</code> is bound to <code>(f ?y)</code> and <code>?y</code> is unbound,
+and we wish to augment this frame by a binding of <code>?x</code> to <code>(f b)</code>.
+We look up <code>?x</code> and find that it is bound to <code>(f ?y)</code>.  This leads us
+to match <code>(f ?y)</code> against the proposed new value <code>(f b)</code> in the same
+frame.  Eventually this match extends the frame by adding a binding of
+<code>?y</code> to <code>b</code>.  <code>?X</code> remains bound to <code>(f ?y)</code>.  We never
+modify a stored binding and we never store more than one binding for a given
+variable.
+</p>
+<p>The procedures used by <code>extend-if-consistent</code> to manipulate bindings are
+defined in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e8" target="_blank" rel="noopener">4.4.4.8</a>.
+</p>
+<h5 class="rsub">Patterns with dotted tails</h5>
+<p>If a pattern contains a dot followed by a pattern variable, the pattern
+variable matches the rest of the data list (rather than the next element of the
+data list), just as one would expect with the dotted-tail notation described in
+<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e20" target="_blank" rel="noopener">Exercise 2.20</a>.  Although the pattern matcher we have just implemented
+doesn’t look for dots, it does behave as we want.  This is because the Lisp
+<code>read</code> primitive, which is used by <code>query-driver-loop</code> to read the
+query and represent it as a list structure, treats dots in a special way.
+</p>
+<p>When <code>read</code> sees a dot, instead of making the next item be the next
+element of a list (the <code>car</code> of a <code>cons</code> whose <code>cdr</code> will be the
+rest of the list) it makes the next item be the <code>cdr</code> of the list
+structure.  For example, the list structure produced by <code>read</code> for the
+pattern <code>(computer ?type)</code> could be constructed by evaluating the
+expression <code>(cons 'computer (cons '?type '()))</code>, and that for
+<code>(computer . ?type)</code> could be constructed by evaluating the expression
+<code>(cons 'computer '?type)</code>.
+</p>
+<p>Thus, as <code>pattern-match</code> recursively compares <code>car</code>s and <code>cdr</code>s
+of a data list and a pattern that had a dot, it eventually matches the variable
+after the dot (which is a <code>cdr</code> of the pattern) against a sublist of the
+data list, binding the variable to that list.  For example, matching the
+pattern <code>(computer . ?type)</code> against <code>(computer programmer trainee)</code>
+will match <code>?type</code> against the list <code>(programmer trainee)</code>.
+</p>

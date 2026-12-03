@@ -1,0 +1,217 @@
+<h4 class="rsec"><span class="rnum">4.3.3</span> Implementing the Amb Evaluator <span class="rpart">part 3 of 3</span></h4>
+<p>The actual procedure application, which is performed by
+<code>execute-application</code>, is accomplished in the same way as for the ordinary
+evaluator, except for the need to manage the continuations.
+</p>
+<pre class="lisp">(define (execute-application 
+         proc args succeed fail)
+  (cond ((primitive-procedure? proc)
+         (succeed 
+          (apply-primitive-procedure 
+           proc args)
+          fail))
+        ((compound-procedure? proc)
+         ((procedure-body proc)
+          (extend-environment 
+           (procedure-parameters proc)
+           args
+           (procedure-environment proc))
+          succeed
+          fail))
+        (else (error "Unknown procedure type: 
+                      EXECUTE-APPLICATION"
+                     proc))))</pre>
+<h5 class="rsub">Evaluating <code>amb</code> expressions</h5>
+<p>The <code>amb</code> special form is the key element in the nondeterministic
+language.  Here we see the essence of the interpretation process and the reason
+for keeping track of the continuations.  The execution procedure for <code>amb</code>
+defines a loop <code>try-next</code> that cycles through the execution procedures for
+all the possible values of the <code>amb</code> expression.  Each execution procedure
+is called with a failure continuation that will try the next one.  When there
+are no more alternatives to try, the entire <code>amb</code> expression fails.
+</p>
+<pre class="lisp">(define (analyze-amb exp)
+  (let ((cprocs
+         (map analyze (amb-choices exp))))
+    (lambda (env succeed fail)
+      (define (try-next choices)
+        (if (null? choices)
+            (fail)
+            ((car choices) 
+             env
+             succeed
+             (lambda ()
+               (try-next (cdr choices))))))
+      (try-next cprocs))))</pre>
+<h5 class="rsub">Driver loop</h5>
+<p>The driver loop for the <code>amb</code> evaluator is complex, due to the mechanism
+that permits the user to try again in evaluating an expression.  The driver
+uses a procedure called <code>internal-loop</code>, which takes as argument a
+procedure <code>try-again</code>.  The intent is that calling <code>try-again</code> should
+go on to the next untried alternative in the nondeterministic evaluation.
+<code>Internal-loop</code> either calls <code>try-again</code> in response to the user
+typing <code>try-again</code> at the driver loop, or else starts a new evaluation by
+calling <code>ambeval</code>.
+</p>
+<p>The failure continuation for this call to <code>ambeval</code> informs the user that
+there are no more values and re-invokes the driver loop.
+</p>
+<p>The success continuation for the call to <code>ambeval</code> is more subtle.  We
+print the obtained value and then invoke the internal loop again with a
+<code>try-again</code> procedure that will be able to try the next alternative.  This
+<code>next-alternative</code> procedure is the second argument that was passed to the
+success continuation.  Ordinarily, we think of this second argument as a
+failure continuation to be used if the current evaluation branch later fails.
+In this case, however, we have completed a successful evaluation, so we can
+invoke the “failure” alternative branch in order to search for additional
+successful evaluations.
+</p>
+<pre class="lisp">(define input-prompt  ";;; Amb-Eval input:")
+(define output-prompt ";;; Amb-Eval value:")
+
+(define (driver-loop)
+  (define (internal-loop try-again)
+    (prompt-for-input input-prompt)
+    (let ((input (read)))
+      (if (eq? input 'try-again)
+          (try-again)
+          (begin
+            (newline)
+            (display 
+             ";;; Starting a new problem ")
+            (ambeval 
+             input
+             the-global-environment
+             ;; ambeval success
+             (lambda (val next-alternative)
+               (announce-output 
+                output-prompt)
+               (user-print val)
+               (internal-loop 
+                next-alternative))
+             ;; ambeval failure
+             (lambda ()
+               (announce-output
+                ";;; There are no 
+                 more values of")
+               (user-print input)
+               (driver-loop)))))))
+  (internal-loop
+   (lambda ()
+     (newline)
+     (display 
+      ";;; There is no current problem")
+     (driver-loop))))</pre>
+<p>The initial call to <code>internal-loop</code> uses a <code>try-again</code> procedure that
+complains that there is no current problem and restarts the driver loop.  This
+is the behavior that will happen if the user types <code>try-again</code> when there
+is no evaluation in progress.
+</p>
+<blockquote>
+<p><strong><span id="r0142-Exercise-4_002e50"></span>Exercise 4.50:</strong> Implement a new special form
+<code>ramb</code> that is like <code>amb</code> except that it searches alternatives in a
+random order, rather than from left to right.  Show how this can help with
+Alyssa’s problem in <a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#Exercise-4_002e49" target="_blank" rel="noopener">Exercise 4.49</a>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0142-Exercise-4_002e51"></span>Exercise 4.51:</strong> Implement a new kind of
+assignment called <code>permanent-set!</code> that is not undone upon failure.  For
+example, we can choose two distinct elements from a list and count the number
+of trials required to make a successful choice as follows:
+</p>
+<pre class="lisp">(define count 0)
+(let ((x (an-element-of '(a b c)))
+      (y (an-element-of '(a b c))))
+  (permanent-set! count (+ count 1))
+  (require (not (eq? x y)))
+  (list x y count))
+
+<i>;;; Starting a new problem</i>
+<i>;;; Amb-Eval value:</i>
+<i>(a b 2)</i>
+
+<i>;;; Amb-Eval input:</i>
+try-again
+
+<i>;;; Amb-Eval value:</i>
+<i>(a c 3)</i></pre>
+
+<p>What values would have been displayed if we had used <code>set!</code> here
+rather than <code>permanent-set!</code>?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0142-Exercise-4_002e52"></span>Exercise 4.52:</strong> Implement a new construct called
+<code>if-fail</code> that permits the user to catch the failure of an expression.
+<code>If-fail</code> takes two expressions.  It evaluates the first expression as
+usual and returns as usual if the evaluation succeeds.  If the evaluation
+fails, however, the value of the second expression is returned, as in the
+following example:
+</p>
+<pre class="lisp"><i>;;; Amb-Eval input:</i>
+(if-fail 
+ (let ((x (an-element-of '(1 3 5))))
+   (require (even? x))
+   x)
+ 'all-odd)
+
+<i>;;; Starting a new problem</i>
+<i>;;; Amb-Eval value:</i>
+<i>all-odd</i>
+
+<i>;;; Amb-Eval input:</i>
+(if-fail
+ (let ((x (an-element-of '(1 3 5 8))))
+   (require (even? x))
+   x)
+ 'all-odd)
+
+<i>;;; Starting a new problem</i>
+<i>;;; Amb-Eval value:</i>
+<i>8</i></pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 4.53:</strong> With <code>permanent-set!</code> as
+described in <a href="#r0142-Exercise-4_002e51">Exercise 4.51</a> and <code>if-fail</code> as in <a href="#r0142-Exercise-4_002e52">Exercise 4.52</a>,
+what will be the result of evaluating
+</p>
+<pre class="lisp">(let ((pairs '()))
+  (if-fail 
+   (let ((p (prime-sum-pair 
+             '(1 3 5 8) 
+             '(20 35 110))))
+     (permanent-set! pairs 
+                     (cons p pairs))
+     (amb))
+   pairs))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 4.54:</strong> If we had not realized that
+<code>require</code> could be implemented as an ordinary procedure that uses
+<code>amb</code>, to be defined by the user as part of a nondeterministic program, we
+would have had to implement it as a special form.  This would require syntax
+procedures
+</p>
+<pre class="lisp">(define (require? exp) 
+  (tagged-list? exp 'require))
+
+(define (require-predicate exp) 
+  (cadr exp))</pre>
+
+<p>and a new clause in the dispatch in <code>analyze</code>
+</p>
+<pre class="lisp">((require? exp) (analyze-require exp))</pre>
+
+<p>as well the procedure <code>analyze-require</code> that handles <code>require</code>
+expressions.  Complete the following definition of <code>analyze-require</code>.
+</p>
+<pre class="lisp">(define (analyze-require exp)
+  (let ((pproc (analyze 
+                (require-predicate exp))))
+    (lambda (env succeed fail)
+      (pproc env
+             (lambda (pred-value fail2)
+               (if ⟨??⟩
+                   ⟨??⟩
+                   (succeed 'ok fail2)))
+             fail))))</pre>
+</blockquote>

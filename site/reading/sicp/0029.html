@@ -1,0 +1,105 @@
+<h4 class="rsec"><span class="rnum">2</span> Building Abstractions with Data <span class="rpart">part 1 of 2</span></h4>
+<blockquote>
+<p>We now come to the decisive step of mathematical abstraction: we forget about
+what the symbols stand for. … [The mathematician] need not be idle; there
+are many operations which he may carry out with these symbols, without ever
+having to look at the things they stand for.
+</p>
+<p>—Hermann Weyl, <cite>The Mathematical Way of Thinking</cite>
+</p></blockquote>
+<p>We concentrated in <a href="https://sarabander.github.io/sicp/html/Chapter-1.xhtml#Chapter-1" target="_blank" rel="noopener">Chapter 1</a> on computational processes and on the role
+of procedures in program design.  We saw how to use primitive data (numbers)
+and primitive operations (arithmetic operations), how to combine procedures to
+form compound procedures through composition, conditionals, and the use of
+parameters, and how to abstract procedures by using <code>define</code>.  We saw that
+a procedure can be regarded as a pattern for the local evolution of a process,
+and we classified, reasoned about, and performed simple algorithmic analyses of
+some common patterns for processes as embodied in procedures.  We also saw that
+higher-order procedures enhance the power of our language by enabling us to
+manipulate, and thereby to reason in terms of, general methods of computation.
+This is much of the essence of programming.
+</p>
+<p>In this chapter we are going to look at more complex data.  All the procedures
+in chapter 1 operate on simple numerical data, and simple data are not
+sufficient for many of the problems we wish to address using computation.
+Programs are typically designed to model complex phenomena, and more often than
+not one must construct computational objects that have several parts in order
+to model real-world phenomena that have several aspects.  Thus, whereas our
+focus in chapter 1 was on building abstractions by combining procedures
+to form compound procedures, we turn in this chapter to another key aspect of
+any programming language: the means it provides for building abstractions by
+combining data objects to form 
+<em>compound data</em>.
+</p>
+<p>Why do we want compound data in a programming language?  For the same reasons
+that we want compound procedures: to elevate the conceptual level at which we
+can design our programs, to increase the modularity of our designs, and to
+enhance the expressive power of our language.  Just as the ability to define
+procedures enables us to deal with processes at a higher conceptual level than
+that of the primitive operations of the language, the ability to construct
+compound data objects enables us to deal with data at a higher conceptual level
+than that of the primitive data objects of the language.
+</p>
+<p>Consider the task of designing a system to perform arithmetic with rational
+numbers.  We could imagine an operation <code>add-rat</code> that takes two rational
+numbers and produces their sum.  In terms of simple data, a rational number can
+be thought of as two integers: a numerator and a denominator.  Thus, we could
+design a program in which each rational number would be represented by two
+integers (a numerator and a denominator) and where <code>add-rat</code> would be
+implemented by two procedures (one producing the numerator of the sum and one
+producing the denominator).  But this would be awkward, because we would then
+need to explicitly keep track of which numerators corresponded to which
+denominators.  In a system intended to perform many operations on many rational
+numbers, such bookkeeping details would clutter the programs substantially, to
+say nothing of what they would do to our minds.  It would be much better if we
+could “glue together” a numerator and denominator to form a pair—a
+
+<em>compound data object</em>—that our programs could manipulate in a way
+that would be consistent with regarding a rational number as a single
+conceptual unit.
+</p>
+<p>The use of compound data also enables us to increase the modularity of our
+programs.  If we can manipulate rational numbers directly as objects in their
+own right, then we can separate the part of our program that deals with
+rational numbers per se from the details of how rational numbers may be
+represented as pairs of integers.  The general technique of isolating the parts
+of a program that deal with how data objects are represented from the parts of
+a program that deal with how data objects are used is a powerful design
+methodology called 
+<em>data abstraction</em>.  We will see how data
+abstraction makes programs much easier to design, maintain, and modify.
+</p>
+<p>The use of compound data leads to a real increase in the expressive
+power of our programming language.  Consider the idea of forming a
+“linear combination” <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>b</mi>
+    <mi>y</mi>
+  </mrow>
+</math>.  We might like to write
+a procedure that would accept <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> as
+arguments and return the value of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mi>b</mi>
+    <mi>y</mi>
+  </mrow>
+</math>.  This
+presents no difficulty if the arguments are to be numbers, because we
+can readily define the procedure
+</p>
+<pre class="lisp">(define (linear-combination a b x y)
+  (+ (* a x) (* b y)))</pre>

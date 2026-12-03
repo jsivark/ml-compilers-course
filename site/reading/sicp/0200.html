@@ -1,0 +1,88 @@
+<h4 class="rsec"><span class="rnum">5.5.7</span> Interfacing Compiled Code to the Evaluator <span class="rpart">part 2 of 3</span></h4>
+<p>If we have set up stack monitoring, as at the end of <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e4" target="_blank" rel="noopener">5.4.4</a>, we
+can examine the stack usage of compiled code:
+</p>
+<pre class="lisp">(compile-and-go
+ '(define (factorial n)
+    (if (= n 1)
+        1
+        (* (factorial (- n 1)) n))))
+<i>(total-pushes = 0, maximum-depth = 0)</i>
+
+<i>;;; EC-Eval value:</i>
+<i>ok</i>
+
+<i>;;; EC-Eval input:</i>
+(factorial 5)
+<i>(total-pushes = 31, maximum-depth = 14)</i>
+
+<i>;;; EC-Eval value:</i>
+<i>120</i></pre>
+<p>Compare this example with the evaluation of <code>(factorial 5)</code> using the
+interpreted version of the same procedure, shown at the end of 
+<a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e4" target="_blank" rel="noopener">5.4.4</a>.  The interpreted version required 144 pushes and a maximum stack
+depth of 28.  This illustrates the optimization that results from our
+compilation strategy.
+</p>
+<h5 class="rsub">Interpretation and compilation</h5>
+<p>With the programs in this section, we can now experiment with the alternative
+execution strategies of interpretation and compilation.<a class="rfn" href="#fn-0200-1" id="fr-0200-1" aria-label="Note 1"><sup>1</sup></a>  An interpreter raises the machine to
+the level of the user program; a compiler lowers the user program to the level
+of the machine language.  We can regard the Scheme language (or any programming
+language) as a coherent family of abstractions erected on the machine language.
+Interpreters are good for interactive program development and debugging because
+the steps of program execution are organized in terms of these abstractions,
+and are therefore more intelligible to the programmer.  Compiled code can
+execute faster, because the steps of program execution are organized in terms
+of the machine language, and the compiler is free to make optimizations that
+cut across the higher-level abstractions.<a class="rfn" href="#fn-0200-2" id="fr-0200-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>The alternatives of interpretation and compilation also lead to different
+strategies for porting languages to new computers. Suppose that we wish to
+implement Lisp for a new machine.  One strategy is to begin with the
+explicit-control evaluator of <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a> and translate its instructions
+to instructions for the new machine.  A different strategy is to begin with the
+compiler and change the code generators so that they generate code for the new
+machine.  The second strategy allows us to run any Lisp program on the new
+machine by first compiling it with the compiler running on our original Lisp
+system, and linking it with a compiled version of the run-time
+library.<a class="rfn" href="#fn-0200-3" id="fr-0200-3" aria-label="Note 3"><sup>3</sup></a> Better yet, we can
+compile the compiler itself, and run this on the new machine to compile other
+Lisp programs.<a class="rfn" href="#fn-0200-4" id="fr-0200-4" aria-label="Note 4"><sup>4</sup></a>  Or we can compile one of the interpreters of 
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a> to produce an interpreter that runs on the new machine.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0200-1"><p>We can do even
+better by extending the compiler to allow compiled code to call interpreted
+procedures.  See <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#Exercise-5_002e47" target="_blank" rel="noopener">Exercise 5.47</a>. <a class="rback" href="#fr-0200-1" aria-label="Back to text">↩</a></p></li><li id="fn-0200-2"><p>Independent of the strategy
+of execution, we incur significant overhead if we insist that errors
+encountered in execution of a user program be detected and signaled, rather
+than being allowed to kill the system or produce wrong answers.  For example,
+an out-of-bounds array reference can be detected by checking the validity of
+the reference before performing it.  The overhead of checking, however, can be
+many times the cost of the array reference itself, and a programmer should
+weigh speed against safety in determining whether such a check is desirable.  A
+good compiler should be able to produce code with such checks, should avoid
+redundant checks, and should allow programmers to control the extent and type
+of error checking in the compiled code.
+</p>
+<p>Compilers for popular languages, such as C and C++, put hardly any
+error-checking operations into running code, so as to make things run as fast
+as possible.  As a result, it falls to programmers to explicitly provide error
+checking.  Unfortunately, people often neglect to do this, even in critical
+applications where speed is not a constraint.  Their programs lead fast and
+dangerous lives.  For example, the notorious “Worm” that paralyzed the
+Internet in 1988 exploited the <abbr>UNIX</abbr>(tm) operating system’s failure to
+check whether the input buffer has overflowed in the finger daemon. (See
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Spafford-1989" target="_blank" rel="noopener">Spafford 1989</a>.) <a class="rback" href="#fr-0200-2" aria-label="Back to text">↩</a></p></li><li id="fn-0200-3"><p>Of course, with either the interpretation or the compilation
+strategy we must also implement for the new machine storage allocation, input
+and output, and all the various operations that we took as “primitive” in our
+discussion of the evaluator and compiler.  One strategy for minimizing work
+here is to write as many of these operations as possible in Lisp and then
+compile them for the new machine.  Ultimately, everything reduces to a small
+kernel (such as garbage collection and the mechanism for applying actual
+machine primitives) that is hand-coded for the new machine. <a class="rback" href="#fr-0200-3" aria-label="Back to text">↩</a></p></li><li id="fn-0200-4"><p>This strategy leads to amusing tests of correctness of
+the compiler, such as checking whether the compilation of a program on the new
+machine, using the compiled compiler, is identical with the compilation of the
+program on the original Lisp system.  Tracking down the source of differences
+is fun but often frustrating, because the results are extremely sensitive to
+minuscule details. <a class="rback" href="#fr-0200-4" aria-label="Back to text">↩</a></p></li></ol></aside>

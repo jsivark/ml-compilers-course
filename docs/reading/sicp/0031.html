@@ -1,0 +1,420 @@
+<h4 class="rsec"><span class="rnum">2.1</span> Introduction to Data Abstraction</h4>
+<p>In <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#g_t1_002e1_002e8" target="_blank" rel="noopener">1.1.8</a>, we noted that a procedure used as an element in
+creating a more complex procedure could be regarded not only as a collection of
+particular operations but also as a procedural abstraction.  That is, the
+details of how the procedure was implemented could be suppressed, and the
+particular procedure itself could be replaced by any other procedure with the
+same overall behavior.  In other words, we could make an abstraction that would
+separate the way the procedure would be used from the details of how the
+procedure would be implemented in terms of more primitive procedures.  The
+analogous notion for compound data is called 
+<em>data abstraction</em>.  Data
+abstraction is a methodology that enables us to isolate how a compound data
+object is used from the details of how it is constructed from more primitive
+data objects.
+</p>
+<p>The basic idea of data abstraction is to structure the programs that are to use
+compound data objects so that they operate on “abstract data.” That is, our
+programs should use data in such a way as to make no assumptions about the data
+that are not strictly necessary for performing the task at hand.  At the same
+time, a “concrete” data representation is defined independent of the programs
+that use the data.  The interface between these two parts of our system will be
+a set of procedures, called 
+<em>selectors</em> and 
+<em>constructors</em>,
+that implement the abstract data in terms of the concrete representation.  To
+illustrate this technique, we will consider how to design a set of procedures
+for manipulating rational numbers.
+</p>
+<h4 class="rsec"><span id="r0031-g_t2_002e1_002e1"></span><span class="rnum">2.1.1</span> Example: Arithmetic Operations for Rational Numbers <span class="rpart">part 1 of 2</span></h4>
+<p>Suppose we want to do arithmetic with rational numbers.  We want to be able to
+add, subtract, multiply, and divide them and to test whether two rational
+numbers are equal.
+</p>
+<p>Let us begin by assuming that we already have a way of constructing a rational
+number from a numerator and a denominator.  We also assume that, given a
+rational number, we have a way of extracting (or selecting) its numerator and
+its denominator.  Let us further assume that the constructor and selectors are
+available as procedures:
+</p>
+<ul>
+<li> <code>(make-rat ⟨<var>n</var>⟩ ⟨<var>d</var>⟩)</code> returns the rational number whose numerator 
+is the integer <code>⟨<var>n</var>⟩</code> and whose denominator is the integer 
+<code>⟨<var>d</var>⟩</code>.
+
+</li><li> <code>(numer ⟨<var>x</var>⟩)</code> returns the numerator of the rational number 
+<code>⟨<var>x</var>⟩</code>.
+
+</li><li> <code>(denom ⟨<var>x</var>⟩)</code> returns the denominator of the rational number 
+<code>⟨<var>x</var>⟩</code>.
+
+</li></ul>
+<p>We are using here a powerful strategy of synthesis: 
+<em>wishful thinking</em>.
+We haven’t yet said how a rational number is represented, or how the procedures
+<code>numer</code>, <code>denom</code>, and <code>make-rat</code> should be implemented.  Even
+so, if we did have these three procedures, we could then add, subtract,
+multiply, divide, and test equality by using the following relations:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>1</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>1</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+        <mo>+</mo>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>2</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>2</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <msub>
+                <mi>n</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>2</mn>
+              </msub>
+              <mo>+</mo>
+              <msub>
+                <mi>n</mi>
+                <mn>2</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>1</mn>
+              </msub>
+            </mrow>
+            <mrow>
+              <msub>
+                <mi>d</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>2</mn>
+              </msub>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>1</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>1</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+        <mo>−</mo>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>2</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>2</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <msub>
+                <mi>n</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>2</mn>
+              </msub>
+              <mo>−</mo>
+              <msub>
+                <mi>n</mi>
+                <mn>2</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>1</mn>
+              </msub>
+            </mrow>
+            <mrow>
+              <msub>
+                <mi>d</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>2</mn>
+              </msub>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>1</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>1</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+        <mo>×</mo>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>2</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>2</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <msub>
+                <mi>n</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>n</mi>
+                <mn>2</mn>
+              </msub>
+            </mrow>
+            <mrow>
+              <msub>
+                <mi>d</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>2</mn>
+              </msub>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mfrac>
+          <mrow class="MJX-TeXAtom-ORD">
+            <msub>
+              <mi>n</mi>
+              <mn>1</mn>
+            </msub>
+            <mspace width="thinmathspace"/>
+            <mrow class="MJX-TeXAtom-ORD">
+              <mo>/</mo>
+            </mrow>
+            <mspace width="thinmathspace"/>
+            <msub>
+              <mi>d</mi>
+              <mn>1</mn>
+            </msub>
+          </mrow>
+          <mrow class="MJX-TeXAtom-ORD">
+            <msub>
+              <mi>n</mi>
+              <mn>2</mn>
+            </msub>
+            <mspace width="thinmathspace"/>
+            <mrow class="MJX-TeXAtom-ORD">
+              <mo>/</mo>
+            </mrow>
+            <mspace width="thinmathspace"/>
+            <msub>
+              <mi>d</mi>
+              <mn>2</mn>
+            </msub>
+          </mrow>
+        </mfrac>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <mrow>
+              <msub>
+                <mi>n</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>d</mi>
+                <mn>2</mn>
+              </msub>
+            </mrow>
+            <mrow>
+              <msub>
+                <mi>d</mi>
+                <mn>1</mn>
+              </msub>
+              <msub>
+                <mi>n</mi>
+                <mn>2</mn>
+              </msub>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>1</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>1</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mfrac>
+            <msub>
+              <mi>n</mi>
+              <mn>2</mn>
+            </msub>
+            <msub>
+              <mi>d</mi>
+              <mn>2</mn>
+            </msub>
+          </mfrac>
+        </mrow>
+        <mspace width="1em"/>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mtext> </mtext>
+          <mi mathvariant="normal">i</mi>
+          <mi mathvariant="normal">f</mi>
+          <mtext> </mtext>
+          <mi mathvariant="normal">a</mi>
+          <mi mathvariant="normal">n</mi>
+          <mi mathvariant="normal">d</mi>
+          <mtext> </mtext>
+          <mi mathvariant="normal">o</mi>
+          <mi mathvariant="normal">n</mi>
+          <mi mathvariant="normal">l</mi>
+          <mi mathvariant="normal">y</mi>
+          <mtext> </mtext>
+          <mi mathvariant="normal">i</mi>
+          <mi mathvariant="normal">f</mi>
+          <mspace width="1em"/>
+        </mrow>
+        <msub>
+          <mi>n</mi>
+          <mn>1</mn>
+        </msub>
+        <msub>
+          <mi>d</mi>
+          <mn>2</mn>
+        </msub>
+        <mo>=</mo>
+        <msub>
+          <mi>n</mi>
+          <mn>2</mn>
+        </msub>
+        <msub>
+          <mi>d</mi>
+          <mn>1</mn>
+        </msub>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+We can express these rules as procedures:
+</p>
+<pre class="lisp">(define (add-rat x y)
+  (make-rat (+ (* (numer x) (denom y))
+               (* (numer y) (denom x)))
+            (* (denom x) (denom y))))
+
+(define (sub-rat x y)
+  (make-rat (- (* (numer x) (denom y))
+               (* (numer y) (denom x)))
+            (* (denom x) (denom y))))
+
+(define (mul-rat x y)
+  (make-rat (* (numer x) (numer y))
+            (* (denom x) (denom y))))
+
+(define (div-rat x y)
+  (make-rat (* (numer x) (denom y))
+            (* (denom x) (numer y))))
+
+(define (equal-rat? x y)
+  (= (* (numer x) (denom y))
+     (* (numer y) (denom x))))</pre>
+<p>Now we have the operations on rational numbers defined in terms of the selector
+and constructor procedures <code>numer</code>, <code>denom</code>, and <code>make-rat</code>.
+But we haven’t yet defined these.  What we need is some way to glue together a
+numerator and a denominator to form a rational number.
+</p>

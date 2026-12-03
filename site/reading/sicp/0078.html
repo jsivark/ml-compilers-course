@@ -1,0 +1,153 @@
+<h4 class="rsec"><span class="rnum">3.1.2</span> The Benefits of Introducing Assignment <span class="rpart">part 2 of 2</span></h4>
+<p>While the program is still simple, it betrays some painful breaches of
+modularity.  In our first version of the program, using <code>rand</code>, we can
+express the Monte Carlo method directly as a general <code>monte-carlo</code>
+procedure that takes as an argument an arbitrary <code>experiment</code> procedure.
+In our second version of the program, with no local state for the random-number
+generator, <code>random-gcd-test</code> must explicitly manipulate the random numbers
+<code>x1</code> and <code>x2</code> and recycle <code>x2</code> through the iterative loop as the
+new input to <code>rand-update</code>.  This explicit handling of the random numbers
+intertwines the structure of accumulating test results with the fact that our
+particular experiment uses two random numbers, whereas other Monte Carlo
+experiments might use one random number or three.  Even the top-level procedure
+<code>estimate-pi</code> has to be concerned with supplying an initial random number.
+The fact that the random-number generator’s insides are leaking out into other
+parts of the program makes it difficult for us to isolate the Monte Carlo idea
+so that it can be applied to other tasks.  In the first version of the program,
+assignment encapsulates the state of the random-number generator within the
+<code>rand</code> procedure, so that the details of random-number generation remain
+independent of the rest of the program.
+</p>
+<p>The general phenomenon illustrated by the Monte Carlo example is this: From the
+point of view of one part of a complex process, the other parts appear to
+change with time.  They have hidden time-varying local state.  If we wish to
+write computer programs whose structure reflects this decomposition, we make
+computational objects (such as bank accounts and random-number generators)
+whose behavior changes with time.  We model state with local state variables,
+and we model the changes of state with assignments to those variables.
+</p>
+<p>It is tempting to conclude this discussion by saying that, by introducing
+assignment and the technique of hiding state in local variables, we are able to
+structure systems in a more modular fashion than if all state had to be
+manipulated explicitly, by passing additional parameters.  Unfortunately, as we
+shall see, the story is not so simple.
+</p>
+<blockquote>
+<p><strong>Exercise 3.5:</strong> 
+<em>Monte Carlo integration</em>
+is a method of estimating definite integrals by means of Monte Carlo
+simulation.  Consider computing the area of a region of space described by a
+predicate <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>P</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> that is true for points <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> in the
+region and false for points not in the region.  For example, the region
+contained within a circle of radius 3 centered at (5, 7) is described by the
+predicate that tests whether <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>−</mo>
+    <mn>5</mn>
+    <msup>
+      <mo stretchy="false">)</mo>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>y</mi>
+    <mo>−</mo>
+    <mn>7</mn>
+    <msup>
+      <mo stretchy="false">)</mo>
+      <mn>2</mn>
+    </msup>
+    <mo>≤</mo>
+    <msup>
+      <mn>3</mn>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>.  To estimate
+the area of the region described by such a predicate, begin by choosing a
+rectangle that contains the region.  For example, a rectangle with diagonally
+opposite corners at (2, 4) and (8, 10) contains the circle above.  The desired
+integral is the area of that portion of the rectangle that lies in the region.
+We can estimate the integral by picking, at random, points <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> that
+lie in the rectangle, and testing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>P</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> for each point to
+determine whether the point lies in the region.  If we try this with many
+points, then the fraction of points that fall in the region should give an
+estimate of the proportion of the rectangle that lies in the region.  Hence,
+multiplying this fraction by the area of the entire rectangle should produce an
+estimate of the integral.
+</p>
+<p>Implement Monte Carlo integration as a procedure <code>estimate-integral</code> that
+takes as arguments a predicate <code>P</code>, upper and lower bounds <code>x1</code>,
+<code>x2</code>, <code>y1</code>, and <code>y2</code> for the rectangle, and the number of trials
+to perform in order to produce the estimate.  Your procedure should use the
+same <code>monte-carlo</code> procedure that was used above to estimate <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>π</mi>
+</math>.
+Use your <code>estimate-integral</code> to produce an estimate of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>π</mi>
+</math> by
+measuring the area of a unit circle.
+</p>
+<p>You will find it useful to have a procedure that returns a number chosen at
+random from a given range.  The following <code>random-in-range</code> procedure
+implements this in terms of the <code>random</code> procedure used in 
+<a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e6" target="_blank" rel="noopener">1.2.6</a>, which returns a nonnegative number less than its
+input.<a class="rfn" href="#fn-0078-1" id="fr-0078-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (random-in-range low high)
+  (let ((range (- high low)))
+    (+ low (random range))))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 3.6:</strong> It is useful to be able to reset a
+random-number generator to produce a sequence starting from a given value.
+Design a new <code>rand</code> procedure that is called with an argument that is
+either the symbol <code>generate</code> or the symbol <code>reset</code> and behaves as
+follows: <code>(rand 'generate)</code> produces a new random number; <code>((rand
+'reset) ⟨<var>new-value</var>⟩)</code> resets the internal state variable to the
+designated <code>⟨</code><var>new-value</var><code>⟩</code>.  Thus, by resetting the state, one can generate
+repeatable sequences.  These are very handy to have when testing and debugging
+programs that use random numbers.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0078-1"><p><abbr>MIT</abbr> Scheme provides such a procedure.  If
+<code>random</code> is given an exact integer (as in <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e6" target="_blank" rel="noopener">1.2.6</a>) it returns
+an exact integer, but if it is given a decimal value (as in this exercise) it
+returns a decimal value. <a class="rback" href="#fr-0078-1" aria-label="Back to text">↩</a></p></li></ol></aside>

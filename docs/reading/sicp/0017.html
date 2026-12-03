@@ -1,0 +1,703 @@
+<h4 class="rsec"><span id="r0017-g_t1_002e2_002e4"></span><span class="rnum">1.2.4</span> Exponentiation</h4>
+<p>Consider the problem of computing the exponential of a given number.  We would
+like a procedure that takes as arguments a base <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math> and a positive integer
+exponent <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> and computes <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>b</mi>
+    <mi>n</mi>
+  </msup>
+</math>.  One way to do this is via the
+recursive definition
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="left" rowspacing="4pt" columnspacing="1em">
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>b</mi>
+          <mi>n</mi>
+        </msup>
+        <mspace width="thinmathspace"/>
+        <mo>=</mo>
+        <mspace width="thinmathspace"/>
+        <mi>b</mi>
+        <mo>⋅</mo>
+        <msup>
+          <mi>b</mi>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mi>n</mi>
+            <mo>−</mo>
+            <mn>1</mn>
+          </mrow>
+        </msup>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>b</mi>
+          <mn>0</mn>
+        </msup>
+        <mspace width="thinmathspace"/>
+        <mo>=</mo>
+        <mspace width="thinmathspace"/>
+        <mn>1</mn>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+
+which translates readily into the procedure
+</p>
+<pre class="lisp">(define (expt b n)
+  (if (= n 0) 
+      1 
+      (* b (expt b (- n 1)))))</pre>
+<p>This is a linear recursive process, which requires <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> steps and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> space.  Just as with factorial, we can readily formulate an
+equivalent linear iteration:
+</p>
+<pre class="lisp">(define (expt b n) 
+  (expt-iter b n 1))
+
+(define (expt-iter b counter product)
+  (if (= counter 0)
+      product
+      (expt-iter b
+                 (- counter 1)
+                 (* b product))))</pre>
+<p>This version requires <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> steps and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> space.
+</p>
+<p>We can compute exponentials in fewer steps by using successive squaring.  For
+instance, rather than computing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>b</mi>
+    <mn>8</mn>
+  </msup>
+</math> as
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>b</mi>
+    <mo>⋅</mo>
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+    <mo>⋅</mo>
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+  </mrow>
+  <mo>⋅</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+    <mo>⋅</mo>
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+    <mo>⋅</mo>
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+  </mrow>
+  <mo>⋅</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>b</mi>
+    <mo>⋅</mo>
+    <mi>b</mi>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo stretchy="false">)</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+
+we can compute it using three multiplications:
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="left" rowspacing="4pt" columnspacing="1em">
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>b</mi>
+          <mn>2</mn>
+        </msup>
+        <mspace width="thinmathspace"/>
+        <mo>=</mo>
+        <mspace width="thinmathspace"/>
+        <mi>b</mi>
+        <mo>⋅</mo>
+        <mi>b</mi>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>b</mi>
+          <mn>4</mn>
+        </msup>
+        <mspace width="thinmathspace"/>
+        <mo>=</mo>
+        <mspace width="thinmathspace"/>
+        <msup>
+          <mi>b</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>⋅</mo>
+        <msup>
+          <mi>b</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>b</mi>
+          <mn>8</mn>
+        </msup>
+        <mspace width="thinmathspace"/>
+        <mo>=</mo>
+        <mspace width="thinmathspace"/>
+        <msup>
+          <mi>b</mi>
+          <mn>4</mn>
+        </msup>
+        <mo>⋅</mo>
+        <msup>
+          <mi>b</mi>
+          <mn>4</mn>
+        </msup>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+
+This method works fine for exponents that are powers of 2.  We can also take
+advantage of successive squaring in computing exponentials in general if we use
+the rule
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="left left" rowspacing="4pt" columnspacing="1em">
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>b</mi>
+          <mi>n</mi>
+        </msup>
+        <mspace width="thinmathspace"/>
+        <mo>=</mo>
+        <mspace width="thinmathspace"/>
+        <mo stretchy="false">(</mo>
+        <msup>
+          <mi>b</mi>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mi>n</mi>
+            <mrow class="MJX-TeXAtom-ORD">
+              <mo>/</mo>
+            </mrow>
+            <mn>2</mn>
+          </mrow>
+        </msup>
+        <msup>
+          <mo stretchy="false">)</mo>
+          <mn>2</mn>
+        </msup>
+      </mtd>
+      <mtd>
+        <mtext>if</mtext>
+        <mspace width="thickmathspace"/>
+        <mi>n</mi>
+        <mspace width="thickmathspace"/>
+        <mtext>is even</mtext>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>b</mi>
+          <mi>n</mi>
+        </msup>
+        <mspace width="thinmathspace"/>
+        <mo>=</mo>
+        <mspace width="thinmathspace"/>
+        <mi>b</mi>
+        <mo>⋅</mo>
+        <msup>
+          <mi>b</mi>
+          <mrow class="MJX-TeXAtom-ORD">
+            <mi>n</mi>
+            <mo>−</mo>
+            <mn>1</mn>
+          </mrow>
+        </msup>
+      </mtd>
+      <mtd>
+        <mtext>if</mtext>
+        <mspace width="thickmathspace"/>
+        <mi>n</mi>
+        <mspace width="thickmathspace"/>
+        <mtext>is odd</mtext>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+
+We can express this method as a procedure:
+</p>
+<pre class="lisp">(define (fast-expt b n)
+  (cond ((= n 0) 
+         1)
+        ((even? n) 
+         (square (fast-expt b (/ n 2))))
+        (else 
+         (* b (fast-expt b (- n 1))))))</pre>
+<p>where the predicate to test whether an integer is even is defined in terms of
+the primitive procedure <code>remainder</code> by
+</p>
+<pre class="lisp">(define (even? n)
+  (= (remainder n 2) 0))</pre>
+<p>The process evolved by <code>fast-expt</code> grows logarithmically with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> in
+both space and number of steps.  To see this, observe that computing
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>b</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mn>2</mn>
+      <mi>n</mi>
+    </mrow>
+  </msup>
+</math> using <code>fast-expt</code> requires only one more multiplication
+than computing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>b</mi>
+    <mi>n</mi>
+  </msup>
+</math>.  The size of the exponent we can compute therefore
+doubles (approximately) with every new multiplication we are allowed.  Thus,
+the number of multiplications required for an exponent of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> grows about as
+fast as the logarithm of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> to the base 2.  The process has
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> growth.<a class="rfn" href="#fn-0017-1" id="fr-0017-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>The difference between <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> growth and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> growth becomes striking as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> becomes large.  For
+example, <code>fast-expt</code> for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> = 1000 requires only 14
+multiplications.<a class="rfn" href="#fn-0017-2" id="fr-0017-2" aria-label="Note 2"><sup>2</sup></a> It is also possible to
+use the idea of successive squaring to devise an iterative algorithm that
+computes exponentials with a logarithmic number of steps (see <a href="#r0017-Exercise-1_002e16">Exercise 1.16</a>), 
+although, as is often the case with iterative algorithms, this is not
+written down so straightforwardly as the recursive algorithm.<a class="rfn" href="#fn-0017-3" id="fr-0017-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<blockquote>
+<p><strong><span id="r0017-Exercise-1_002e16"></span>Exercise 1.16:</strong> Design a procedure that evolves
+an iterative exponentiation process that uses successive squaring and uses a
+logarithmic number of steps, as does <code>fast-expt</code>.  (Hint: Using the
+observation that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>b</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mo>/</mo>
+        </mrow>
+        <mn>2</mn>
+      </mrow>
+    </msup>
+    <msup>
+      <mo stretchy="false">)</mo>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>=</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>b</mi>
+      <mn>2</mn>
+    </msup>
+    <msup>
+      <mo stretchy="false">)</mo>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mrow class="MJX-TeXAtom-ORD">
+          <mo>/</mo>
+        </mrow>
+        <mn>2</mn>
+      </mrow>
+    </msup>
+  </mrow>
+</math>, keep, along with
+the exponent <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> and the base <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>, an additional state variable <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>, and
+define the state transformation in such a way that the product <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <msup>
+      <mi>b</mi>
+      <mi>n</mi>
+    </msup>
+  </mrow>
+</math> 
+is unchanged from state to state.  At the beginning of the process
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> is taken to be 1, and the answer is given by the value of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> at the
+end of the process.  In general, the technique of defining an
+
+<em>invariant quantity</em> that remains unchanged from state to state is a
+powerful way to think about the design of iterative algorithms.)
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0017-Exercise-1_002e17"></span>Exercise 1.17:</strong> The exponentiation algorithms in
+this section are based on performing exponentiation by means of repeated
+multiplication.  In a similar way, one can perform integer multiplication by
+means of repeated addition.  The following multiplication procedure (in which
+it is assumed that our language can only add, not multiply) is analogous to the
+<code>expt</code> procedure:
+</p>
+<pre class="lisp">(define (* a b)
+  (if (= b 0)
+      0
+      (+ a (* a (- b 1)))))</pre>
+
+<p>This algorithm takes a number of steps that is linear in <code>b</code>.  Now suppose
+we include, together with addition, operations <code>double</code>, which doubles an
+integer, and <code>halve</code>, which divides an (even) integer by 2.  Using these,
+design a multiplication procedure analogous to <code>fast-expt</code> that uses a
+logarithmic number of steps.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0017-Exercise-1_002e18"></span>Exercise 1.18:</strong> Using the results of
+<a href="#r0017-Exercise-1_002e16">Exercise 1.16</a> and <a href="#r0017-Exercise-1_002e17">Exercise 1.17</a>, devise a procedure that generates
+an iterative process for multiplying two integers in terms of adding, doubling,
+and halving and uses a logarithmic number of steps.<a class="rfn" href="#fn-0017-4" id="fr-0017-4" aria-label="Note 4"><sup>4</sup></a>
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.19:</strong> There is a clever algorithm for
+computing the Fibonacci numbers in a logarithmic number of steps.  Recall the
+transformation of the state variables <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math> in the <code>fib-iter</code>
+process of <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e2" target="_blank" rel="noopener">1.2.2</a>: <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+  <mo stretchy="false">←</mo>
+  <mi>a</mi>
+  <mo>+</mo>
+  <mi>b</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+  <mo stretchy="false">←</mo>
+  <mi>a</mi>
+</math>.
+Call this transformation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math>, and observe that applying <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math> over and over
+again <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> times, starting with 1 and 0, produces the pair <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> and 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  In other words, the Fibonacci numbers are produced
+by applying <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>T</mi>
+    <mi>n</mi>
+  </msup>
+</math>, the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> power of the transformation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math>,
+starting with the pair (1, 0).  Now consider <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>T</mi>
+</math> to be the special case of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>p</mi>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>q</mi>
+    <mo>=</mo>
+    <mn>1</mn>
+  </mrow>
+</math> in a family of transformations <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>T</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>p</mi>
+      <mi>q</mi>
+    </mrow>
+  </msub>
+</math>,
+where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>T</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>p</mi>
+      <mi>q</mi>
+    </mrow>
+  </msub>
+</math> transforms the pair <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>a</mi>
+    <mo>,</mo>
+    <mi>b</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> according to 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+  <mo stretchy="false">←</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>b</mi>
+    <mi>q</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>q</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>p</mi>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+  <mo stretchy="false">←</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>b</mi>
+    <mi>p</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mi>q</mi>
+  </mrow>
+</math>.
+Show that if we apply such a transformation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>T</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>p</mi>
+      <mi>q</mi>
+    </mrow>
+  </msub>
+</math> twice, the
+effect is the same as using a single transformation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>T</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <msup>
+        <mi>p</mi>
+        <mo>′</mo>
+      </msup>
+      <msup>
+        <mi>q</mi>
+        <mo>′</mo>
+      </msup>
+    </mrow>
+  </msub>
+</math> of the
+same form, and compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>p</mi>
+    <mo>′</mo>
+  </msup>
+  <mspace width="negativethinmathspace"/>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>q</mi>
+    <mo>′</mo>
+  </msup>
+  <mspace width="negativethinmathspace"/>
+</math> in terms of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>p</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>q</mi>
+</math>.  This
+gives us an explicit way to square these transformations, and thus we can
+compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>T</mi>
+    <mi>n</mi>
+  </msup>
+</math> using successive squaring, as in the <code>fast-expt</code>
+procedure.  Put this all together to complete the following procedure, which
+runs in a logarithmic number of steps:<a class="rfn" href="#fn-0017-5" id="fr-0017-5" aria-label="Note 5"><sup>5</sup></a>
+</p>
+<pre class="lisp">(define (fib n)
+  (fib-iter 1 0 0 1 n))
+
+(define (fib-iter a b p q count)
+  (cond ((= count 0) 
+         b)
+        ((even? count)
+         (fib-iter a
+                   b
+                   ⟨??⟩  ;compute p'
+                   ⟨??⟩  ;compute q'
+                   (/ count 2)))
+        (else 
+         (fib-iter (+ (* b q) 
+                      (* a q) 
+                      (* a p))
+                   (+ (* b p) 
+                      (* a q))
+                   p
+                   q
+                   (- count 1)))))</pre>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0017-1"><p>More precisely, the number of
+multiplications required is equal to 1 less than the log base 2 of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> plus
+the number of ones in the binary representation of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  This total is always
+less than twice the log base 2 of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  The arbitrary constants <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>k</mi>
+    <mn>1</mn>
+  </msub>
+</math> and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>k</mi>
+    <mn>2</mn>
+  </msub>
+</math> in the definition of order notation imply that, for a logarithmic
+process, the base to which logarithms are taken does not matter, so all such
+processes are described as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>. <a class="rback" href="#fr-0017-1" aria-label="Back to text">↩</a></p></li><li id="fn-0017-2"><p>You may wonder why anyone would care about raising
+numbers to the 1000th power.  See <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e6" target="_blank" rel="noopener">1.2.6</a>. <a class="rback" href="#fr-0017-2" aria-label="Back to text">↩</a></p></li><li id="fn-0017-3"><p>This
+iterative algorithm is ancient.  It appears in the <cite>Chandah-sutra</cite> by
+Áchárya Pingala, written before 200 <abbr>B.C.</abbr> See <a href="https://sarabander.github.io/sicp/html/References.xhtml#Knuth-1981" target="_blank" rel="noopener">Knuth 1981</a>, section
+4.6.3, for a full discussion and analysis of this and other methods of
+exponentiation. <a class="rback" href="#fr-0017-3" aria-label="Back to text">↩</a></p></li><li id="fn-0017-4"><p>This algorithm,
+which is sometimes known as the “Russian peasant method” of multiplication,
+is ancient.  Examples of its use are found in the Rhind Papyrus, one of the two
+oldest mathematical documents in existence, written about 1700 <abbr>B.C.</abbr>
+(and copied from an even older document) by an Egyptian scribe named A’h-mose. <a class="rback" href="#fr-0017-4" aria-label="Back to text">↩</a></p></li><li id="fn-0017-5"><p>This exercise was suggested to
+us by Joe Stoy, based on an example in <a href="https://sarabander.github.io/sicp/html/References.xhtml#Kaldewaij-1990" target="_blank" rel="noopener">Kaldewaij 1990</a>. <a class="rback" href="#fr-0017-5" aria-label="Back to text">↩</a></p></li></ol></aside>

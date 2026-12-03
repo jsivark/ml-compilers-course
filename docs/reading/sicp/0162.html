@@ -1,0 +1,70 @@
+<h4 class="rsec"><span class="rnum">5.1.1</span> A Language for Describing Register Machines <span class="rpart">part 2 of 2</span></h4>
+<p>This form of description is easier to read than the kind illustrated in
+<a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Figure-5_002e3" target="_blank" rel="noopener">Figure 5.3</a>, but it also has disadvantages:
+</p>
+<ul>
+<li> It is more verbose for large machines, because complete descriptions of the
+data-path elements are repeated whenever the elements are mentioned in the
+controller instruction sequence.  (This is not a problem in the <abbr>GCD</abbr>
+example, because each operation and button is used only once.)  Moreover,
+repeating the data-path descriptions obscures the actual data-path structure of
+the machine; it is not obvious for a large machine how many registers,
+operations, and buttons there are and how they are interconnected.
+
+</li><li> Because the controller instructions in a machine definition look like Lisp
+expressions, it is easy to forget that they are not arbitrary Lisp expressions.
+They can notate only legal machine operations.  For example, operations can
+operate directly only on constants and the contents of registers, not on the
+results of other operations.
+
+</li></ul>
+<p>In spite of these disadvantages, we will use this register-machine language
+throughout this chapter, because we will be more concerned with understanding
+controllers than with understanding the elements and connections in data paths.
+We should keep in mind, however, that data-path design is crucial in designing
+real machines.
+</p>
+<blockquote>
+<p><strong>Exercise 5.2:</strong> Use the register-machine language
+to describe the iterative factorial machine of <a href="https://sarabander.github.io/sicp/html/5_002e1.xhtml#Exercise-5_002e1" target="_blank" rel="noopener">Exercise 5.1</a>.
+</p></blockquote>
+<h5 class="rsub">Actions</h5>
+<p>Let us modify the <abbr>GCD</abbr> machine so that we can type in the numbers
+whose <abbr>GCD</abbr> we want and get the answer printed at our terminal.  We
+will not discuss how to make a machine that can read and print, but will assume
+(as we do when we use <code>read</code> and <code>display</code> in Scheme) that they are
+available as primitive operations.<a class="rfn" href="#fn-0162-1" id="fr-0162-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p><code>Read</code> is like the operations we have been using in that it produces a
+value that can be stored in a register.  But <code>read</code> does not take inputs
+from any registers; its value depends on something that happens outside the
+parts of the machine we are designing.  We will allow our machine’s operations
+to have such behavior, and thus will draw and notate the use of <code>read</code>
+just as we do any other operation that computes a value.
+</p>
+<p><code>Print</code>, on the other hand, differs from the operations we have been using
+in a fundamental way: It does not produce an output value to be stored in a
+register.  Though it has an effect, this effect is not on a part of the machine
+we are designing.  We will refer to this kind of operation as an
+
+<em>action</em>.  We will represent an action in a data-path diagram just as
+we represent an operation that computes a value—as a trapezoid that contains
+the name of the action.  Arrows point to the action box from any inputs
+(registers or constants).  We also associate a button with the action.  Pushing
+the button makes the action happen.  To make a controller push an action button
+we use a new kind of instruction called <code>perform</code>.  Thus, the action of
+printing the contents of register <code>a</code> is represented in a controller
+sequence by the instruction
+</p>
+<pre class="lisp">(perform (op print) (reg a))</pre>
+<p><a href="#r0162-Figure-5_002e4">Figure 5.4</a> shows the data paths and controller for the new <abbr>GCD</abbr>
+machine.  Instead of having the machine stop after printing the answer, we have
+made it start over, so that it repeatedly reads a pair of numbers, computes
+their <abbr>GCD</abbr>, and prints the result.  This structure is like the driver
+loops we used in the interpreters of <a href="https://sarabander.github.io/sicp/html/Chapter-4.xhtml#Chapter-4" target="_blank" rel="noopener">Chapter 4</a>.
+</p>
+<figure class="rfig" id="r0162-Figure-5_002e4"><img src="reading/sicp/fig/chap5/Fig5.4c.std.svg" alt="Figure 5.4" width="539" height="628" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 5.4:</strong> A <abbr>GCD</abbr> machine that reads inputs and prints results.</p>
+</figcaption></figure>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0162-1"><p>This assumption glosses over a
+great deal of complexity.  Usually a large portion of the implementation of a
+Lisp system is dedicated to making reading and printing work. <a class="rback" href="#fr-0162-1" aria-label="Back to text">↩</a></p></li></ol></aside>

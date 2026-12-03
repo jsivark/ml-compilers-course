@@ -1,0 +1,81 @@
+<h4 class="rsec"><span class="rnum">5.3.2</span> Maintaining the Illusion of Infinite Memory <span class="rpart">part 2 of 3</span></h4>
+<h5 class="rsub">Implementation of a stop-and-copy garbage collector</h5>
+<p>We now use our register-machine language to describe the stop-and-copy
+algorithm in more detail.  We will assume that there is a register called
+<code>root</code> that contains a pointer to a structure that eventually points at
+all accessible data.  This can be arranged by storing the contents of all the
+machine registers in a pre-allocated list pointed at by <code>root</code> just before
+starting garbage collection.<a class="rfn" href="#fn-0176-1" id="fr-0176-1" aria-label="Note 1"><sup>1</sup></a> We also assume that, in addition to the current
+working memory, there is free memory available into which we can copy the
+useful data.  The current working memory consists of vectors whose base
+addresses are in registers called <code>the-cars</code> and <code>the-cdrs</code>, and the
+free memory is in registers called <code>new-cars</code> and <code>new-cdrs</code>.
+</p>
+<p>Garbage collection is triggered when we exhaust the free cells in the current
+working memory, that is, when a <code>cons</code> operation attempts to increment the
+<code>free</code> pointer beyond the end of the memory vector.  When the
+garbage-collection process is complete, the <code>root</code> pointer will point into
+the new memory, all objects accessible from the <code>root</code> will have been
+moved to the new memory, and the <code>free</code> pointer will indicate the next
+place in the new memory where a new pair can be allocated.  In addition, the
+roles of working memory and new memory will have been interchanged—new pairs
+will be constructed in the new memory, beginning at the place indicated by
+<code>free</code>, and the (previous) working memory will be available as the new
+memory for the next garbage collection.  <a href="#r0176-Figure-5_002e15">Figure 5.15</a> shows the
+arrangement of memory just before and just after garbage collection.
+</p>
+<figure class="rfig" id="r0176-Figure-5_002e15"><img src="reading/sicp/fig/chap5/Fig5.15c.std.svg" alt="Figure 5.15" width="518" height="400" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 5.15:</strong> Reconfiguration of memory by the garbage-collection process.</p>
+</figcaption></figure>
+<p>The state of the garbage-collection process is controlled by maintaining two
+pointers: <code>free</code> and <code>scan</code>.  These are initialized to point to the
+beginning of the new memory.  The algorithm begins by relocating the pair
+pointed at by <code>root</code> to the beginning of the new memory.  The pair is
+copied, the <code>root</code> pointer is adjusted to point to the new location, and
+the <code>free</code> pointer is incremented.  In addition, the old location of the
+pair is marked to show that its contents have been moved.  This marking is done
+as follows: In the <code>car</code> position, we place a special tag that signals
+that this is an already-moved object.  (Such an object is traditionally called
+a 
+<em>broken heart</em>.)<a class="rfn" href="#fn-0176-2" id="fr-0176-2" aria-label="Note 2"><sup>2</sup></a>  In the <code>cdr</code> position
+we place a 
+<em>forwarding address</em> that points at the location to which
+the object has been moved.
+</p>
+<p>After relocating the root, the garbage collector enters its basic cycle.  At
+each step in the algorithm, the <code>scan</code> pointer (initially pointing at the
+relocated root) points at a pair that has been moved to the new memory but
+whose <code>car</code> and <code>cdr</code> pointers still refer to objects in the old
+memory.  These objects are each relocated, and the <code>scan</code> pointer is
+incremented.  To relocate an object (for example, the object indicated by the
+<code>car</code> pointer of the pair we are scanning) we check to see if the object
+has already been moved (as indicated by the presence of a broken-heart tag in
+the <code>car</code> position of the object).  If the object has not already been
+moved, we copy it to the place indicated by <code>free</code>, update <code>free</code>,
+set up a broken heart at the object’s old location, and update the pointer to
+the object (in this example, the <code>car</code> pointer of the pair we are
+scanning) to point to the new location.  If the object has already been moved,
+its forwarding address (found in the <code>cdr</code> position of the broken heart)
+is substituted for the pointer in the pair being scanned.  Eventually, all
+accessible objects will have been moved and scanned, at which point the
+<code>scan</code> pointer will overtake the <code>free</code> pointer and the process will
+terminate.
+</p>
+<p>We can specify the stop-and-copy algorithm as a sequence of instructions for a
+register machine.  The basic step of relocating an object is accomplished by a
+subroutine called <code>relocate-old-result-in-new</code>.  This subroutine gets its
+argument, a pointer to the object to be relocated, from a register named
+<code>old</code>.  It relocates the designated object (incrementing <code>free</code> in
+the process), puts a pointer to the relocated object into a register called
+<code>new</code>, and returns by branching to the entry point stored in the register
+<code>relocate-continue</code>.  To begin garbage collection, we invoke this
+subroutine to relocate the <code>root</code> pointer, after initializing <code>free</code>
+and <code>scan</code>.  When the relocation of <code>root</code> has been accomplished, we
+install the new pointer as the new <code>root</code> and enter the main loop of the
+garbage collector.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0176-1"><p>This list of registers does not include
+the registers used by the storage-allocation system—<code>root</code>,
+<code>the-cars</code>, <code>the-cdrs</code>, and the other registers that will be
+introduced in this section. <a class="rback" href="#fr-0176-1" aria-label="Back to text">↩</a></p></li><li id="fn-0176-2"><p>The term <em>broken heart</em> was coined by
+David Cressey, who wrote a garbage collector for MDL, a dialect of Lisp
+developed at <abbr>MIT</abbr> during the early 1970s. <a class="rback" href="#fr-0176-2" aria-label="Back to text">↩</a></p></li></ol></aside>

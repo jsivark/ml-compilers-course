@@ -1,0 +1,168 @@
+<h4 class="rsec"><span class="rnum">3.4.2</span> Mechanisms for Controlling Concurrency <span class="rpart">part 3 of 4</span></h4>
+<blockquote>
+<p><strong><span id="r0103-Exercise-3_002e45"></span>Exercise 3.45:</strong> Louis Reasoner thinks our
+bank-account system is unnecessarily complex and error-prone now that deposits
+and withdrawals aren’t automatically serialized.  He suggests that
+<code>make-account-and-serializer</code> should have exported the serializer (for use
+by such procedures as <code>serialized-exchange</code>) in addition to (rather than
+instead of) using it to serialize accounts and deposits as <code>make-account</code>
+did.  He proposes to redefine accounts as follows:
+</p>
+<pre class="lisp">(define 
+  (make-account-and-serializer balance)
+  (define (withdraw amount)
+    (if (&gt;= balance amount)
+        (begin (set! balance 
+                     (- balance amount))
+               balance)
+        "Insufficient funds"))
+  (define (deposit amount)
+    (set! balance (+ balance amount))
+    balance)
+  (let ((balance-serializer 
+         (make-serializer)))
+    (define (dispatch m)
+      (cond ((eq? m 'withdraw) 
+             (balance-serializer withdraw))
+            ((eq? m 'deposit) 
+             (balance-serializer deposit))
+            ((eq? m 'balance) 
+             balance)
+            ((eq? m 'serializer) 
+             balance-serializer)
+            (else (error "Unknown request: 
+                          MAKE-ACCOUNT"
+                         m))))
+    dispatch))</pre>
+
+<p>Then deposits are handled as with the original <code>make-account</code>:
+</p>
+<pre class="lisp">(define (deposit account amount)
+  ((account 'deposit) amount))</pre>
+
+<p>Explain what is wrong with Louis’s reasoning.  In particular, consider what
+happens when <code>serialized-exchange</code> is called.
+</p></blockquote>
+<h5 class="rsub">Implementing serializers</h5>
+<p>We implement serializers in terms of a more primitive synchronization mechanism
+called a 
+<em>mutex</em>.  A mutex is an object that supports two
+operations—the mutex can be 
+<em>acquired</em>, and the mutex can be
+
+<em>released</em>.  Once a mutex has been acquired, no other acquire
+operations on that mutex may proceed until the mutex is released.<a class="rfn" href="#fn-0103-1" id="fr-0103-1" aria-label="Note 1"><sup>1</sup></a> In our implementation, each
+serializer has an associated mutex.  Given a procedure <code>p</code>, the serializer
+returns a procedure that acquires the mutex, runs <code>p</code>, and then releases
+the mutex.  This ensures that only one of the procedures produced by the
+serializer can be running at once, which is precisely the serialization
+property that we need to guarantee.
+</p>
+<pre class="lisp">(define (make-serializer)
+  (let ((mutex (make-mutex)))
+    (lambda (p)
+      (define (serialized-p . args)
+        (mutex 'acquire)
+        (let ((val (apply p args)))
+          (mutex 'release)
+          val))
+      serialized-p)))</pre>
+<p>The mutex is a mutable object (here we’ll use a one-element list, which we’ll
+refer to as a 
+<em>cell</em>) that can hold the value true or false.  When the
+value is false, the mutex is available to be acquired.  When the value is true,
+the mutex is unavailable, and any process that attempts to acquire the mutex
+must wait.
+</p>
+<p>Our mutex constructor <code>make-mutex</code> begins by initializing the cell
+contents to false.  To acquire the mutex, we test the cell.  If the mutex is
+available, we set the cell contents to true and proceed.  Otherwise, we wait in
+a loop, attempting to acquire over and over again, until we find that the mutex
+is available.<a class="rfn" href="#fn-0103-2" id="fr-0103-2" aria-label="Note 2"><sup>2</sup></a>  To release the
+mutex, we set the cell contents to false.
+</p>
+<pre class="lisp">(define (make-mutex)
+  (let ((cell (list false)))
+    (define (the-mutex m)
+      (cond ((eq? m 'acquire)
+             (if (test-and-set! cell)
+                 (the-mutex 'acquire))) ; retry
+            ((eq? m 'release) (clear! cell))))
+    the-mutex))
+(define (clear! cell) (set-car! cell false))</pre>
+<p><code>Test-and-set!</code> tests the cell and returns the result of the test.  In
+addition, if the test was false, <code>test-and-set!</code> sets the cell contents to
+true before returning false.  We can express this behavior as the following
+procedure:
+</p>
+<pre class="lisp">(define (test-and-set! cell)
+  (if (car cell)
+      true
+      (begin (set-car! cell true)
+             false)))</pre>
+<p>However, this implementation of <code>test-and-set!</code> does not suffice as it
+stands.  There is a crucial subtlety here, which is the essential place where
+concurrency control enters the system: The <code>test-and-set!</code> operation must
+be performed 
+<em>atomically</em>.  That is, we must guarantee that, once a
+process has tested the cell and found it to be false, the cell contents will
+actually be set to true before any other process can test the cell.  If we do
+not make this guarantee, then the mutex can fail in a way similar to the
+bank-account failure in <a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Figure-3_002e29" target="_blank" rel="noopener">Figure 3.29</a>.  (See <a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Exercise-3_002e46" target="_blank" rel="noopener">Exercise 3.46</a>.)
+</p>
+<p>The actual implementation of <code>test-and-set!</code> depends on the details of how
+our system runs concurrent processes.  For example, we might be executing
+concurrent processes on a sequential processor using a time-slicing mechanism
+that cycles through the processes, permitting each process to run for a short
+time before interrupting it and moving on to the next process.  In that case,
+<code>test-and-set!</code>  can work by disabling time slicing during the testing and
+setting.<a class="rfn" href="#fn-0103-3" id="fr-0103-3" aria-label="Note 3"><sup>3</sup></a>  Alternatively, multiprocessing computers provide
+instructions that support atomic operations directly in
+hardware.<a class="rfn" href="#fn-0103-4" id="fr-0103-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0103-1"><p>The
+term “mutex” is an abbreviation for 
+<em>mutual exclusion</em>.  The general
+problem of arranging a mechanism that permits concurrent processes to safely
+share resources is called the mutual exclusion problem.  Our mutex is a simple
+variant of the 
+<em>semaphore</em> mechanism (see <a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Exercise-3_002e47" target="_blank" rel="noopener">Exercise 3.47</a>), which
+was introduced in the “THE” Multiprogramming System developed at the
+Technological University of Eindhoven and named for the university’s initials
+in Dutch (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Dijkstra-1968a" target="_blank" rel="noopener">Dijkstra 1968a</a>).  The acquire and release operations were originally
+called P and V, from the Dutch words <em>passeren</em> (to pass) and
+<em>vrijgeven</em> (to release), in reference to the semaphores used on railroad
+systems.  Dijkstra’s classic exposition (<a href="https://sarabander.github.io/sicp/html/References.xhtml#g_t1968b" target="_blank" rel="noopener">1968b</a>) was one of the first to clearly
+present the issues of concurrency control, and showed how to use semaphores to
+handle a variety of concurrency problems. <a class="rback" href="#fr-0103-1" aria-label="Back to text">↩</a></p></li><li id="fn-0103-2"><p>In most time-shared operating systems, processes that
+are blocked by a mutex do not waste time “busy-waiting” as above.  Instead,
+the system schedules another process to run while the first is waiting, and the
+blocked process is awakened when the mutex becomes available. <a class="rback" href="#fr-0103-2" aria-label="Back to text">↩</a></p></li><li id="fn-0103-3"><p>In <abbr>MIT</abbr> Scheme for a single processor, which uses a
+time-slicing model, <code>test-and-set!</code> can be implemented as follows:
+</p>
+<pre class="lisp">(define (test-and-set! cell)
+  (without-interrupts
+   (lambda ()
+     (if (car cell)
+         true
+         (begin (set-car! cell true)
+                false)))))</pre>
+
+<p><code>Without-interrupts</code> disables time-slicing interrupts while its procedure
+argument is being executed. <a class="rback" href="#fr-0103-3" aria-label="Back to text">↩</a></p></li><li id="fn-0103-4"><p>There are many variants of such instructions—including
+test-and-set, test-and-clear, swap, compare-and-exchange, load-reserve, and
+store-conditional—whose design must be carefully matched to the machine’s
+processor-memory interface.  One issue that arises here is to determine what
+happens if two processes attempt to acquire the same resource at exactly the
+same time by using such an instruction.  This requires some mechanism for
+making a decision about which process gets control.  Such a mechanism is called
+an 
+<em>arbiter</em>.  Arbiters usually boil down to some sort of hardware
+device.  Unfortunately, it is possible to prove that one cannot physically
+construct a fair arbiter that works 100% of the time unless one allows the
+arbiter an arbitrarily long time to make its decision.  The fundamental
+phenomenon here was originally observed by the fourteenth-century French
+philosopher Jean Buridan in his commentary on Aristotle’s <i>De caelo</i>.
+Buridan argued that a perfectly rational dog placed between two equally
+attractive sources of food will starve to death, because it is incapable of
+deciding which to go to first. <a class="rback" href="#fr-0103-4" aria-label="Back to text">↩</a></p></li></ol></aside>

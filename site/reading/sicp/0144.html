@@ -1,0 +1,101 @@
+<h4 class="rsec"><span class="rnum">4.4</span> Logic Programming <span class="rpart">part 2 of 2</span></h4>
+<p>This procedure can be regarded as a translation into Lisp of the following two
+rules, the first of which covers the case where the first list is empty and the
+second of which handles the case of a nonempty list, which is a <code>cons</code> of
+two parts:
+</p>
+<ul>
+<li> For any list <code>y</code>, the empty list and <code>y</code> <code>append</code> to form
+<code>y</code>.
+
+</li><li> For any <code>u</code>, <code>v</code>, <code>y</code>, and <code>z</code>, <code>(cons u v)</code> and
+<code>y</code> <code>append</code> to form <code>(cons u z)</code> if <code>v</code> and <code>y</code>
+<code>append</code> to form <code>z</code>.<a class="rfn" href="#fn-0144-1" id="fr-0144-1" aria-label="Note 1"><sup>1</sup></a>
+
+</li></ul>
+<p>Using the <code>append</code> procedure, we can answer questions such as
+</p>
+<blockquote>
+<p>Find the <code>append</code> of <code>(a b)</code> and <code>(c d)</code>.
+</p></blockquote>
+<p>But the same two rules are also sufficient for answering the following sorts of
+questions, which the procedure can’t answer:
+</p>
+<blockquote>
+<p>Find a list <code>y</code> that <code>append</code>s with <code>(a b)</code> to produce <code>(a
+b c d)</code>.
+</p>
+<p>Find all <code>x</code> and <code>y</code> that <code>append</code> to form <code>(a b c d)</code>.
+</p></blockquote>
+<p>In a logic programming language, the programmer writes an <code>append</code>
+“procedure” by stating the two rules about <code>append</code> given above.  “How
+to” knowledge is provided automatically by the interpreter to allow this
+single pair of rules to be used to answer all three types of questions about
+<code>append</code>.<a class="rfn" href="#fn-0144-2" id="fr-0144-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>Contemporary logic programming languages (including the one we implement here)
+have substantial deficiencies, in that their general “how to” methods can
+lead them into spurious infinite loops or other undesirable behavior.  Logic
+programming is an active field of research in computer
+science.<a class="rfn" href="#fn-0144-3" id="fr-0144-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>Earlier in this chapter we explored the technology of implementing interpreters
+and described the elements that are essential to an interpreter for a Lisp-like
+language (indeed, to an interpreter for any conventional language).  Now we
+will apply these ideas to discuss an interpreter for a logic programming
+language.  We call this language the 
+<em>query language</em>, because it is
+very useful for retrieving information from data bases by formulating
+
+<em>queries</em>, or questions, expressed in the language.  Even though the
+query language is very different from Lisp, we will find it convenient to
+describe the language in terms of the same general framework we have been using
+all along: as a collection of primitive elements, together with means of
+combination that enable us to combine simple elements to create more complex
+elements and means of abstraction that enable us to regard complex elements as
+single conceptual units.  An interpreter for a logic programming language is
+considerably more complex than an interpreter for a language like Lisp.
+Nevertheless, we will see that our query-language interpreter contains many of
+the same elements found in the interpreter of <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a>.  In
+particular, there will be an “eval” part that classifies expressions
+according to type and an “apply” part that implements the language’s
+abstraction mechanism (procedures in the case of Lisp, and 
+<em>rules</em> in
+the case of logic programming).  Also, a central role is played in the
+implementation by a frame data structure, which determines the correspondence
+between symbols and their associated values.  One additional interesting aspect
+of our query-language implementation is that we make substantial use of
+streams, which were introduced in <a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a>.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0144-1"><p>To see the correspondence between the
+rules and the procedure, let <code>x</code> in the procedure (where <code>x</code> is
+nonempty) correspond to <code>(cons u v)</code> in the rule.  Then <code>z</code> in the
+rule corresponds to the <code>append</code> of <code>(cdr x)</code> and <code>y</code>. <a class="rback" href="#fr-0144-1" aria-label="Back to text">↩</a></p></li><li id="fn-0144-2"><p>This certainly does not relieve the user of the entire
+problem of how to compute the answer.  There are many different mathematically
+equivalent sets of rules for formulating the <code>append</code> relation, only some
+of which can be turned into effective devices for computing in any direction.
+In addition, sometimes “what is” information gives no clue “how to” compute
+an answer.  For example, consider the problem of computing the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> such that
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>=</mo>
+    <mi>x</mi>
+  </mrow>
+</math>. <a class="rback" href="#fr-0144-2" aria-label="Back to text">↩</a></p></li><li id="fn-0144-3"><p>Interest in logic programming peaked during the early 80s
+when the Japanese government began an ambitious project aimed at building
+superfast computers optimized to run logic programming languages.  The speed of
+such computers was to be measured in LIPS (Logical Inferences Per Second)
+rather than the usual FLOPS (FLoating-point Operations Per Second).  Although
+the project succeeded in developing hardware and software as originally
+planned, the international computer industry moved in a different direction.
+See <a href="https://sarabander.github.io/sicp/html/References.xhtml#Feigenbaum-and-Shrobe-1993" target="_blank" rel="noopener">Feigenbaum and Shrobe 1993</a> for an overview evaluation of the Japanese
+project.  The logic programming community has also moved on to consider
+relational programming based on techniques other than simple pattern matching,
+such as the ability to deal with numerical constraints such as the ones
+illustrated in the constraint-propagation system of <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e5" target="_blank" rel="noopener">3.3.5</a>. <a class="rback" href="#fr-0144-3" aria-label="Back to text">↩</a></p></li></ol></aside>

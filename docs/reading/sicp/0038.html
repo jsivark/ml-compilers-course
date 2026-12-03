@@ -1,0 +1,151 @@
+<h4 class="rsec"><span id="r0038-g_t2_002e2_002e1"></span><span class="rnum">2.2.1</span> Representing Sequences <span class="rpart">part 1 of 3</span></h4>
+<p>One of the useful structures we can build with pairs is a
+
+<em>sequence</em>—an ordered collection of data objects.  There are, of
+course, many ways to represent sequences in terms of pairs.  One particularly
+straightforward representation is illustrated in <a href="#r0038-Figure-2_002e4">Figure 2.4</a>, where the
+sequence 1, 2, 3, 4 is represented as a chain of pairs.  The <code>car</code> of each
+pair is the corresponding item in the chain, and the <code>cdr</code> of the pair is
+the next pair in the chain.  The <code>cdr</code> of the final pair signals the end
+of the sequence by pointing to a distinguished value that is not a pair,
+represented in box-and-pointer diagrams as a diagonal line and in programs as
+the value of the variable <code>nil</code>.  The entire sequence is constructed by
+nested <code>cons</code> operations:
+</p>
+<pre class="lisp">(cons 1
+      (cons 2
+            (cons 3
+                  (cons 4 nil))))</pre>
+<figure class="rfig" id="r0038-Figure-2_002e4"><img src="reading/sicp/fig/chap2/Fig2.4e.std.svg" alt="Figure 2.4" width="441" height="106" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.4:</strong> The sequence 1, 2, 3, 4 represented as a chain of pairs.</p>
+</figcaption></figure>
+<p>Such a sequence of pairs, formed by nested <code>cons</code>es, is called a
+
+<em>list</em>, and Scheme provides a primitive called <code>list</code> to help in
+constructing lists.<a class="rfn" href="#fn-0038-1" id="fr-0038-1" aria-label="Note 1"><sup>1</sup></a>  The above sequence could be produced by <code>(list 1 2 3 4)</code>.
+In general,
+</p>
+<pre class="lisp">(list ⟨a₁⟩ ⟨a₂⟩ … ⟨aₙ⟩)</pre>
+<p>is equivalent to
+</p>
+<pre class="lisp">(cons ⟨a₁⟩
+      (cons ⟨a₂⟩
+            (cons …
+                  (cons ⟨aₙ⟩
+                        nil)…)))</pre>
+<p>Lisp systems conventionally print lists by printing the sequence of elements,
+enclosed in parentheses.  Thus, the data object in <a href="#r0038-Figure-2_002e4">Figure 2.4</a> is printed
+as <code>(1 2 3 4)</code>:
+</p>
+<pre class="lisp">(define one-through-four (list 1 2 3 4))
+
+one-through-four
+<i>(1 2 3 4)</i></pre>
+<p>Be careful not to confuse the expression <code>(list 1 2 3 4)</code> with the list
+<code>(1 2 3 4)</code>, which is the result obtained when the expression is
+evaluated.  Attempting to evaluate the expression <code>(1 2 3 4)</code> will signal
+an error when the interpreter tries to apply the procedure <code>1</code> to
+arguments <code>2</code>, <code>3</code>, <code>4</code>.
+</p>
+<p>We can think of <code>car</code> as selecting the first item in the list, and of
+<code>cdr</code> as selecting the sublist consisting of all but the first item.
+Nested applications of <code>car</code> and <code>cdr</code> can be used to extract the
+second, third, and subsequent items in the list.<a class="rfn" href="#fn-0038-2" id="fr-0038-2" aria-label="Note 2"><sup>2</sup></a> The constructor <code>cons</code>
+makes a list like the original one, but with an additional item at the
+beginning.
+</p>
+<pre class="lisp">(car one-through-four)
+<i>1</i>
+
+(cdr one-through-four)
+<i>(2 3 4)</i>
+
+(car (cdr one-through-four))
+<i>2</i>
+
+(cons 10 one-through-four)
+<i>(10 1 2 3 4)</i>
+
+(cons 5 one-through-four)
+<i>(5 1 2 3 4)</i></pre>
+<p>The value of <code>nil</code>, used to terminate the chain of pairs, can be thought
+of as a sequence of no elements, the 
+<em>empty list</em>.  The word
+
+<em>nil</em> is a contraction of the Latin word <em>nihil</em>, which means
+“nothing.”<a class="rfn" href="#fn-0038-3" id="fr-0038-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<h5 class="rsub">List operations</h5>
+<p>The use of pairs to represent sequences of elements as lists is accompanied by
+conventional programming techniques for manipulating lists by successively
+“<code>cdr</code>ing down” the lists.  For example, the procedure <code>list-ref</code>
+takes as arguments a list and a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> and returns the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> item of
+the list.  It is customary to number the elements of the list beginning with 0.
+The method for computing <code>list-ref</code> is the following:
+</p>
+<ul>
+<li> For <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>=</mo>
+    <mn>0</mn>
+  </mrow>
+</math>, <code>list-ref</code> should return the <code>car</code> of the list.
+
+</li><li> Otherwise, <code>list-ref</code> should return  the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>-st item of the
+<code>cdr</code> of the list.
+
+</li></ul>
+<pre class="lisp">(define (list-ref items n)
+  (if (= n 0)
+      (car items)
+      (list-ref (cdr items) 
+                (- n 1))))
+
+(define squares 
+  (list 1 4 9 16 25))
+
+(list-ref squares 3)
+<i>16</i></pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0038-1"><p>In this book, we use 
+<em>list</em> to mean a
+chain of pairs terminated by the end-of-list marker.  In contrast, the term
+
+<em>list structure</em> refers to any data structure made out of pairs, not
+just to lists. <a class="rback" href="#fr-0038-1" aria-label="Back to text">↩</a></p></li><li id="fn-0038-2"><p>Since nested
+applications of <code>car</code> and <code>cdr</code> are cumbersome to write, Lisp
+dialects provide abbreviations for them—for instance,
+</p>
+<pre class="lisp">(cadr ⟨arg⟩) = (car (cdr ⟨arg⟩))</pre>
+
+<p>The names of all such procedures start with <code>c</code> and end with <code>r</code>.
+Each <code>a</code> between them stands for a <code>car</code> operation and each <code>d</code>
+for a <code>cdr</code> operation, to be applied in the same order in which they
+appear in the name.  The names <code>car</code> and <code>cdr</code> persist because simple
+combinations like <code>cadr</code> are pronounceable. <a class="rback" href="#fr-0038-2" aria-label="Back to text">↩</a></p></li><li id="fn-0038-3"><p>It’s remarkable how much energy in the standardization of
+Lisp dialects has been dissipated in arguments that are literally over nothing:
+Should <code>nil</code> be an ordinary name?  Should the value of <code>nil</code> be a
+symbol?  Should it be a list?  Should it be a pair?  In Scheme, <code>nil</code> is
+an ordinary name, which we use in this section as a variable whose value is the
+end-of-list marker (just as <code>true</code> is an ordinary variable that has a true
+value).  Other dialects of Lisp, including Common Lisp, treat <code>nil</code> as a
+special symbol.  The authors of this book, who have endured too many language
+standardization brawls, would like to avoid the entire issue.  Once we have
+introduced quotation in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3" target="_blank" rel="noopener">2.3</a>, we will denote the empty list as
+<code>'()</code> and dispense with the variable <code>nil</code> entirely. <a class="rback" href="#fr-0038-3" aria-label="Back to text">↩</a></p></li></ol></aside>

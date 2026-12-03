@@ -1,0 +1,164 @@
+<h4 class="rsec"><span class="rnum">4.1.2</span> Representing Expressions <span class="rpart">part 2 of 2</span></h4>
+<p>Expressions (such as <code>cond</code>) that we choose to implement as syntactic
+transformations are called 
+<em>derived expressions</em>.  <code>Let</code>
+expressions are also derived expressions (see 
+<a href="#r0123-Exercise-4_002e6">Exercise 4.6</a>).<a class="rfn" href="#fn-0123-1" id="fr-0123-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<blockquote>
+<p><strong>Exercise 4.2:</strong> Louis Reasoner plans to reorder the
+<code>cond</code> clauses in <code>eval</code> so that the clause for procedure
+applications appears before the clause for assignments.  He argues that this
+will make the interpreter more efficient: Since programs usually contain more
+applications than assignments, definitions, and so on, his modified <code>eval</code>
+will usually check fewer clauses than the original <code>eval</code> before
+identifying the type of an expression.
+</p>
+<ol>
+<li> What is wrong with Louis’s plan?  (Hint: What will Louis’s evaluator do with
+the expression <code>(define x 3)</code>?)
+
+</li><li> Louis is upset that his plan didn’t work.  He is willing to go to any lengths
+to make his evaluator recognize procedure applications before it checks for
+most other kinds of expressions.  Help him by changing the syntax of the
+evaluated language so that procedure applications start with <code>call</code>.  For
+example, instead of <code>(factorial 3)</code> we will now have to write <code>(call
+factorial 3)</code> and instead of <code>(+ 1 2)</code> we will have to write <code>(call +
+1 2)</code>.
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0123-Exercise-4_002e3"></span>Exercise 4.3:</strong> Rewrite <code>eval</code> so that the
+dispatch is done in data-directed style.  Compare this with the data-directed
+differentiation procedure of <a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#Exercise-2_002e73" target="_blank" rel="noopener">Exercise 2.73</a>.  (You may use the <code>car</code>
+of a compound expression as the type of the expression, as is appropriate for
+the syntax implemented in this section.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.4:</strong> Recall the definitions of the
+special forms <code>and</code> and <code>or</code> from <a href="https://sarabander.github.io/sicp/html/Chapter-1.xhtml#Chapter-1" target="_blank" rel="noopener">Chapter 1</a>:
+</p>
+<ul>
+<li> <code>and</code>: The expressions are evaluated from left to right.  If any
+expression evaluates to false, false is returned; any remaining expressions are
+not evaluated.  If all the expressions evaluate to true values, the value of
+the last expression is returned.  If there are no expressions then true is
+returned.
+
+</li><li> <code>or</code>: The expressions are evaluated from left to right.  If any expression
+evaluates to a true value, that value is returned; any remaining expressions
+are not evaluated.  If all expressions evaluate to false, or if there are no
+expressions, then false is returned.
+
+</li></ul>
+
+<p>Install <code>and</code> and <code>or</code> as new special forms for the evaluator by
+defining appropriate syntax procedures and evaluation procedures
+<code>eval-and</code> and <code>eval-or</code>.  Alternatively, show how to implement
+<code>and</code> and <code>or</code> as derived expressions.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.5:</strong> Scheme allows an additional syntax
+for <code>cond</code> clauses, <code>(⟨<var>test</var>⟩ =&gt; ⟨<var>recipient</var>⟩)</code>.  If
+<code>⟨</code><var>test</var><code>⟩</code> evaluates to a true value, then <code>⟨</code><var>recipient</var><code>⟩</code> is evaluated.
+Its value must be a procedure of one argument; this procedure is then invoked
+on the value of the <code>⟨</code><var>test</var><code>⟩</code>, and the result is returned as the value of
+the <code>cond</code> expression.  For example
+</p>
+<pre class="lisp">(cond ((assoc 'b '((a 1) (b 2))) =&gt; cadr)
+      (else false))</pre>
+
+<p>returns 2.  Modify the handling of <code>cond</code> so that it supports this
+extended syntax.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0123-Exercise-4_002e6"></span>Exercise 4.6:</strong> <code>Let</code> expressions are derived
+expressions, because
+</p>
+<pre class="lisp">(let ((⟨var₁⟩ ⟨exp₁⟩) … (⟨varₙ⟩ ⟨expₙ⟩))
+  ⟨body⟩)</pre>
+
+<p>is equivalent to
+</p>
+<pre class="lisp">((lambda (⟨var₁⟩ … ⟨varₙ⟩)
+   ⟨body⟩)
+ ⟨exp₁⟩
+ …
+ ⟨expₙ⟩)</pre>
+
+<p>Implement a syntactic transformation <code>let-&gt;combination</code> that reduces
+evaluating <code>let</code> expressions to evaluating combinations of the type shown
+above, and add the appropriate clause to <code>eval</code> to handle <code>let</code>
+expressions.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.7:</strong> <code>Let*</code> is similar to
+<code>let</code>, except that the bindings of the <code>let*</code> variables are performed
+sequentially from left to right, and each binding is made in an environment in
+which all of the preceding bindings are visible.  For example
+</p>
+<pre class="lisp">(let* ((x 3)
+       (y (+ x 2))
+       (z (+ x y 5)))
+  (* x z))</pre>
+
+<p>returns 39.  Explain how a <code>let*</code> expression can be rewritten as a set of
+nested <code>let</code> expressions, and write a procedure <code>let*-&gt;nested-lets</code>
+that performs this transformation.  If we have already implemented <code>let</code>
+(<a href="#r0123-Exercise-4_002e6">Exercise 4.6</a>) and we want to extend the evaluator to handle <code>let*</code>,
+is it sufficient to add a clause to <code>eval</code> whose action is
+</p>
+<pre class="lisp">(eval (let*-&gt;nested-lets exp) env)</pre>
+
+<p>or must we explicitly expand <code>let*</code> in terms of non-derived expressions?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.8:</strong> “Named <code>let</code>” is a variant
+of <code>let</code> that has the form 
+</p>
+<pre class="lisp">(let ⟨var⟩ ⟨bindings⟩ ⟨body⟩)</pre>
+
+<p>The <code>⟨</code><var>bindings</var><code>⟩</code> and <code>⟨</code><var>body</var><code>⟩</code> are just as in ordinary <code>let</code>,
+except that <code>⟨</code><var>var</var><code>⟩</code> is bound within <code>⟨</code><var>body</var><code>⟩</code> to a procedure whose body
+is <code>⟨</code><var>body</var><code>⟩</code> and whose parameters are the variables in the <code>⟨</code><var>bindings</var><code>⟩</code>.
+Thus, one can repeatedly execute the <code>⟨</code><var>body</var><code>⟩</code> by invoking the procedure
+named <code>⟨</code><var>var</var><code>⟩</code>.  For example, the iterative Fibonacci procedure 
+(<a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e2" target="_blank" rel="noopener">1.2.2</a>) can be rewritten using named <code>let</code> as follows:
+</p>
+<pre class="lisp">(define (fib n)
+  (let fib-iter ((a 1) (b 0) (count n))
+    (if (= count 0)
+        b
+        (fib-iter (+ a b) 
+                  a 
+                  (- count 1)))))</pre>
+
+<p>Modify <code>let-&gt;combination</code> of <a href="#r0123-Exercise-4_002e6">Exercise 4.6</a> to also support named
+<code>let</code>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.9:</strong> Many languages support a variety of
+iteration constructs, such as <code>do</code>, <code>for</code>, <code>while</code>, and
+<code>until</code>.  In Scheme, iterative processes can be expressed in terms of
+ordinary procedure calls, so special iteration constructs provide no essential
+gain in computational power.  On the other hand, such constructs are often
+convenient.  Design some iteration constructs, give examples of their use, and
+show how to implement them as derived expressions.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.10:</strong> By using data abstraction, we
+were able to write an <code>eval</code> procedure that is independent of the
+particular syntax of the language to be evaluated.  To illustrate this, design
+and implement a new syntax for Scheme by modifying the procedures in this
+section, without changing <code>eval</code> or <code>apply</code>.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0123-1"><p>Practical Lisp systems provide a mechanism that allows a user
+to add new derived expressions and specify their implementation as syntactic
+transformations without modifying the evaluator.  Such a user-defined
+transformation is called a 
+<em>macro</em>.  Although it is easy to add an
+elementary mechanism for defining macros, the resulting language has subtle
+name-conflict problems.  There has been much research on mechanisms for macro
+definition that do not cause these difficulties.  See, for example, <a href="https://sarabander.github.io/sicp/html/References.xhtml#Kohlbecker-1986" target="_blank" rel="noopener">Kohlbecker 1986</a>, 
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Clinger-and-Rees-1991" target="_blank" rel="noopener">Clinger and Rees 1991</a>, and <a href="https://sarabander.github.io/sicp/html/References.xhtml#Hanson-1991" target="_blank" rel="noopener">Hanson 1991</a>. <a class="rback" href="#fr-0123-1" aria-label="Back to text">↩</a></p></li></ol></aside>

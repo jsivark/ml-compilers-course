@@ -1,0 +1,115 @@
+<h4 class="rsec"><span class="rnum">1.1.8</span> Procedures as Black-Box Abstractions <span class="rpart">part 2 of 2</span></h4>
+<p>A formal parameter of a procedure has a very special role in the procedure
+definition, in that it doesn’t matter what name the formal parameter has.  Such
+a name is called a 
+<em>bound variable</em>, and we say that the procedure
+definition 
+<em>binds</em> its formal parameters.  The meaning of a procedure
+definition is unchanged if a bound variable is consistently renamed throughout
+the definition.<a class="rfn" href="#fn-0011-1" id="fr-0011-1" aria-label="Note 1"><sup>1</sup></a>  If a variable is not bound, we say that it is 
+<em>free</em>.
+The set of expressions for which a binding defines a name is called the
+
+<em>scope</em> of that name.  In a procedure definition, the bound variables
+declared as the formal parameters of the procedure have the body of the
+procedure as their scope.
+</p>
+<p>In the definition of <code>good-enough?</code> above, <code>guess</code> and <code>x</code> are
+bound variables but <code>&lt;</code>, <code>-</code>, <code>abs</code>, and <code>square</code> are free.
+The meaning of <code>good-enough?</code> should be independent of the names we choose
+for <code>guess</code> and <code>x</code> so long as they are distinct and different from
+<code>&lt;</code>, <code>-</code>, <code>abs</code>, and <code>square</code>.  (If we renamed <code>guess</code>
+to <code>abs</code> we would have introduced a bug by 
+<em>capturing</em> the
+variable <code>abs</code>.  It would have changed from free to bound.)  The meaning
+of <code>good-enough?</code> is not independent of the names of its free variables,
+however.  It surely depends upon the fact (external to this definition) that
+the symbol <code>abs</code> names a procedure for computing the absolute value of a
+number.  <code>Good-enough?</code> will compute a different function if we substitute
+<code>cos</code> for <code>abs</code> in its definition.
+</p>
+<h5 class="rsub">Internal definitions and block structure</h5>
+<p>We have one kind of name isolation available to us so far: The formal
+parameters of a procedure are local to the body of the procedure.  The
+square-root program illustrates another way in which we would like to control
+the use of names.  The existing program consists of separate procedures:
+</p>
+<pre class="lisp">(define (sqrt x) 
+  (sqrt-iter 1.0 x))
+
+(define (sqrt-iter guess x)
+  (if (good-enough? guess x)
+      guess
+      (sqrt-iter (improve guess x) x)))
+
+(define (good-enough? guess x)
+  (&lt; (abs (- (square guess) x)) 0.001))
+
+(define (improve guess x)
+  (average guess (/ x guess)))</pre>
+<p>The problem with this program is that the only procedure that is important to
+users of <code>sqrt</code> is <code>sqrt</code>.  The other procedures (<code>sqrt-iter</code>,
+<code>good-enough?</code>, and <code>improve</code>) only clutter up their minds.  They may
+not define any other procedure called <code>good-enough?</code> as part of another
+program to work together with the square-root program, because <code>sqrt</code>
+needs it.  The problem is especially severe in the construction of large
+systems by many separate programmers.  For example, in the construction of a
+large library of numerical procedures, many numerical functions are computed as
+successive approximations and thus might have procedures named
+<code>good-enough?</code> and <code>improve</code> as auxiliary procedures.  We would like
+to localize the subprocedures, hiding them inside <code>sqrt</code> so that
+<code>sqrt</code> could coexist with other successive approximations, each having its
+own private <code>good-enough?</code> procedure.  To make this possible, we allow a
+procedure to have internal definitions that are local to that procedure.  For
+example, in the square-root problem we can write
+</p>
+<pre class="lisp">(define (sqrt x)
+  (define (good-enough? guess x)
+    (&lt; (abs (- (square guess) x)) 0.001))
+  (define (improve guess x)
+    (average guess (/ x guess)))
+  (define (sqrt-iter guess x)
+    (if (good-enough? guess x)
+        guess
+        (sqrt-iter (improve guess x) x)))
+  (sqrt-iter 1.0 x))</pre>
+<p>Such nesting of definitions, called 
+<em>block structure</em>, is basically the
+right solution to the simplest name-packaging problem.  But there is a better
+idea lurking here.  In addition to internalizing the definitions of the
+auxiliary procedures, we can simplify them.  Since <code>x</code> is bound in the
+definition of <code>sqrt</code>, the procedures <code>good-enough?</code>, <code>improve</code>,
+and <code>sqrt-iter</code>, which are defined internally to <code>sqrt</code>, are in the
+scope of <code>x</code>.  Thus, it is not necessary to pass <code>x</code> explicitly to
+each of these procedures.  Instead, we allow <code>x</code> to be a free variable in
+the internal definitions, as shown below. Then <code>x</code> gets its value from the
+argument with which the enclosing procedure <code>sqrt</code> is called.  This
+discipline is called 
+<em>lexical scoping</em>.<a class="rfn" href="#fn-0011-2" id="fr-0011-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (sqrt x)
+  (define (good-enough? guess)
+    (&lt; (abs (- (square guess) x)) 0.001))
+  (define (improve guess)
+    (average guess (/ x guess)))
+  (define (sqrt-iter guess)
+    (if (good-enough? guess)
+        guess
+        (sqrt-iter (improve guess))))
+  (sqrt-iter 1.0))</pre>
+<p>We will use block structure extensively to help us break up large
+programs into tractable pieces.<a class="rfn" href="#fn-0011-3" id="fr-0011-3" aria-label="Note 3"><sup>3</sup></a>
+The idea of block structure originated with the programming language
+Algol 60. It appears in most advanced programming languages and is an
+important tool for helping to organize the construction of large
+programs.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0011-1"><p>The concept of consistent renaming is actually subtle
+and difficult to define formally.  Famous logicians have made embarrassing
+errors here. <a class="rback" href="#fr-0011-1" aria-label="Back to text">↩</a></p></li><li id="fn-0011-2"><p>Lexical scoping dictates 
+that free variables in a procedure are taken to refer to bindings made by enclosing 
+procedure definitions; that is, they are looked up in the environment in which the
+procedure was defined. We will see how this works in detail in chapter 3 when we study 
+environments and the detailed behavior of the interpreter. <a class="rback" href="#fr-0011-2" aria-label="Back to text">↩</a></p></li><li id="fn-0011-3"><p>Embedded definitions must come
+first in a procedure body. The management is not responsible for the
+consequences of running programs that intertwine definition and use. <a class="rback" href="#fr-0011-3" aria-label="Back to text">↩</a></p></li></ol></aside>

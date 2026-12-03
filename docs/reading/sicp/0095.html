@@ -1,0 +1,295 @@
+<h4 class="rsec"><span class="rnum">3.3.5</span> Propagation of Constraints <span class="rpart">part 1 of 3</span></h4>
+<p>Computer programs are traditionally organized as one-directional computations,
+which perform operations on prespecified arguments to produce desired outputs.
+On the other hand, we often model systems in terms of relations among
+quantities.  For example, a mathematical model of a mechanical structure might
+include the information that the deflection <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>d</mi>
+</math> of a metal rod is related to
+the force <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>F</mi>
+</math> on the rod, the length <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>L</mi>
+</math> of the rod, the cross-sectional
+area <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math>, and the elastic modulus <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>E</mi>
+</math> via the equation
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>A</mi>
+    <mi>E</mi>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>F</mi>
+    <mi>L</mi>
+    <mo>.</mo>
+  </mrow>
+</math>
+Such an equation is not one-directional.  Given any four of the quantities, we
+can use it to compute the fifth.  Yet translating the equation into a
+traditional computer language would force us to choose one of the quantities to
+be computed in terms of the other four.  Thus, a procedure for computing the
+area <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> could not be used to compute the deflection <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>d</mi>
+</math>, even though the
+computations of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>d</mi>
+</math> arise from the same
+equation.<a class="rfn" href="#fn-0095-1" id="fr-0095-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>In this section, we sketch the design of a language that enables us to work in
+terms of relations themselves.  The primitive elements of the language are
+
+<em>primitive constraints</em>, which state that certain relations hold
+between quantities.  For example, <code>(adder a b c)</code> specifies that the
+quantities <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>c</mi>
+</math> must be related by the equation 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>+</mo>
+    <mi>b</mi>
+    <mo>=</mo>
+    <mi>c</mi>
+  </mrow>
+</math>, <code>(multiplier x y z)</code> expresses the constraint 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mi>y</mi>
+    <mo>=</mo>
+    <mi>z</mi>
+  </mrow>
+</math>, and <code>(constant 3.14 x)</code> says that the value of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> must be 3.14.
+</p>
+<p>Our language provides a means of combining primitive constraints in order to
+express more complex relations.  We combine constraints by constructing
+
+<em>constraint networks</em>, in which constraints are joined by
+
+<em>connectors</em>.  A connector is an object that “holds” a value that may
+participate in one or more constraints.  For example, we know that the
+relationship between Fahrenheit and Celsius temperatures is
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>9</mn>
+    <mi>C</mi>
+  </mrow>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>5</mn>
+    <mo stretchy="false">(</mo>
+    <mi>F</mi>
+    <mo>−</mo>
+    <mn>32</mn>
+    <mo stretchy="false">)</mo>
+    <mo>.</mo>
+  </mrow>
+</math>
+Such a constraint can be thought of as a network consisting of primitive adder,
+multiplier, and constant constraints (<a href="#r0095-Figure-3_002e28">Figure 3.28</a>).  In the figure, we
+see on the left a multiplier box with three terminals, labeled <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>1</mn>
+</mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>2</mn>
+</mrow>
+</math>,
+and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>p</mi>
+</math>.  These connect the multiplier to the rest of the network as follows:
+The <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>1</mn>
+</mrow>
+</math> terminal is linked to a connector <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math>, which will hold the Celsius
+temperature.  The <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>2</mn>
+</mrow>
+</math> terminal is linked to a connector <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>w</mi>
+</math>, which is also
+linked to a constant box that holds 9.  The <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>p</mi>
+</math> terminal, which the
+multiplier box constrains to be the product of <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>1</mn>
+</mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>2</mn>
+</mrow>
+</math>, is linked to
+the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>p</mi>
+</math> terminal of another multiplier box, whose <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>2</mn>
+</mrow>
+</math> is connected to a
+constant 5 and whose <math xmlns="http://www.w3.org/1998/Math/MathML">
+<mrow class="MJX-TeXAtom-ORD">
+  <mi>m</mi>
+  <mn>1</mn>
+</mrow>
+</math> is connected to one of the terms in a sum.
+</p>
+<figure class="rfig" id="r0095-Figure-3_002e28"><img src="reading/sicp/fig/chap3/Fig3.28.std.svg" alt="Figure 3.28" width="523" height="165" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.28:</strong> The relation <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>9</mn>
+    <mi>C</mi>
+    <mo>=</mo>
+    <mn>5</mn>
+    <mo stretchy="false">(</mo>
+    <mi>F</mi>
+    <mo>−</mo>
+    <mn>32</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> expressed as a constraint network.</p>
+</figcaption></figure>
+<p>Computation by such a network proceeds as follows: When a connector is given a
+value (by the user or by a constraint box to which it is linked), it awakens
+all of its associated constraints (except for the constraint that just awakened
+it) to inform them that it has a value.  Each awakened constraint box then
+polls its connectors to see if there is enough information to determine a value
+for a connector.  If so, the box sets that connector, which then awakens all of
+its associated constraints, and so on.  For instance, in conversion between
+Celsius and Fahrenheit, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>w</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> are immediately set by the
+constant boxes to 9, 5, and 32, respectively.  The connectors awaken the
+multipliers and the adder, which determine that there is not enough information
+to proceed.  If the user (or some other part of the network) sets <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math> to a
+value (say 25), the leftmost multiplier will be awakened, and it will set <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>u</mi>
+</math>
+to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>25</mn>
+    <mo>⋅</mo>
+    <mn>9</mn>
+    <mo>=</mo>
+    <mn>225</mn>
+  </mrow>
+</math>.  Then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>u</mi>
+</math> awakens the second multiplier, which sets <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>v</mi>
+</math> to
+45, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>v</mi>
+</math> awakens the adder, which sets <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>F</mi>
+</math> to 77.
+</p>
+<h5 class="rsub">Using the constraint system</h5>
+<p>To use the constraint system to carry out the temperature computation outlined
+above, we first create two connectors, <code>C</code> and <code>F</code>, by calling the
+constructor <code>make-connector</code>, and link <code>C</code> and <code>F</code> in an
+appropriate network:
+</p>
+<pre class="lisp">(define C (make-connector))
+(define F (make-connector))
+(celsius-fahrenheit-converter C F)
+<i>ok</i></pre>
+<p>The procedure that creates the network is defined as follows:
+</p>
+<pre class="lisp">(define (celsius-fahrenheit-converter c f)
+  (let ((u (make-connector))
+        (v (make-connector))
+        (w (make-connector))
+        (x (make-connector))
+        (y (make-connector)))
+    (multiplier c w u)
+    (multiplier v x u)
+    (adder v y f)
+    (constant 9 w)
+    (constant 5 x)
+    (constant 32 y)
+    'ok))</pre>
+<p>This procedure creates the internal connectors <code>u</code>, <code>v</code>, <code>w</code>,
+<code>x</code>, and <code>y</code>, and links them as shown in <a href="#r0095-Figure-3_002e28">Figure 3.28</a> using the
+primitive constraint constructors <code>adder</code>, <code>multiplier</code>, and
+<code>constant</code>.  Just as with the digital-circuit simulator of 
+<a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e4" target="_blank" rel="noopener">3.3.4</a>, expressing these combinations of primitive elements in terms of
+procedures automatically provides our language with a means of abstraction for
+compound objects.
+</p>
+<p>To watch the network in action, we can place probes on the connectors <code>C</code>
+and <code>F</code>, using a <code>probe</code> procedure similar to the one we used to
+monitor wires in <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e4" target="_blank" rel="noopener">3.3.4</a>.  Placing a probe on a connector will
+cause a message to be printed whenever the connector is given a value:
+</p>
+<pre class="lisp">(probe "Celsius temp" C)
+(probe "Fahrenheit temp" F)</pre>
+<p>Next we set the value of <code>C</code> to 25.  (The third argument to
+<code>set-value!</code> tells <code>C</code> that this directive comes from the
+<code>user</code>.)
+</p>
+<pre class="lisp">(set-value! C 25 'user)
+<i>Probe: Celsius temp = 25</i>
+<i>Probe: Fahrenheit temp = 77</i>
+<i>done</i></pre>
+<p>The probe on <code>C</code> awakens and reports the value.  <code>C</code> also propagates
+its value through the network as described above.  This sets <code>F</code> to 77,
+which is reported by the probe on <code>F</code>.
+</p>
+<p>Now we can try to set <code>F</code> to a new value, say 212:
+</p>
+<pre class="lisp">(set-value! F 212 'user)
+<i>Error! Contradiction (77 212)</i></pre>
+<p>The connector complains that it has sensed a contradiction: Its value is 77,
+and someone is trying to set it to 212.  If we really want to reuse the network
+with new values, we can tell <code>C</code> to forget its old value:
+</p>
+<pre class="lisp">(forget-value! C 'user)
+<i>Probe: Celsius temp = ?</i>
+<i>Probe: Fahrenheit temp = ?</i>
+<i>done</i></pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0095-1"><p>Constraint propagation first appeared in the incredibly
+forward-looking <abbr>SKETCHPAD</abbr> system of Ivan <a href="https://sarabander.github.io/sicp/html/References.xhtml#Sutherland-_00281963_0029" target="_blank" rel="noopener">Sutherland (1963)</a>.  A
+beautiful constraint-propagation system based on the Smalltalk language was
+developed by Alan <a href="https://sarabander.github.io/sicp/html/References.xhtml#Borning-_00281977_0029" target="_blank" rel="noopener">Borning (1977)</a> at Xerox Palo Alto Research Center.  Sussman,
+Stallman, and Steele applied constraint propagation to electrical circuit
+analysis (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Sussman-and-Stallman-1975" target="_blank" rel="noopener">Sussman and Stallman 1975</a>; <a href="https://sarabander.github.io/sicp/html/References.xhtml#Sussman-and-Steele-1980" target="_blank" rel="noopener">Sussman and Steele 1980</a>). TK!Solver
+(<a href="https://sarabander.github.io/sicp/html/References.xhtml#Konopasek-and-Jayaraman-1984" target="_blank" rel="noopener">Konopasek and Jayaraman 1984</a>) is an extensive modeling environment based on
+constraints. <a class="rback" href="#fr-0095-1" aria-label="Back to text">↩</a></p></li></ol></aside>

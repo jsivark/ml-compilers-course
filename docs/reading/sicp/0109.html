@@ -1,0 +1,877 @@
+<h4 class="rsec"><span class="rnum">3.5.2</span> Infinite Streams <span class="rpart">part 2 of 2</span></h4>
+<p>This is a recursive definition, since <code>primes</code> is defined in terms of the
+<code>prime?</code> predicate, which itself uses the <code>primes</code> stream.  The
+reason this procedure works is that, at any point, enough of the <code>primes</code>
+stream has been generated to test the primality of the numbers we need to check
+next.  That is, for every <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> we test for primality, either <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is not
+prime (in which case there is a prime already generated that divides it) or
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is prime (in which case there is a prime already generated—i.e., a
+prime less than <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>—that is greater than
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msqrt>
+    <mi>n</mi>
+  </msqrt>
+</math>).<a class="rfn" href="#fn-0109-1" id="fr-0109-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<blockquote>
+<p><strong>Exercise 3.53:</strong> Without running the program,
+describe the elements of the stream defined by
+</p>
+<pre class="lisp">(define s (cons-stream 1 (add-streams s s)))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 3.54:</strong> Define a procedure
+<code>mul-streams</code>, analogous to <code>add-streams</code>, that produces the
+elementwise product of its two input streams.  Use this together with the
+stream of <code>integers</code> to complete the following definition of the stream
+whose <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> element (counting from 0) is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math> factorial:
+</p>
+<pre class="lisp">(define factorials 
+  (cons-stream 1 (mul-streams ⟨??⟩ ⟨??⟩)))</pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0109-Exercise-3_002e55"></span>Exercise 3.55:</strong> Define a procedure
+<code>partial-sums</code> that takes as argument a stream <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math> and returns the
+stream whose elements are <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mn>0</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>S</mi>
+      <mn>0</mn>
+    </msub>
+    <mo>+</mo>
+    <msub>
+      <mi>S</mi>
+      <mn>1</mn>
+    </msub>
+  </mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>S</mi>
+      <mn>0</mn>
+    </msub>
+    <mo>+</mo>
+    <msub>
+      <mi>S</mi>
+      <mn>1</mn>
+    </msub>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>S</mi>
+      <mn>2</mn>
+    </msub>
+    <mo>,</mo>
+    <mo>…</mo>
+  </mrow>
+</math>.  
+For example, <code>(partial-sums integers)</code> should be the
+stream 1, 3, 6, 10, 15, ….
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0109-Exercise-3_002e56"></span>Exercise 3.56:</strong> A famous problem, first raised by
+R. Hamming, is to enumerate, in ascending order with no repetitions, all
+positive integers with no prime factors other than 2, 3, or 5.  One obvious way
+to do this is to simply test each integer in turn to see whether it has any
+factors other than 2, 3, and 5.  But this is very inefficient, since, as the
+integers get larger, fewer and fewer of them fit the requirement.  As an
+alternative, let us call the required stream of numbers <code>S</code> and notice the
+following facts about it.
+</p>
+<ul>
+<li> <code>S</code> begins with 1.
+
+</li><li> The elements of <code>(scale-stream S 2)</code> are also
+elements of <code>S</code>.
+
+</li><li> The same is true for <code>(scale-stream S 3)</code>
+and <code>(scale-stream S 5)</code>.
+
+</li><li> These are all the elements of <code>S</code>.
+
+</li></ul>
+
+<p>Now all we have to do is combine elements from these sources.  For this we
+define a procedure <code>merge</code> that combines two ordered streams into one
+ordered result stream, eliminating repetitions:
+</p>
+<pre class="lisp">(define (merge s1 s2)
+  (cond ((stream-null? s1) s2)
+        ((stream-null? s2) s1)
+        (else
+         (let ((s1car (stream-car s1))
+               (s2car (stream-car s2)))
+           (cond ((&lt; s1car s2car)
+                  (cons-stream 
+                   s1car 
+                   (merge (stream-cdr s1) 
+                          s2)))
+                 ((&gt; s1car s2car)
+                  (cons-stream 
+                   s2car 
+                   (merge s1 
+                          (stream-cdr s2))))
+                 (else
+                  (cons-stream 
+                   s1car
+                   (merge 
+                    (stream-cdr s1)
+                    (stream-cdr s2)))))))))</pre>
+
+<p>Then the required stream may be constructed with <code>merge</code>, as follows:
+</p>
+<pre class="lisp">(define S (cons-stream 1 (merge ⟨??⟩ ⟨??⟩)))</pre>
+
+<p>Fill in the missing expressions in the places marked <code>⟨??⟩</code> above.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0109-Exercise-3_002e57"></span>Exercise 3.57:</strong> How many additions are performed
+when we compute the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> Fibonacci number using the definition of
+<code>fibs</code> based on the <code>add-streams</code> procedure?  Show that the number of
+additions would be exponentially greater if we had implemented <code>(delay ⟨<var>exp</var>⟩)</code> 
+simply as <code>(lambda () ⟨<var>exp</var>⟩)</code>, without using the
+optimization provided by the <code>memo-proc</code> procedure described in 
+<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e1" target="_blank" rel="noopener">3.5.1</a>.<a class="rfn" href="#fn-0109-2" id="fr-0109-2" aria-label="Note 2"><sup>2</sup></a>
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.58:</strong> Give an interpretation of the
+stream computed by the following procedure:
+</p>
+<pre class="lisp">(define (expand num den radix)
+  (cons-stream
+   (quotient (* num radix) den)
+   (expand (remainder (* num radix) den) 
+           den 
+           radix)))</pre>
+
+<p>(<code>Quotient</code> is a primitive that returns the integer quotient of two
+integers.)  What are the successive elements produced by <code>(expand 1 7
+10)</code>?  What is produced by <code>(expand 3 8 10)</code>?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0109-Exercise-3_002e59"></span>Exercise 3.59:</strong> In <a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#g_t2_002e5_002e3" target="_blank" rel="noopener">2.5.3</a> we saw how
+to implement a polynomial arithmetic system representing polynomials as lists
+of terms.  In a similar way, we can work with 
+<em>power series</em>, such as
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <msup>
+          <mi>e</mi>
+          <mi>x</mi>
+        </msup>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+        <mo>+</mo>
+        <mi>x</mi>
+        <mo>+</mo>
+        <mfrac>
+          <mn>1</mn>
+          <mn>2</mn>
+        </mfrac>
+        <msup>
+          <mi>x</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>+</mo>
+        <mfrac>
+          <mn>1</mn>
+          <mrow>
+            <mn>3</mn>
+            <mo>⋅</mo>
+            <mn>2</mn>
+          </mrow>
+        </mfrac>
+        <msup>
+          <mi>x</mi>
+          <mn>3</mn>
+        </msup>
+        <mo>+</mo>
+        <mfrac>
+          <mn>1</mn>
+          <mrow>
+            <mn>4</mn>
+            <mo>⋅</mo>
+            <mn>3</mn>
+            <mo>⋅</mo>
+            <mn>2</mn>
+          </mrow>
+        </mfrac>
+        <msup>
+          <mi>x</mi>
+          <mn>4</mn>
+        </msup>
+        <mo>+</mo>
+        <mo>…</mo>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>cos</mi>
+        <mo>⁡</mo>
+        <mi>x</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+        <mo>−</mo>
+        <mfrac>
+          <mn>1</mn>
+          <mn>2</mn>
+        </mfrac>
+        <msup>
+          <mi>x</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>+</mo>
+        <mfrac>
+          <mn>1</mn>
+          <mrow>
+            <mn>4</mn>
+            <mo>⋅</mo>
+            <mn>3</mn>
+            <mo>⋅</mo>
+            <mn>2</mn>
+          </mrow>
+        </mfrac>
+        <msup>
+          <mi>x</mi>
+          <mn>4</mn>
+        </msup>
+        <mo>−</mo>
+        <mo>…</mo>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>sin</mi>
+        <mo>⁡</mo>
+        <mi>x</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mi>x</mi>
+        <mo>−</mo>
+        <mfrac>
+          <mn>1</mn>
+          <mrow>
+            <mn>3</mn>
+            <mo>⋅</mo>
+            <mn>2</mn>
+          </mrow>
+        </mfrac>
+        <msup>
+          <mi>x</mi>
+          <mn>3</mn>
+        </msup>
+        <mo>+</mo>
+        <mfrac>
+          <mn>1</mn>
+          <mrow>
+            <mn>5</mn>
+            <mo>⋅</mo>
+            <mn>4</mn>
+            <mo>⋅</mo>
+            <mn>3</mn>
+            <mo>⋅</mo>
+            <mn>2</mn>
+          </mrow>
+        </mfrac>
+        <msup>
+          <mi>x</mi>
+          <mn>5</mn>
+        </msup>
+        <mo>−</mo>
+        <mo>…</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+represented as infinite streams.  We will represent the series <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>0</mn>
+    </msub>
+    <mo>+</mo>
+    <msub>
+      <mi>a</mi>
+      <mn>1</mn>
+    </msub>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>2</mn>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>3</mn>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>+</mo>
+    <mo>…</mo>
+  </mrow>
+</math> as the stream whose
+elements are the coefficients <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>0</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>1</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>2</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>3</mn>
+  </msub>
+</math>, ….
+</p>
+<ol>
+<li> The integral of the series <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>0</mn>
+    </msub>
+    <mo>+</mo>
+    <msub>
+      <mi>a</mi>
+      <mn>1</mn>
+    </msub>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>2</mn>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>3</mn>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>+</mo>
+    <mo>…</mo>
+  </mrow>
+</math> is the series
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>c</mi>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>a</mi>
+      <mn>0</mn>
+    </msub>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mn>1</mn>
+      <mn>2</mn>
+    </mfrac>
+    <msub>
+      <mi>a</mi>
+      <mn>1</mn>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mn>1</mn>
+      <mn>3</mn>
+    </mfrac>
+    <msub>
+      <mi>a</mi>
+      <mn>2</mn>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mn>3</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mn>1</mn>
+      <mn>4</mn>
+    </mfrac>
+    <msub>
+      <mi>a</mi>
+      <mn>3</mn>
+    </msub>
+    <msup>
+      <mi>x</mi>
+      <mn>4</mn>
+    </msup>
+    <mo>+</mo>
+    <mo>…</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>c</mi>
+</math> is any constant.  Define a procedure <code>integrate-series</code> that
+takes as input a stream <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>0</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>1</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>2</mn>
+  </msub>
+</math>, … representing a power
+series and returns the stream <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>a</mi>
+    <mn>0</mn>
+  </msub>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mn>2</mn>
+      </mfrac>
+    </mrow>
+    <msub>
+      <mi>a</mi>
+      <mn>1</mn>
+    </msub>
+  </mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mfrac>
+        <mn>1</mn>
+        <mn>3</mn>
+      </mfrac>
+    </mrow>
+    <msub>
+      <mi>a</mi>
+      <mn>2</mn>
+    </msub>
+  </mrow>
+</math>, … of
+coefficients of the non-constant terms of the integral of the series.  (Since
+the result has no constant term, it doesn’t represent a power series; when we
+use <code>integrate-series</code>, we will <code>cons</code> on the appropriate constant.)
+
+</li><li> The function <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo stretchy="false">↦</mo>
+    <msup>
+      <mi>e</mi>
+      <mi>x</mi>
+    </msup>
+  </mrow>
+</math> is its own derivative.  This implies that
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>e</mi>
+    <mi>x</mi>
+  </msup>
+</math> and the integral of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>e</mi>
+    <mi>x</mi>
+  </msup>
+</math> are the same series, except for the
+constant term, which is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>e</mi>
+      <mn>0</mn>
+    </msup>
+    <mo>=</mo>
+    <mn>1</mn>
+  </mrow>
+</math>.  Accordingly, we can generate the series
+for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>e</mi>
+    <mi>x</mi>
+  </msup>
+</math> as
+
+<pre class="lisp">(define exp-series
+  (cons-stream 
+   1 (integrate-series exp-series)))</pre>
+
+<p>Show how to generate the series for sine and cosine, starting from the facts
+that the derivative of sine is cosine and the derivative of cosine is the
+negative of sine:
+</p>
+<pre class="lisp">(define cosine-series 
+  (cons-stream 1 ⟨??⟩))
+
+(define sine-series
+  (cons-stream 0 ⟨??⟩))</pre>
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0109-Exercise-3_002e60"></span>Exercise 3.60:</strong> With power series represented as
+streams of coefficients as in <a href="#r0109-Exercise-3_002e59">Exercise 3.59</a>, adding series is implemented
+by <code>add-streams</code>.  Complete the definition of the following procedure for
+multiplying series:
+</p>
+<pre class="lisp">(define (mul-series s1 s2)
+  (cons-stream ⟨??⟩ (add-streams ⟨??⟩ ⟨??⟩)))</pre>
+
+<p>You can test your procedure by verifying that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>sin</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>⁡</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <msup>
+      <mi>cos</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>⁡</mo>
+    <mi>x</mi>
+    <mo>=</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+  </mrow>
+</math>
+using the series from <a href="#r0109-Exercise-3_002e59">Exercise 3.59</a>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0109-Exercise-3_002e61"></span>Exercise 3.61:</strong> Let <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math> be a power series
+(<a href="#r0109-Exercise-3_002e59">Exercise 3.59</a>) whose constant term is 1.  Suppose we want to find the
+power series <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>S</mi>
+  </mrow>
+</math>, that is, the series <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>X</mi>
+</math> such that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mi>X</mi>
+    <mo>=</mo>
+    <mn>1</mn>
+  </mrow>
+</math>.
+Write <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo>=</mo>
+    <mn>1</mn>
+    <mo>+</mo>
+    <msub>
+      <mi>S</mi>
+      <mi>R</mi>
+    </msub>
+  </mrow>
+</math> where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mi>R</mi>
+  </msub>
+</math> is the part of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math> after the
+constant term.  Then we can solve for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>X</mi>
+</math> as follows:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="right center left" rowspacing="3pt" columnspacing="thickmathspace">
+    <mtr>
+      <mtd>
+        <mi>S</mi>
+        <mo>⋅</mo>
+        <mi>X</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mo stretchy="false">(</mo>
+        <mn>1</mn>
+        <mo>+</mo>
+        <msub>
+          <mi>S</mi>
+          <mi>R</mi>
+        </msub>
+        <mo stretchy="false">)</mo>
+        <mo>⋅</mo>
+        <mi>X</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>X</mi>
+        <mo>+</mo>
+        <msub>
+          <mi>S</mi>
+          <mi>R</mi>
+        </msub>
+        <mo>⋅</mo>
+        <mi>X</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+        <mo>,</mo>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mi>X</mi>
+      </mtd>
+      <mtd>
+        <mo>=</mo>
+      </mtd>
+      <mtd>
+        <mn>1</mn>
+        <mo>−</mo>
+        <msub>
+          <mi>S</mi>
+          <mi>R</mi>
+        </msub>
+        <mo>⋅</mo>
+        <mi>X</mi>
+        <mo>.</mo>
+      </mtd>
+    </mtr>
+  </mtable>
+</math>
+In other words, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>X</mi>
+</math> is the power series whose constant term is 1 and whose
+higher-order terms are given by the negative of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>S</mi>
+    <mi>R</mi>
+  </msub>
+</math> times <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>X</mi>
+</math>.  Use
+this idea to write a procedure <code>invert-unit-series</code> that computes <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>1</mn>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>S</mi>
+  </mrow>
+</math>
+for a power series <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>S</mi>
+</math> with constant term 1.  You will need to use
+<code>mul-series</code> from <a href="#r0109-Exercise-3_002e60">Exercise 3.60</a>.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.62:</strong> Use the results of <a href="#r0109-Exercise-3_002e60">Exercise 3.60</a> 
+and <a href="#r0109-Exercise-3_002e61">Exercise 3.61</a> to define a procedure <code>div-series</code> that
+divides two power series.  <code>Div-series</code> should work for any two series,
+provided that the denominator series begins with a nonzero constant term.  (If
+the denominator has a zero constant term, then <code>div-series</code> should signal
+an error.)  Show how to use <code>div-series</code> together with the result of
+<a href="#r0109-Exercise-3_002e59">Exercise 3.59</a> to generate the power series for tangent.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0109-1"><p>This last point is very subtle and relies on
+the fact that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>p</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>n</mi>
+        <mo>+</mo>
+        <mn>1</mn>
+      </mrow>
+    </msub>
+    <mo>≤</mo>
+    <msubsup>
+      <mi>p</mi>
+      <mi>n</mi>
+      <mn>2</mn>
+    </msubsup>
+  </mrow>
+  <mo>.</mo>
+</math>  (Here, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>p</mi>
+    <mi>k</mi>
+  </msub>
+</math> denotes the
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>k</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> prime.)  Estimates such as these are very difficult to establish.  The
+ancient proof by Euclid that there are an infinite number of primes shows that
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>p</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>n</mi>
+      <mo>+</mo>
+      <mn>1</mn>
+    </mrow>
+  </msub>
+  <mo>≤</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msub>
+      <mi>p</mi>
+      <mn>1</mn>
+    </msub>
+    <msub>
+      <mi>p</mi>
+      <mn>2</mn>
+    </msub>
+    <mo>⋯</mo>
+    <msub>
+      <mi>p</mi>
+      <mi>n</mi>
+    </msub>
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math>, and no substantially
+better result was proved until 1851, when the Russian mathematician
+P. L. Chebyshev established that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>p</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>n</mi>
+      <mo>+</mo>
+      <mn>1</mn>
+    </mrow>
+  </msub>
+  <mo>≤</mo>
+  <mn>2</mn>
+  <msub>
+    <mi>p</mi>
+    <mi>n</mi>
+  </msub>
+</math> for all <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.
+This result, originally conjectured in 1845, is known as 
+<em>Bertrand’s hypothesis</em>.  
+A proof can be found in section 22.3 of <a href="https://sarabander.github.io/sicp/html/References.xhtml#Hardy-and-Wright-1960" target="_blank" rel="noopener">Hardy and Wright 1960</a>. <a class="rback" href="#fr-0109-1" aria-label="Back to text">↩</a></p></li><li id="fn-0109-2"><p>This exercise shows how call-by-need is closely related
+to ordinary memoization as described in <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Exercise-3_002e27" target="_blank" rel="noopener">Exercise 3.27</a>.  In that exercise,
+we used assignment to explicitly construct a local table.  Our call-by-need
+stream optimization effectively constructs such a table automatically, storing
+values in the previously forced parts of the stream. <a class="rback" href="#fr-0109-2" aria-label="Back to text">↩</a></p></li></ol></aside>

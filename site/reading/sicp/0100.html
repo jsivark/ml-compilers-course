@@ -1,0 +1,91 @@
+<h4 class="rsec"><span class="rnum">3.4.1</span> The Nature of Time in Concurrent Systems <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">Correct behavior of concurrent programs</h5>
+<p>The above example typifies the subtle bugs that can creep into concurrent
+programs.  The root of this complexity lies in the assignments to variables
+that are shared among the different processes.  We already know that we must be
+careful in writing programs that use <code>set!</code>, because the results of a
+computation depend on the order in which the assignments occur.<a class="rfn" href="#fn-0100-1" id="fr-0100-1" aria-label="Note 1"><sup>1</sup></a>  With concurrent processes we must be especially careful
+about assignments, because we may not be able to control the order of the
+assignments made by the different processes.  If several such changes might be
+made concurrently (as with two depositors accessing a joint account) we need
+some way to ensure that our system behaves correctly.  For example, in the case
+of withdrawals from a joint bank account, we must ensure that money is
+conserved.  To make concurrent programs behave correctly, we may have to place
+some restrictions on concurrent execution.
+</p>
+<p>One possible restriction on concurrency would stipulate that no two operations
+that change any shared state variables can occur at the same time.  This is an
+extremely stringent requirement.  For distributed banking, it would require the
+system designer to ensure that only one transaction could proceed at a time.
+This would be both inefficient and overly conservative.  <a href="#r0100-Figure-3_002e30">Figure 3.30</a>
+shows Peter and Paul sharing a bank account, where Paul has a private account
+as well.  The diagram illustrates two withdrawals from the shared account (one
+by Peter and one by Paul) and a deposit to Paul’s private account.<a class="rfn" href="#fn-0100-2" id="fr-0100-2" aria-label="Note 2"><sup>2</sup></a>  The two withdrawals from the
+shared account must not be concurrent (since both access and update the same
+account), and Paul’s deposit and withdrawal must not be concurrent (since both
+access and update the amount in Paul’s wallet).  But there should be no problem
+permitting Paul’s deposit to his private account to proceed concurrently with
+Peter’s withdrawal from the shared account.
+</p>
+<figure class="rfig" id="r0100-Figure-3_002e30"><img src="reading/sicp/fig/chap3/Fig3.30c.std.svg" alt="Figure 3.30" width="608" height="476" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.30:</strong> Concurrent deposits and withdrawals from a joint account in Bank1 and a private account in Bank2.</p>
+</figcaption></figure>
+<p>A less stringent restriction on concurrency would ensure that a concurrent
+system produces the same result as if the processes had run sequentially in
+some order.  There are two important aspects to this requirement.  First, it
+does not require the processes to actually run sequentially, but only to
+produce results that are the same <em>as if</em> they had run sequentially.  For
+the example in <a href="#r0100-Figure-3_002e30">Figure 3.30</a>, the designer of the bank account system can
+safely allow Paul’s deposit and Peter’s withdrawal to happen concurrently,
+because the net result will be the same as if the two operations had happened
+sequentially.  Second, there may be more than one possible “correct” result
+produced by a concurrent program, because we require only that the result be
+the same as for <em>some</em> sequential order.  For example, suppose that Peter
+and Paul’s joint account starts out with $100, and Peter deposits $40 while
+Paul concurrently withdraws half the money in the account.  Then sequential
+execution could result in the account balance being either $70 or $90 (see
+<a href="#r0100-Exercise-3_002e38">Exercise 3.38</a>).<a class="rfn" href="#fn-0100-3" id="fr-0100-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>There are still weaker requirements for correct execution of concurrent
+programs.  A program for simulating diffusion (say, the flow of heat in an
+object) might consist of a large number of processes, each one representing a
+small volume of space, that update their values concurrently.  Each process
+repeatedly changes its value to the average of its own value and its neighbors’
+values.  This algorithm converges to the right answer independent of the order
+in which the operations are done; there is no need for any restrictions on
+concurrent use of the shared values.
+</p>
+<blockquote>
+<p><strong><span id="r0100-Exercise-3_002e38"></span>Exercise 3.38:</strong> Suppose that Peter, Paul, and
+Mary share a joint bank account that initially contains $100.  Concurrently,
+Peter deposits $10, Paul withdraws $20, and Mary withdraws half the money in
+the account, by executing the following commands:
+</p>
+<pre class="example">Peter: (set! balance (+ balance 10))
+Paul:  (set! balance (- balance 20))
+Mary:  (set! balance (- balance 
+                        (/ balance 2)))</pre>
+
+<ol>
+<li> List all the different possible values for <code>balance</code> after these three
+transactions have been completed, assuming that the banking system forces the
+three processes to run sequentially in some order.
+
+</li><li> What are some other values that could be produced if the system allows the
+processes to be interleaved?  Draw timing diagrams like the one in <a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Figure-3_002e29" target="_blank" rel="noopener">Figure 3.29</a> 
+to explain how these values can occur.
+
+</li></ol>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0100-1"><p>The
+factorial program in <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e3" target="_blank" rel="noopener">3.1.3</a> illustrates this for a single
+sequential process. <a class="rback" href="#fr-0100-1" aria-label="Back to text">↩</a></p></li><li id="fn-0100-2"><p>The
+columns show the contents of Peter’s wallet, the joint account (in Bank1),
+Paul’s wallet, and Paul’s private account (in Bank2), before and after each
+withdrawal (W) and deposit (D).  Peter withdraws $10 from Bank1; Paul deposits
+$5 in Bank2, then withdraws $25 from Bank1. <a class="rback" href="#fr-0100-2" aria-label="Back to text">↩</a></p></li><li id="fn-0100-3"><p>A more formal
+way to express this idea is to say that concurrent programs are inherently
+
+<em>nondeterministic</em>. That is, they are described not by single-valued
+functions, but by functions whose results are sets of possible values.  In
+<a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#g_t4_002e3" target="_blank" rel="noopener">4.3</a> we will study a language for expressing nondeterministic
+computations. <a class="rback" href="#fr-0100-3" aria-label="Back to text">↩</a></p></li></ol></aside>

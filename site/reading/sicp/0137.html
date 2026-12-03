@@ -1,0 +1,178 @@
+<h4 class="rsec"><span class="rnum">4.3.1</span> Amb and Search <span class="rpart">part 2 of 2</span></h4>
+<p>On the other hand, if we have a machine that can execute only one process (or a
+few concurrent processes), we must consider the alternatives sequentially.  One
+could imagine modifying an evaluator to pick at random a branch to follow
+whenever it encounters a choice point.  Random choice, however, can easily lead
+to failing values.  We might try running the evaluator over and over, making
+random choices and hoping to find a non-failing value, but it is better to
+
+<em>systematically search</em> all possible execution paths.  The <code>amb</code>
+evaluator that we will develop and work with in this section implements a
+systematic search as follows: When the evaluator encounters an application of
+<code>amb</code>, it initially selects the first alternative.  This selection may
+itself lead to a further choice.  The evaluator will always initially choose
+the first alternative at each choice point.  If a choice results in a failure,
+then the evaluator automagically<a class="rfn" href="#fn-0137-1" id="fr-0137-1" aria-label="Note 1"><sup>1</sup></a> 
+
+<em>backtracks</em> to the most
+recent choice point and tries the next alternative.  If it runs out of
+alternatives at any choice point, the evaluator will back up to the previous
+choice point and resume from there.  This process leads to a search strategy
+known as 
+<em>depth-first search</em> or 
+<em>chronological backtracking</em>.<a class="rfn" href="#fn-0137-2" id="fr-0137-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<h5 class="rsub">Driver loop</h5>
+<p>The driver loop for the <code>amb</code> evaluator has some unusual properties.  It
+reads an expression and prints the value of the first non-failing execution, as
+in the <code>prime-sum-pair</code> example shown above.  If we want to see the value
+of the next successful execution, we can ask the interpreter to backtrack and
+attempt to generate a second non-failing execution.  This is signaled by typing
+the symbol <code>try-again</code>.  If any expression except <code>try-again</code> is
+given, the interpreter will start a new problem, discarding the unexplored
+alternatives in the previous problem.  Here is a sample interaction:
+</p>
+<pre class="lisp"><i>;;; Amb-Eval input:</i>
+(prime-sum-pair '(1 3 5 8) '(20 35 110))
+
+<i>;;; Starting a new problem</i>
+<i>;;; Amb-Eval value:</i>
+<i>(3 20)</i>
+
+<i>;;; Amb-Eval input:</i>
+try-again
+
+<i>;;; Amb-Eval value:</i>
+<i>(3 110)</i>
+
+<i>;;; Amb-Eval input:</i>
+try-again
+
+<i>;;; Amb-Eval value:</i>
+<i>(8 35)</i>
+
+<i>;;; Amb-Eval input:</i>
+try-again
+
+<i>;;; There are no more values of</i>
+<i>(prime-sum-pair 
+ (quote (1 3 5 8)) 
+ (quote (20 35 110)))</i>
+
+<i>;;; Amb-Eval input:</i>
+(prime-sum-pair '(19 27 30) '(11 36 58))
+
+<i>;;; Starting a new problem</i>
+<i>;;; Amb-Eval value:</i>
+<i>(30 11)</i></pre>
+<blockquote>
+<p><strong><span id="r0137-Exercise-4_002e35"></span>Exercise 4.35:</strong> Write a procedure
+<code>an-integer-between</code> that returns an integer between two given bounds.
+This can be used to implement a procedure that finds Pythagorean triples, i.e.,
+triples of integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo>,</mo>
+    <mi>k</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> between the given bounds such that
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>i</mi>
+    <mo>≤</mo>
+    <mi>j</mi>
+  </mrow>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>i</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <msup>
+      <mi>j</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>=</mo>
+    <msup>
+      <mi>k</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+</math>, as follows:
+</p>
+<pre class="lisp">(define (a-pythagorean-triple-between low high)
+  (let ((i (an-integer-between low high)))
+    (let ((j (an-integer-between i high)))
+      (let ((k (an-integer-between j high)))
+        (require (= (+ (* i i) (* j j)) 
+                    (* k k)))
+        (list i j k)))))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 4.36:</strong> <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e69" target="_blank" rel="noopener">Exercise 3.69</a> discussed how
+to generate the stream of <em>all</em> Pythagorean triples, with no upper bound
+on the size of the integers to be searched.  Explain why simply replacing
+<code>an-integer-between</code> by <code>an-integer-starting-from</code> in the procedure
+in <a href="#r0137-Exercise-4_002e35">Exercise 4.35</a> is not an adequate way to generate arbitrary Pythagorean
+triples.  Write a procedure that actually will accomplish this.  (That is,
+write a procedure for which repeatedly typing <code>try-again</code> would in
+principle eventually generate all Pythagorean triples.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.37:</strong> Ben Bitdiddle claims that the
+following method for generating Pythagorean triples is more efficient than the
+one in <a href="#r0137-Exercise-4_002e35">Exercise 4.35</a>.  Is he correct?  (Hint: Consider the number of
+possibilities that must be explored.)
+</p>
+<pre class="lisp">(define (a-pythagorean-triple-between low high)
+  (let ((i (an-integer-between low high))
+        (hsq (* high high)))
+    (let ((j (an-integer-between i high)))
+      (let ((ksq (+ (* i i) (* j j))))
+        (require (&gt;= hsq ksq))
+        (let ((k (sqrt ksq)))
+          (require (integer? k))
+          (list i j k))))))</pre>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0137-1"><p>Automagically: “Automatically, but
+in a way which, for some reason (typically because it is too complicated, or
+too ugly, or perhaps even too trivial), the speaker doesn’t feel like
+explaining.”  (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Steele-et-al_002e-1983" target="_blank" rel="noopener">Steele et al. 1983</a>, <a href="https://sarabander.github.io/sicp/html/References.xhtml#Raymond-1993" target="_blank" rel="noopener">Raymond 1993</a>) <a class="rback" href="#fr-0137-1" aria-label="Back to text">↩</a></p></li><li id="fn-0137-2"><p>The integration of 
+automatic search strategies into programming languages has had a long and
+checkered history.  The first suggestions that nondeterministic algorithms
+might be elegantly encoded in a programming language with search and automatic
+backtracking came from Robert <a href="https://sarabander.github.io/sicp/html/References.xhtml#Floyd-_00281967_0029" target="_blank" rel="noopener">Floyd (1967)</a>.  Carl <a href="https://sarabander.github.io/sicp/html/References.xhtml#Hewitt-_00281969_0029" target="_blank" rel="noopener">Hewitt (1969)</a> invented a
+programming language called Planner that explicitly supported automatic
+chronological backtracking, providing for a built-in depth-first search
+strategy.  <a href="https://sarabander.github.io/sicp/html/References.xhtml#Sussman-et-al_002e-_00281971_0029" target="_blank" rel="noopener">Sussman et al. (1971)</a> implemented a subset of this
+language, called MicroPlanner, which was used to support work in problem
+solving and robot planning.  Similar ideas, arising from logic and theorem
+proving, led to the genesis in Edinburgh and Marseille of the elegant language
+Prolog (which we will discuss in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4" target="_blank" rel="noopener">4.4</a>).  After sufficient
+frustration with automatic search, <a href="https://sarabander.github.io/sicp/html/References.xhtml#McDermott-and-Sussman-_00281972_0029" target="_blank" rel="noopener">McDermott and Sussman (1972)</a> developed a
+language called Conniver, which included mechanisms for placing the search
+strategy under programmer control.  This proved unwieldy, however, and <a href="https://sarabander.github.io/sicp/html/References.xhtml#Sussman-and-Stallman-1975" target="_blank" rel="noopener">Sussman and Stallman 1975</a> 
+found a more tractable approach while investigating methods
+of symbolic analysis for electrical circuits.  They developed a
+non-chronological backtracking scheme that was based on tracing out the logical
+dependencies connecting facts, a technique that has come to be known as
+
+<em>dependency-directed backtracking</em>.  Although their method was complex,
+it produced reasonably efficient programs because it did little redundant
+search.  <a href="https://sarabander.github.io/sicp/html/References.xhtml#Doyle-_00281979_0029" target="_blank" rel="noopener">Doyle (1979)</a> and <a href="https://sarabander.github.io/sicp/html/References.xhtml#McAllester-_00281978_003b-1980_0029" target="_blank" rel="noopener">McAllester (1978; 1980)</a> generalized and clarified the
+methods of Stallman and Sussman, developing a new paradigm for formulating
+search that is now called 
+<em>truth maintenance</em>.  Modern problem-solving
+systems all use some form of truth-maintenance system as a substrate.  See
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Forbus-and-deKleer-1993" target="_blank" rel="noopener">Forbus and deKleer 1993</a> for a discussion of elegant ways to build
+truth-maintenance systems and applications using truth maintenance.  
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Zabih-et-al_002e-1987" target="_blank" rel="noopener">Zabih et al. 1987</a> describes a nondeterministic extension to Scheme
+that is based on <code>amb</code>; it is similar to the interpreter described in this
+section, but more sophisticated, because it uses dependency-directed
+backtracking rather than chronological backtracking.  <a href="https://sarabander.github.io/sicp/html/References.xhtml#Winston-1992" target="_blank" rel="noopener">Winston 1992</a> gives an
+introduction to both kinds of backtracking. <a class="rback" href="#fr-0137-2" aria-label="Back to text">↩</a></p></li></ol></aside>

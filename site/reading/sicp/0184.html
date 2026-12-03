@@ -1,0 +1,322 @@
+<h4 class="rsec"><span class="rnum">5.4.4</span> Running the Evaluator <span class="rpart">part 2 of 2</span></h4>
+<p>Note that the driver loop of the evaluator reinitializes the stack at the start
+of each interaction, so that the statistics printed will refer only to stack
+operations used to evaluate the previous expression.
+</p>
+<blockquote>
+<p><strong><span id="r0184-Exercise-5_002e26"></span>Exercise 5.26:</strong> Use the monitored stack to
+explore the tail-recursive property of the evaluator (<a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e2" target="_blank" rel="noopener">5.4.2</a>).
+Start the evaluator and define the iterative <code>factorial</code> procedure from
+<a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e1" target="_blank" rel="noopener">1.2.1</a>:
+</p>
+<pre class="lisp">(define (factorial n)
+  (define (iter product counter)
+    (if (&gt; counter n)
+        product
+        (iter (* counter product)
+              (+ counter 1))))
+  (iter 1 1))</pre>
+
+<p>Run the procedure with some small values of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  Record the maximum stack
+depth and the number of pushes required to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math> for each of these
+values.
+</p>
+<ol>
+<li> You will find that the maximum depth required to evaluate <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math> is independent
+of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  What is that depth?
+
+</li><li> Determine from your data a formula in terms of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> for the total number of
+push operations used in evaluating <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math> for any <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>≥</mo>
+    <mn>1</mn>
+  </mrow>
+</math>.  Note that the
+number of operations used is a linear function of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> and is thus determined
+by two constants.
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0184-Exercise-5_002e27"></span>Exercise 5.27:</strong> For comparison with <a href="#r0184-Exercise-5_002e26">Exercise 5.26</a>, 
+explore the behavior of the following procedure for computing factorials
+recursively:
+</p>
+<pre class="lisp">(define (factorial n)
+  (if (= n 1)
+      1
+      (* (factorial (- n 1)) n)))</pre>
+
+<p>By running this procedure with the monitored stack, determine, as a function of
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, the maximum depth of the stack and the total number of pushes used in
+evaluating <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>!</mo>
+  </mrow>
+</math> for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>≥</mo>
+    <mn>1</mn>
+  </mrow>
+</math>.  (Again, these functions will be linear.)
+Summarize your experiments by filling in the following table with the
+appropriate expressions in terms of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>:
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mtable columnalign="left left left" rowspacing="4pt" columnspacing="1em" rowlines="none solid none solid none" columnlines="solid solid">
+    <mtr>
+      <mtd></mtd>
+      <mtd>
+        <mtext>Maximum</mtext>
+      </mtd>
+      <mtd>
+        <mtext>Number of</mtext>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd></mtd>
+      <mtd>
+        <mtext>depth</mtext>
+      </mtd>
+      <mtd>
+        <mtext>pushes</mtext>
+      </mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mtext>Recursive</mtext>
+      </mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mtext>factorial</mtext>
+      </mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mtext>Iterative</mtext>
+      </mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+    </mtr>
+    <mtr>
+      <mtd>
+        <mtext>factorial</mtext>
+      </mtd>
+      <mtd></mtd>
+      <mtd></mtd>
+    </mtr>
+  </mtable>
+</math>
+The maximum depth is a measure of the amount of space used by the evaluator in
+carrying out the computation, and the number of pushes correlates well with the
+time required.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.28:</strong> Modify the definition of the
+evaluator by changing <code>eval-sequence</code> as described in <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4_002e2" target="_blank" rel="noopener">5.4.2</a>
+so that the evaluator is no longer tail-recursive.  Rerun your experiments from
+<a href="#r0184-Exercise-5_002e26">Exercise 5.26</a> and <a href="#r0184-Exercise-5_002e27">Exercise 5.27</a> to demonstrate that both versions
+of the <code>factorial</code> procedure now require space that grows linearly with
+their input.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.29:</strong> Monitor the stack operations in
+the tree-recursive Fibonacci computation:
+</p>
+<pre class="lisp">(define (fib n)
+  (if (&lt; n 2)
+      n
+      (+ (fib (- n 1)) (fib (- n 2)))))</pre>
+
+<ol>
+<li> Give a formula in terms of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> for the maximum depth of the stack required to
+compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>≥</mo>
+    <mn>2</mn>
+  </mrow>
+</math>.  Hint: In <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e2" target="_blank" rel="noopener">1.2.2</a> we
+argued that the space used by this process grows linearly with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.
+
+</li><li> Give a formula for the total number of pushes used to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>
+for <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>≥</mo>
+    <mn>2</mn>
+  </mrow>
+</math>.  You should find that the number of pushes (which correlates
+well with the time used) grows exponentially with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  Hint: Let
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> be the number of pushes used in computing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  You
+should be able to argue that there is a formula that expresses <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> in
+terms of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>2</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, and some fixed “overhead”
+constant <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>k</mi>
+</math> that is independent of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  Give the formula, and say what
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>k</mi>
+</math> is.  Then show that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> can be expressed as 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>⋅</mo>
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+    <mo>+</mo>
+    <mi>b</mi>
+  </mrow>
+</math> and give the values of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>b</mi>
+</math>.
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0184-Exercise-5_002e30"></span>Exercise 5.30:</strong> Our evaluator currently catches
+and signals only two kinds of errors—unknown expression types and unknown
+procedure types.  Other errors will take us out of the evaluator
+read-eval-print loop.  When we run the evaluator using the register-machine
+simulator, these errors are caught by the underlying Scheme system.  This is
+analogous to the computer crashing when a user program makes an
+error.<a class="rfn" href="#fn-0184-1" id="fr-0184-1" aria-label="Note 1"><sup>1</sup></a>  It is a
+large project to make a real error system work, but it is well worth the effort
+to understand what is involved here.
+</p>
+<ol>
+<li> Errors that occur in the evaluation process, such as an attempt to access an
+unbound variable, could be caught by changing the lookup operation to make it
+return a distinguished condition code, which cannot be a possible value of any
+user variable.  The evaluator can test for this condition code and then do what
+is necessary to go to <code>signal-error</code>.  Find all of the places in the
+evaluator where such a change is necessary and fix them.  This is lots of work.
+
+</li><li> Much worse is the problem of handling errors that are signaled by applying
+primitive procedures, such as an attempt to divide by zero or an attempt to
+extract the <code>car</code> of a symbol.  In a professionally written high-quality
+system, each primitive application is checked for safety as part of the
+primitive.  For example, every call to <code>car</code> could first check that the
+argument is a pair.  If the argument is not a pair, the application would
+return a distinguished condition code to the evaluator, which would then report
+the failure.  We could arrange for this in our register-machine simulator by
+making each primitive procedure check for applicability and returning an
+appropriate distinguished condition code on failure. Then the
+<code>primitive-apply</code> code in the evaluator can check for the condition code
+and go to <code>signal-error</code> if necessary.  Build this structure and make it
+work.  This is a major project.
+
+</li></ol>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0184-1"><p>Regrettably, this is the normal state of affairs in
+conventional compiler-based language systems such as C.  In <abbr>UNIX</abbr>(tm)
+the system “dumps core,” and in <abbr>DOS</abbr>/Windows(tm) it becomes
+catatonic.  The Macintosh(tm) displays a picture of an exploding bomb and
+offers you the opportunity to reboot the computer—if you’re lucky. <a class="rback" href="#fr-0184-1" aria-label="Back to text">↩</a></p></li></ol></aside>

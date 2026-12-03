@@ -1,0 +1,278 @@
+<h4 class="rsec"><span class="rnum">3.4.2</span> Mechanisms for Controlling Concurrency <span class="rpart">part 1 of 4</span></h4>
+<p>We’ve seen that the difficulty in dealing with concurrent processes is rooted
+in the need to consider the interleaving of the order of events in the
+different processes.  For example, suppose we have two processes, one with
+three ordered events <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>a</mi>
+    <mo>,</mo>
+    <mi>b</mi>
+    <mo>,</mo>
+    <mi>c</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> and one with three ordered events
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo>,</mo>
+    <mi>y</mi>
+    <mo>,</mo>
+    <mi>z</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  If the two processes run concurrently, with no
+constraints on how their execution is interleaved, then there are 20 different
+possible orderings for the events that are consistent with the individual
+orderings for the two processes:
+</p>
+<pre class="example">(a,b,c,x,y,z)  (a,x,b,y,c,z)  (x,a,b,c,y,z)  
+(x,a,y,z,b,c)  (a,b,x,c,y,z)  (a,x,b,y,z,c)  
+(x,a,b,y,c,z)  (x,y,a,b,c,z)  (a,b,x,y,c,z)  
+(a,x,y,b,c,z)  (x,a,b,y,z,c)  (x,y,a,b,z,c)
+(a,b,x,y,z,c)  (a,x,y,b,z,c)  (x,a,y,b,c,z)  
+(x,y,a,z,b,c)  (a,x,b,c,y,z)  (a,x,y,z,b,c)  
+(x,a,y,b,z,c)  (x,y,z,a,b,c)</pre>
+<p>As programmers designing this system, we would have to consider the effects of
+each of these 20 orderings and check that each behavior is acceptable.  Such an
+approach rapidly becomes unwieldy as the numbers of processes and events
+increase.
+</p>
+<p>A more practical approach to the design of concurrent systems is to devise
+general mechanisms that allow us to constrain the interleaving of concurrent
+processes so that we can be sure that the program behavior is correct.  Many
+mechanisms have been developed for this purpose.  In this section, we describe
+one of them, the 
+<em>serializer</em>.
+</p>
+<h5 class="rsub">Serializing access to shared state</h5>
+<p>Serialization implements the following idea: Processes will execute
+concurrently, but there will be certain collections of procedures that cannot
+be executed concurrently.  More precisely, serialization creates distinguished
+sets of procedures such that only one execution of a procedure in each
+serialized set is permitted to happen at a time.  If some procedure in the set
+is being executed, then a process that attempts to execute any procedure in the
+set will be forced to wait until the first execution has finished.
+</p>
+<p>We can use serialization to control access to shared variables.  For example,
+if we want to update a shared variable based on the previous value of that
+variable, we put the access to the previous value of the variable and the
+assignment of the new value to the variable in the same procedure.  We then
+ensure that no other procedure that assigns to the variable can run
+concurrently with this procedure by serializing all of these procedures with
+the same serializer.  This guarantees that the value of the variable cannot be
+changed between an access and the corresponding assignment.
+</p>
+<h5 class="rsub">Serializers in Scheme</h5>
+<p>To make the above mechanism more concrete, suppose that we have extended Scheme
+to include a procedure called <code>parallel-execute</code>:
+</p>
+<pre class="lisp">(parallel-execute ⟨p₁⟩ 
+                  ⟨p₂⟩ 
+                  … 
+                  ⟨pₖ⟩)</pre>
+<p>Each <code>⟨</code><var>p</var><code>⟩</code> must be a procedure of no arguments.  <code>Parallel-execute</code>
+creates a separate process for each <code>⟨</code><var>p</var><code>⟩</code>, which applies 
+<code>⟨</code><var>p</var><code>⟩</code> (to no arguments).  These processes all run
+concurrently.<a class="rfn" href="#fn-0101-1" id="fr-0101-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>As an example of how this is used, consider
+</p>
+<pre class="lisp">(define x 10)
+(parallel-execute (lambda () (set! x (* x x)))
+                  (lambda () (set! x (+ x 1))))</pre>
+<p>This creates two concurrent processes—<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math>, which sets <code>x</code> to
+<code>x</code> times <code>x</code>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math>, which increments <code>x</code>.  After
+execution is complete, <code>x</code> will be left with one of five possible values,
+depending on the interleaving of the events of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math>:
+</p>
+<pre class="example">101: <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> sets x to 100 and then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math> increments
+     x to 101.
+121: <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math> increments x to 11 and then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> sets
+     x to x times x.
+110: <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math> changes x from 10 to 11 between the 
+     two times that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> accesses the value of 
+     x during the evaluation of (* x x).
+ 11: <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math> accesses x, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> sets x to 100, 
+     then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math> sets x.
+100: <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> accesses x (twice), then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math> sets
+     x to 11, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> sets x.</pre>
+<p>We can constrain the concurrency by using serialized procedures, which are
+created by 
+<em>serializers</em>. Serializers are constructed by
+<code>make-serializer</code>, whose implementation is given below.  A serializer
+takes a procedure as argument and returns a serialized procedure that behaves
+like the original procedure.  All calls to a given serializer return serialized
+procedures in the same set.
+</p>
+<p>Thus, in contrast to the example above, executing
+</p>
+<pre class="lisp">(define x 10)
+(define s (make-serializer))
+(parallel-execute 
+ (s (lambda () (set! x (* x x))))
+ (s (lambda () (set! x (+ x 1)))))</pre>
+<p>can produce only two possible values for <code>x</code>, 101 or 121.  The other
+possibilities are eliminated, because the execution of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>1</mn>
+  </msub>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>P</mi>
+    <mn>2</mn>
+  </msub>
+</math>
+cannot be interleaved.
+</p>
+<p>Here is a version of the <code>make-account</code> procedure from 
+<a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e1" target="_blank" rel="noopener">3.1.1</a>, where the deposits and withdrawals have been serialized:
+</p>
+<pre class="lisp">(define (make-account balance)
+  (define (withdraw amount)
+    (if (&gt;= balance amount)
+        (begin (set! balance 
+                     (- balance amount))
+               balance)
+        "Insufficient funds"))
+  (define (deposit amount)
+    (set! balance (+ balance amount))
+    balance)
+  (let ((protected (make-serializer)))
+    (define (dispatch m)
+      (cond ((eq? m 'withdraw) 
+             (protected withdraw))
+            ((eq? m 'deposit) 
+             (protected deposit))
+            ((eq? m 'balance) 
+             balance)
+            (else (error "Unknown request: 
+                          MAKE-ACCOUNT"
+                         m))))
+    dispatch))</pre>
+<p>With this implementation, two processes cannot be withdrawing from or
+depositing into a single account concurrently.  This eliminates the source of
+the error illustrated in <a href="https://sarabander.github.io/sicp/html/3_002e4.xhtml#Figure-3_002e29" target="_blank" rel="noopener">Figure 3.29</a>, where Peter changes the account
+balance between the times when Paul accesses the balance to compute the new
+value and when Paul actually performs the assignment.  On the other hand, each
+account has its own serializer, so that deposits and withdrawals for different
+accounts can proceed concurrently.
+</p>
+<blockquote>
+<p><strong>Exercise 3.39:</strong> Which of the five possibilities
+in the parallel execution shown above remain if we instead serialize execution
+as follows:
+</p>
+<pre class="lisp">(define x 10)
+(define s (make-serializer))
+(parallel-execute 
+  (lambda () 
+    (set! x ((s (lambda () (* x x))))))
+  (s (lambda () (set! x (+ x 1)))))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 3.40:</strong> Give all possible values of
+<code>x</code> that can result from executing
+</p>
+<pre class="lisp">(define x 10)
+(parallel-execute 
+ (lambda () (set! x (* x x)))
+ (lambda () (set! x (* x x x))))</pre>
+
+<p>Which of these possibilities remain if we instead use serialized procedures:
+</p>
+<pre class="lisp">(define x 10)
+(define s (make-serializer))
+(parallel-execute 
+ (s (lambda () (set! x (* x x))))
+ (s (lambda () (set! x (* x x x)))))</pre>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0101-1"><p><code>Parallel-execute</code> is not part of standard Scheme,
+but it can be implemented in <abbr>MIT</abbr> Scheme.  In our implementation, the
+new concurrent processes also run concurrently with the original Scheme
+process.  Also, in our implementation, the value returned by
+<code>parallel-execute</code> is a special control object that can be used to halt
+the newly created processes. <a class="rback" href="#fr-0101-1" aria-label="Back to text">↩</a></p></li></ol></aside>

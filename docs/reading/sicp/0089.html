@@ -1,0 +1,115 @@
+<h4 class="rsec"><span class="rnum">3.3.2</span> Representing Queues <span class="rpart">part 2 of 2</span></h4>
+<p>To select the item at the front of the queue, we return the <code>car</code> of the
+pair indicated by the front pointer:
+</p>
+<pre class="lisp">(define (front-queue queue)
+  (if (empty-queue? queue)
+      (error "FRONT called with an 
+              empty queue" queue)
+      (car (front-ptr queue))))</pre>
+<p>To insert an item in a queue, we follow the method whose result is indicated in
+<a href="#r0089-Figure-3_002e20">Figure 3.20</a>.  We first create a new pair whose <code>car</code> is the item to
+be inserted and whose <code>cdr</code> is the empty list.  If the queue was initially
+empty, we set the front and rear pointers of the queue to this new pair.
+Otherwise, we modify the final pair in the queue to point to the new pair, and
+also set the rear pointer to the new pair.
+</p>
+<figure class="rfig" id="r0089-Figure-3_002e20"><img src="reading/sicp/fig/chap3/Fig3.20c.std.svg" alt="Figure 3.20" width="496" height="202" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.20:</strong> Result of using <code>(insert-queue! q 'd)</code> on the queue of <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Figure-3_002e19" target="_blank" rel="noopener">Figure 3.19</a>.</p>
+</figcaption></figure>
+<pre class="lisp">(define (insert-queue! queue item)
+  (let ((new-pair (cons item '())))
+    (cond ((empty-queue? queue)
+           (set-front-ptr! queue new-pair)
+           (set-rear-ptr! queue new-pair)
+           queue)
+          (else (set-cdr! (rear-ptr queue) 
+                          new-pair)
+                (set-rear-ptr! queue new-pair)
+                queue))))</pre>
+<p>To delete the item at the front of the queue, we merely modify the front
+pointer so that it now points at the second item in the queue, which can be
+found by following the <code>cdr</code> pointer of the first item (see 
+<a href="#r0089-Figure-3_002e21">Figure 3.21</a>):<a class="rfn" href="#fn-0089-1" id="fr-0089-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (delete-queue! queue)
+  (cond ((empty-queue? queue)
+         (error "DELETE! called with 
+                 an empty queue" queue))
+        (else (set-front-ptr! 
+               queue 
+               (cdr (front-ptr queue)))
+              queue)))</pre>
+<figure class="rfig" id="r0089-Figure-3_002e21"><img src="reading/sicp/fig/chap3/Fig3.21c.std.svg" alt="Figure 3.21" width="496" height="202" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.21:</strong> Result of using <code>(delete-queue!  q)</code> on the queue of <a href="#r0089-Figure-3_002e20">Figure 3.20</a>.</p>
+</figcaption></figure>
+<blockquote>
+<p><strong>Exercise 3.21:</strong> Ben Bitdiddle decides to test the
+queue implementation described above.  He types in the procedures to the Lisp
+interpreter and proceeds to try them out:
+</p>
+<pre class="lisp">(define q1 (make-queue))
+
+(insert-queue! q1 'a)
+<i>((a) a)</i>
+
+(insert-queue! q1 'b)
+<i>((a b) b)</i>
+
+(delete-queue! q1)
+<i>((b) b)</i>
+
+(delete-queue! q1)
+<i>(() b)</i></pre>
+
+<p>“It’s all wrong!” he complains.  “The interpreter’s response shows that the
+last item is inserted into the queue twice.  And when I delete both items, the
+second <code>b</code> is still there, so the queue isn’t empty, even though it’s
+supposed to be.”  Eva Lu Ator suggests that Ben has misunderstood what is
+happening.  “It’s not that the items are going into the queue twice,” she
+explains.  “It’s just that the standard Lisp printer doesn’t know how to make
+sense of the queue representation.  If you want to see the queue printed
+correctly, you’ll have to define your own print procedure for queues.” Explain
+what Eva Lu is talking about.  In particular, show why Ben’s examples produce
+the printed results that they do.  Define a procedure <code>print-queue</code> that
+takes a queue as input and prints the sequence of items in the queue.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.22:</strong> Instead of representing a queue
+as a pair of pointers, we can build a queue as a procedure with local state.
+The local state will consist of pointers to the beginning and the end of an
+ordinary list.  Thus, the <code>make-queue</code> procedure will have the form
+</p>
+<pre class="lisp">(define (make-queue)
+  (let ((front-ptr … )
+        (rear-ptr … ))
+    ⟨definitions of internal procedures⟩
+    (define (dispatch m) …)
+    dispatch))</pre>
+
+<p>Complete the definition of <code>make-queue</code> and provide implementations of the
+queue operations using this representation.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.23:</strong> A 
+<em>deque</em> (“double-ended
+                                                                 queue”) is a sequence in which items can be inserted and deleted at either the
+front or the rear.  Operations on deques are the constructor <code>make-deque</code>,
+the predicate <code>empty-deque?</code>, selectors <code>front-deque</code> and
+<code>rear-deque</code>, and mutators <code>front-insert-deque!</code>,
+<code>rear-insert-deque!</code>, <code>front-delete-deque!</code>, 
+<code>rear-delete-deque!</code>.  Show how to represent deques using pairs, and give
+implementations of the operations.<a class="rfn" href="#fn-0089-2" id="fr-0089-2" aria-label="Note 2"><sup>2</sup></a>  
+All operations should be accomplished in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> steps.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0089-1"><p>If the first item is the final item in the queue, the front
+pointer will be the empty list after the deletion, which will mark the queue as
+empty; we needn’t worry about updating the rear pointer, which will still point
+to the deleted item, because <code>empty-queue?</code> looks only at the front
+pointer. <a class="rback" href="#fr-0089-1" aria-label="Back to text">↩</a></p></li><li id="fn-0089-2"><p>Be careful not to make the
+interpreter try to print a structure that contains cycles.  (See <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Exercise-3_002e13" target="_blank" rel="noopener">Exercise 3.13</a>.) <a class="rback" href="#fr-0089-2" aria-label="Back to text">↩</a></p></li></ol></aside>

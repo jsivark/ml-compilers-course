@@ -1,0 +1,387 @@
+<h4 class="rsec"><span class="rnum">2.5.3</span> Example: Symbolic Algebra <span class="rpart">part 2 of 4</span></h4>
+<p>Here is the procedure that constructs the term list for the sum of two
+polynomials:<a class="rfn" href="#fn-0071-1" id="fr-0071-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (add-terms L1 L2)
+  (cond ((empty-termlist? L1) L2)
+        ((empty-termlist? L2) L1)
+        (else
+         (let ((t1 (first-term L1)) 
+               (t2 (first-term L2)))
+           (cond ((&gt; (order t1) (order t2))
+                  (adjoin-term
+                   t1 
+                   (add-terms (rest-terms L1) 
+                              L2)))
+                 ((&lt; (order t1) (order t2))
+                  (adjoin-term
+                   t2 
+                   (add-terms 
+                    L1 
+                    (rest-terms L2))))
+                 (else
+                  (adjoin-term
+                   (make-term 
+                    (order t1)
+                    (add (coeff t1) 
+                         (coeff t2)))
+                   (add-terms 
+                    (rest-terms L1)
+                    (rest-terms L2)))))))))</pre>
+<p>The most important point to note here is that we used the generic addition
+procedure <code>add</code> to add together the coefficients of the terms being
+combined.  This has powerful consequences, as we will see below.
+</p>
+<p>In order to multiply two term lists, we multiply each term of the first list by
+all the terms of the other list, repeatedly using <code>mul-term-by-all-terms</code>,
+which multiplies a given term by all terms in a given term list.  The resulting
+term lists (one for each term of the first list) are accumulated into a sum.
+Multiplying two terms forms a term whose order is the sum of the orders of the
+factors and whose coefficient is the product of the coefficients of the
+factors:
+</p>
+<pre class="lisp">(define (mul-terms L1 L2)
+  (if (empty-termlist? L1)
+      (the-empty-termlist)
+      (add-terms 
+       (mul-term-by-all-terms 
+        (first-term L1) L2)
+       (mul-terms (rest-terms L1) L2))))
+
+(define (mul-term-by-all-terms t1 L)
+  (if (empty-termlist? L)
+      (the-empty-termlist)
+      (let ((t2 (first-term L)))
+        (adjoin-term
+         (make-term 
+          (+ (order t1) (order t2))
+          (mul (coeff t1) (coeff t2)))
+         (mul-term-by-all-terms 
+          t1 
+          (rest-terms L))))))</pre>
+<p>This is really all there is to polynomial addition and multiplication.  Notice
+that, since we operate on terms using the generic procedures <code>add</code> and
+<code>mul</code>, our polynomial package is automatically able to handle any type of
+coefficient that is known about by the generic arithmetic package.  If we
+include a coercion mechanism such as one of those discussed in 
+<a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#g_t2_002e5_002e2" target="_blank" rel="noopener">2.5.2</a>, then we also are automatically able to handle operations on
+polynomials of different coefficient types, such as
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">[</mo>
+    <mn>3</mn>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mo stretchy="false">(</mo>
+    <mn>2</mn>
+    <mo>+</mo>
+    <mn>3</mn>
+    <mi>i</mi>
+    <mo stretchy="false">)</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mn>7</mn>
+    <mo stretchy="false">]</mo>
+    <mo>⋅</mo>
+  </mrow>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow>
+      <mo>[</mo>
+      <msup>
+        <mi>x</mi>
+        <mn>4</mn>
+      </msup>
+      <mo>+</mo>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mfrac>
+          <mn>2</mn>
+          <mn>3</mn>
+        </mfrac>
+      </mrow>
+      <msup>
+        <mi>x</mi>
+        <mn>2</mn>
+      </msup>
+      <mo>+</mo>
+      <mo stretchy="false">(</mo>
+      <mn>5</mn>
+      <mo>+</mo>
+      <mn>3</mn>
+      <mi>i</mi>
+      <mo stretchy="false">)</mo>
+      <mo>]</mo>
+    </mrow>
+    <mo>.</mo>
+  </mrow>
+</math>
+Because we installed the polynomial addition and multiplication procedures
+<code>add-poly</code> and <code>mul-poly</code> in the generic arithmetic system as the
+<code>add</code> and <code>mul</code> operations for type <code>polynomial</code>, our system is
+also automatically able to handle polynomial operations such as
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo maxsize="1.623em" minsize="1.623em">[</mo>
+    </mrow>
+    <mo stretchy="false">(</mo>
+    <mi>y</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>y</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo maxsize="1.623em" minsize="1.623em">]</mo>
+    </mrow>
+    <mo>⋅</mo>
+  </mrow>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo maxsize="1.623em" minsize="1.623em">[</mo>
+    </mrow>
+    <mo stretchy="false">(</mo>
+    <mi>y</mi>
+    <mo>−</mo>
+    <mn>2</mn>
+    <mo stretchy="false">)</mo>
+    <mi>x</mi>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>y</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>+</mo>
+    <mn>7</mn>
+    <mo stretchy="false">)</mo>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo maxsize="1.623em" minsize="1.623em">]</mo>
+    </mrow>
+    <mo>.</mo>
+  </mrow>
+</math>
+The reason is that when the system tries to combine coefficients, it will
+dispatch through <code>add</code> and <code>mul</code>.  Since the coefficients are
+themselves polynomials (in <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math>), these will be combined using <code>add-poly</code>
+and <code>mul-poly</code>.  The result is a kind of “data-directed recursion” in
+which, for example, a call to <code>mul-poly</code> will result in recursive calls to
+<code>mul-poly</code> in order to multiply the coefficients.  If the coefficients of
+the coefficients were themselves polynomials (as might be used to represent
+polynomials in three variables), the data direction would ensure that the
+system would follow through another level of recursive calls, and so on through
+as many levels as the structure of the data dictates.<a class="rfn" href="#fn-0071-2" id="fr-0071-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<h5 class="rsub">Representing term lists</h5>
+<p>Finally, we must confront the job of implementing a good representation for
+term lists.  A term list is, in effect, a set of coefficients keyed by the
+order of the term.  Hence, any of the methods for representing sets, as
+discussed in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e3" target="_blank" rel="noopener">2.3.3</a>, can be applied to this task.  On the other
+hand, our procedures <code>add-terms</code> and <code>mul-terms</code> always access term
+lists sequentially from highest to lowest order.  Thus, we will use some kind
+of ordered list representation.
+</p>
+<p>How should we structure the list that represents a term list?  One
+consideration is the “density” of the polynomials we intend to manipulate.  A
+polynomial is said to be 
+<em>dense</em> if it has nonzero coefficients in
+terms of most orders.  If it has many zero terms it is said to be
+
+<em>sparse</em>.  For example,
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>A</mi>
+  <mo>:</mo>
+  <mspace width="1em"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>x</mi>
+      <mn>5</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <msup>
+      <mi>x</mi>
+      <mn>4</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>3</mn>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>−</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <mi>x</mi>
+  </mrow>
+  <mo>−</mo>
+  <mn>5</mn>
+</math>
+is a dense polynomial, whereas
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>B</mi>
+  <mo>:</mo>
+  <mspace width="1em"/>
+  <msup>
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mn>100</mn>
+    </mrow>
+  </msup>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mn>2</mn>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+  </mrow>
+  <mo>+</mo>
+  <mn>1</mn>
+</math>
+is sparse.
+</p>
+<p>The term lists of dense polynomials are most efficiently represented as lists
+of the coefficients.  For example, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>A</mi>
+</math> above would be nicely represented as
+<code>(1 2 0 3 -2 -5)</code>.  The order of a term in this representation is the
+length of the sublist beginning with that term’s coefficient, decremented by
+1.<a class="rfn" href="#fn-0071-3" id="fr-0071-3" aria-label="Note 3"><sup>3</sup></a>  This would be a terrible representation for
+a sparse polynomial such as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math>: There would be a giant list of zeros
+punctuated by a few lonely nonzero terms.  A more reasonable representation of
+the term list of a sparse polynomial is as a list of the nonzero terms, where
+each term is a list containing the order of the term and the coefficient for
+that order.  In such a scheme, polynomial <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>B</mi>
+</math> is efficiently represented as
+<code>((100 1) (2 2) (0 1))</code>.  As most polynomial manipulations are performed
+on sparse polynomials, we will use this method.  We will assume that term lists
+are represented as lists of terms, arranged from highest-order to lowest-order
+term.  Once we have made this decision, implementing the selectors and
+constructors for terms and term lists is straightforward:<a class="rfn" href="#fn-0071-4" id="fr-0071-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<pre class="lisp">(define (adjoin-term term term-list)
+  (if (=zero? (coeff term))
+      term-list
+      (cons term term-list)))
+(define (the-empty-termlist) '())
+(define (first-term term-list) (car term-list))
+(define (rest-terms term-list) (cdr term-list))
+(define (empty-termlist? term-list) 
+  (null? term-list))
+(define (make-term order coeff) 
+  (list order coeff))
+(define (order term) (car term))
+(define (coeff term) (cadr term))</pre>
+<p>where <code>=zero?</code> is as defined in <a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#Exercise-2_002e80" target="_blank" rel="noopener">Exercise 2.80</a>.  (See also
+<a href="#r0071-Exercise-2_002e87">Exercise 2.87</a> below.)
+</p>
+<p>Users of the polynomial package will create (tagged) polynomials by means of
+the procedure:
+</p>
+<pre class="lisp">(define (make-polynomial var terms)
+  ((get 'make 'polynomial) var terms))</pre>
+<blockquote>
+<p><strong><span id="r0071-Exercise-2_002e87"></span>Exercise 2.87:</strong> Install <code>=zero?</code> for
+polynomials in the generic arithmetic package.  This will allow
+<code>adjoin-term</code> to work for polynomials with coefficients that are
+themselves polynomials.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0071-1"><p>This operation is very much like the ordered
+<code>union-set</code> operation we developed in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#Exercise-2_002e62" target="_blank" rel="noopener">Exercise 2.62</a>.  In
+fact, if we think of the terms of the polynomial as a set ordered according to
+the power of the indeterminate, then the program that produces the term list
+for a sum is almost identical to <code>union-set</code>. <a class="rback" href="#fr-0071-1" aria-label="Back to text">↩</a></p></li><li id="fn-0071-2"><p>To make this
+work completely smoothly, we should also add to our generic arithmetic system
+the ability to coerce a “number” to a polynomial by regarding it as a
+polynomial of degree zero whose coefficient is the number.  This is necessary
+if we are going to perform operations such as
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">[</mo>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mo stretchy="false">(</mo>
+    <mi>y</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mn>5</mn>
+    <mo stretchy="false">]</mo>
+  </mrow>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">[</mo>
+    <msup>
+      <mi>x</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>+</mo>
+    <mn>2</mn>
+    <mi>x</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+    <mo stretchy="false">]</mo>
+    <mo>,</mo>
+  </mrow>
+</math>
+which requires adding the coefficient <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math> to the coefficient 2. <a class="rback" href="#fr-0071-2" aria-label="Back to text">↩</a></p></li><li id="fn-0071-3"><p>In these polynomial examples, we assume that we have implemented
+the generic arithmetic system using the type mechanism suggested in
+<a href="https://sarabander.github.io/sicp/html/2_002e5.xhtml#Exercise-2_002e78" target="_blank" rel="noopener">Exercise 2.78</a>.  Thus, coefficients that are ordinary numbers will be
+represented as the numbers themselves rather than as pairs whose <code>car</code> is
+the symbol <code>scheme-number</code>. <a class="rback" href="#fr-0071-3" aria-label="Back to text">↩</a></p></li><li id="fn-0071-4"><p>Although we
+are assuming that term lists are ordered, we have implemented
+<code>adjoin-term</code> to simply <code>cons</code> the new term onto the existing term
+list.  We can get away with this so long as we guarantee that the procedures
+(such as <code>add-terms</code>) that use <code>adjoin-term</code> always call it with a
+higher-order term than appears in the list.  If we did not want to make such a
+guarantee, we could have implemented <code>adjoin-term</code> to be similar to the
+<code>adjoin-set</code> constructor for the ordered-list representation of sets
+(<a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#Exercise-2_002e61" target="_blank" rel="noopener">Exercise 2.61</a>). <a class="rback" href="#fr-0071-4" aria-label="Back to text">↩</a></p></li></ol></aside>

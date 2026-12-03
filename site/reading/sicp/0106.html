@@ -1,0 +1,161 @@
+<h4 class="rsec"><span class="rnum">3.5.1</span> Streams Are Delayed Lists <span class="rpart">part 2 of 3</span></h4>
+<p>There is a distinguishable object, <code>the-empty-stream</code>, which cannot be the
+result of any <code>cons-stream</code> operation, and which can be identified with
+the predicate <code>stream-null?</code>.<a class="rfn" href="#fn-0106-1" id="fr-0106-1" aria-label="Note 1"><sup>1</sup></a>  Thus we can
+make and use streams, in just the same way as we can make and use lists, to
+represent aggregate data arranged in a sequence.  In particular, we can build
+stream analogs of the list operations from <a href="https://sarabander.github.io/sicp/html/Chapter-2.xhtml#Chapter-2" target="_blank" rel="noopener">Chapter 2</a>, such as
+<code>list-ref</code>, <code>map</code>, and <code>for-each</code>:<a class="rfn" href="#fn-0106-2" id="fr-0106-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define (stream-ref s n)
+  (if (= n 0)
+      (stream-car s)
+      (stream-ref (stream-cdr s) (- n 1))))
+
+(define (stream-map proc s)
+  (if (stream-null? s)
+      the-empty-stream
+      (cons-stream 
+       (proc (stream-car s))
+       (stream-map proc (stream-cdr s)))))
+
+(define (stream-for-each proc s)
+  (if (stream-null? s)
+      'done
+      (begin 
+        (proc (stream-car s))
+        (stream-for-each proc 
+                         (stream-cdr s)))))</pre>
+<p><code>Stream-for-each</code> is useful for viewing streams:
+</p>
+<pre class="lisp">(define (display-stream s)
+  (stream-for-each display-line s))
+
+(define (display-line x)
+  (newline)
+  (display x))</pre>
+<p>To make the stream implementation automatically and transparently interleave
+the construction of a stream with its use, we will arrange for the <code>cdr</code>
+of a stream to be evaluated when it is accessed by the <code>stream-cdr</code>
+procedure rather than when the stream is constructed by <code>cons-stream</code>.
+This implementation choice is reminiscent of our discussion of rational numbers
+in <a href="https://sarabander.github.io/sicp/html/2_002e1.xhtml#g_t2_002e1_002e2" target="_blank" rel="noopener">2.1.2</a>, where we saw that we can choose to implement rational
+numbers so that the reduction of numerator and denominator to lowest terms is
+performed either at construction time or at selection time.  The two
+rational-number implementations produce the same data abstraction, but the
+choice has an effect on efficiency.  There is a similar relationship between
+streams and ordinary lists.  As a data abstraction, streams are the same as
+lists.  The difference is the time at which the elements are evaluated.  With
+ordinary lists, both the <code>car</code> and the <code>cdr</code> are evaluated at
+construction time.  With streams, the <code>cdr</code> is evaluated at selection
+time.
+</p>
+<p>Our implementation of streams will be based on a special form called
+<code>delay</code>.  Evaluating <code>(delay ⟨<var>exp</var>⟩)</code> does not evaluate the
+expression <code>⟨</code><var>exp</var><code>⟩</code>, but rather returns a so-called 
+
+<em>delayed object</em>, which we can think of as a “promise” to evaluate 
+<code>⟨</code><var>exp</var><code>⟩</code> at some
+future time.  As a companion to <code>delay</code>, there is a procedure called
+<code>force</code> that takes a delayed object as argument and performs the
+evaluation—in effect, forcing the <code>delay</code> to fulfill its promise.  We
+will see below how <code>delay</code> and <code>force</code> can be implemented, but first
+let us use these to construct streams.
+</p>
+<p><code>Cons-stream</code> is a special form defined so that
+</p>
+<pre class="lisp">(cons-stream ⟨a⟩ ⟨b⟩)</pre>
+<p>is equivalent to
+</p>
+<pre class="lisp">(cons ⟨a⟩ (delay ⟨b⟩))</pre>
+<p>What this means is that we will construct streams using pairs.  However, rather
+than placing the value of the rest of the stream into the <code>cdr</code> of the
+pair we will put there a promise to compute the rest if it is ever requested.
+<code>Stream-car</code> and <code>stream-cdr</code> can now be defined as procedures:
+</p>
+<pre class="lisp">(define (stream-car stream) 
+  (car stream))
+
+(define (stream-cdr stream) 
+  (force (cdr stream)))</pre>
+<p><code>Stream-car</code> selects the <code>car</code> of the pair; <code>stream-cdr</code> selects
+the <code>cdr</code> of the pair and evaluates the delayed expression found there to
+obtain the rest of the stream.<a class="rfn" href="#fn-0106-3" id="fr-0106-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<h5 class="rsub">The stream implementation in action</h5>
+<p>To see how this implementation behaves, let us analyze the “outrageous” prime
+computation we saw above, reformulated in terms of streams:
+</p>
+<pre class="lisp">(stream-car 
+ (stream-cdr
+  (stream-filter 
+   prime? (stream-enumerate-interval 
+           10000 1000000))))</pre>
+<p>We will see that it does indeed work efficiently.
+</p>
+<p>We begin by calling <code>stream-enumerate-interval</code> with the arguments 10,000
+and 1,000,000.  <code>Stream-enumerate-interval</code> is the stream analog of
+<code>enumerate-interval</code> (<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e3" target="_blank" rel="noopener">2.2.3</a>):
+</p>
+<pre class="lisp">(define (stream-enumerate-interval low high)
+  (if (&gt; low high)
+      the-empty-stream
+      (cons-stream
+       low
+       (stream-enumerate-interval (+ low 1)
+                                  high))))</pre>
+<p>and thus the result returned by <code>stream-enumerate-interval</code>, formed by the
+<code>cons-stream</code>, is<a class="rfn" href="#fn-0106-4" id="fr-0106-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<pre class="lisp">(cons 10000
+      (delay 
+        (stream-enumerate-interval 
+         10001 
+         1000000)))</pre>
+<p>That is, <code>stream-enumerate-interval</code> returns a stream represented as a
+pair whose <code>car</code> is 10,000 and whose <code>cdr</code> is a promise to enumerate
+more of the interval if so requested.  This stream is now filtered for primes,
+using the stream analog of the <code>filter</code> procedure (<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e3" target="_blank" rel="noopener">2.2.3</a>):
+</p>
+<pre class="lisp">(define (stream-filter pred stream)
+  (cond ((stream-null? stream) 
+         the-empty-stream)
+        ((pred (stream-car stream))
+         (cons-stream 
+          (stream-car stream)
+          (stream-filter 
+           pred
+           (stream-cdr stream))))
+        (else (stream-filter 
+               pred 
+               (stream-cdr stream)))))</pre>
+<p><code>Stream-filter</code> tests the <code>stream-car</code> of the stream (the <code>car</code>
+of the pair, which is 10,000).  Since this is not prime, <code>stream-filter</code>
+examines the <code>stream-cdr</code> of its input stream.  The call to
+<code>stream-cdr</code> forces evaluation of the delayed
+<code>stream-enumerate-interval</code>, which now returns
+</p>
+<pre class="lisp">(cons 10001
+      (delay 
+        (stream-enumerate-interval 
+         10002 
+         1000000)))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0106-1"><p>In the <abbr>MIT</abbr>
+implementation, <code>the-empty-stream</code> is the same as the empty list
+<code>'()</code>, and <code>stream-null?</code> is the same as <code>null?</code>. <a class="rback" href="#fr-0106-1" aria-label="Back to text">↩</a></p></li><li id="fn-0106-2"><p>This should bother
+you.  The fact that we are defining such similar procedures for streams and
+lists indicates that we are missing some underlying abstraction.
+Unfortunately, in order to exploit this abstraction, we will need to exert
+finer control over the process of evaluation than we can at present.  We will
+discuss this point further at the end of <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e4" target="_blank" rel="noopener">3.5.4</a>.  In 
+<a href="https://sarabander.github.io/sicp/html/4_002e2.xhtml#g_t4_002e2" target="_blank" rel="noopener">4.2</a>, we’ll develop a framework that unifies lists and streams. <a class="rback" href="#fr-0106-2" aria-label="Back to text">↩</a></p></li><li id="fn-0106-3"><p>Although <code>stream-car</code> and
+<code>stream-cdr</code> can be defined as procedures, <code>cons-stream</code> must be a
+special form.  If <code>cons-stream</code> were a procedure, then, according to our
+model of evaluation, evaluating <code>(cons-stream ⟨<var>a</var>⟩ ⟨<var>b</var>⟩)</code> would
+automatically cause <code>⟨</code><var>b</var><code>⟩</code> to be evaluated, which is precisely what we do
+not want to happen.  For the same reason, <code>delay</code> must be a special form,
+though <code>force</code> can be an ordinary procedure. <a class="rback" href="#fr-0106-3" aria-label="Back to text">↩</a></p></li><li id="fn-0106-4"><p>The numbers shown here do not really appear in
+the delayed expression.  What actually appears is the original expression, in
+an environment in which the variables are bound to the appropriate numbers.
+For example, <code>(+ low 1)</code> with <code>low</code> bound to 10,000 actually appears
+where <code>10001</code> is shown. <a class="rback" href="#fr-0106-4" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,371 @@
+<h4 class="rsec"><span id="r0019-g_t1_002e2_002e6"></span><span class="rnum">1.2.6</span> Example: Testing for Primality <span class="rpart">part 1 of 3</span></h4>
+<p>This section describes two methods for checking the primality of an integer
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, one with order of growth <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <msqrt>
+      <mi>n</mi>
+    </msqrt>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, and a
+“probabilistic” algorithm with order of growth <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.
+The exercises at the end of this section suggest programming projects based on
+these algorithms.
+</p>
+<h5 class="rsub">Searching for divisors</h5>
+<p>Since ancient times, mathematicians have been fascinated by problems concerning
+prime numbers, and many people have worked on the problem of determining ways
+to test if numbers are prime.  One way to test if a number is prime is to find
+the number’s divisors.  The following program finds the smallest integral
+divisor (greater than 1) of a given number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  It does this in a
+straightforward way, by testing <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> for divisibility by successive integers
+starting with 2.
+</p>
+<pre class="lisp">(define (smallest-divisor n)
+  (find-divisor n 2))
+
+(define (find-divisor n test-divisor)
+  (cond ((&gt; (square test-divisor) n) 
+         n)
+        ((divides? test-divisor n) 
+         test-divisor)
+        (else (find-divisor 
+               n 
+               (+ test-divisor 1)))))
+
+(define (divides? a b)
+  (= (remainder b a) 0))</pre>
+<p>We can test whether a number is prime as follows: <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is prime if and only if
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is its own smallest divisor.
+</p>
+<pre class="lisp">(define (prime? n)
+  (= n (smallest-divisor n)))</pre>
+<p>The end test for <code>find-divisor</code> is based on the fact that if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is not
+prime it must have a divisor less than or equal to
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msqrt>
+    <mi>n</mi>
+  </msqrt>
+</math>.<a class="rfn" href="#fn-0019-1" id="fr-0019-1" aria-label="Note 1"><sup>1</sup></a>  This means that the algorithm need only test divisors
+between 1 and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msqrt>
+    <mi>n</mi>
+  </msqrt>
+</math>.  Consequently, the number of steps required
+to identify <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> as prime will have order of growth
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <msqrt>
+      <mi>n</mi>
+    </msqrt>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.
+</p>
+<h5 class="rsub">The Fermat test</h5>
+<p>The <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> primality test is based on a result from
+number theory known as Fermat’s Little Theorem.<a class="rfn" href="#fn-0019-2" id="fr-0019-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<blockquote>
+<p><strong>Fermat’s Little Theorem:</strong> If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is a prime number and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> is any
+positive integer less than <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> raised to the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> power is
+congruent to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.
+</p></blockquote>
+<p>(Two numbers are said to be 
+<em>congruent modulo</em> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> if they both have
+the same remainder when divided by <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  The remainder of a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> when
+divided by <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is also referred to as the 
+<em>remainder of</em> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>
+
+<em>modulo</em> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, or simply as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> 
+<em>modulo</em> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.)
+</p>
+<p>If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is not prime, then, in general, most of the numbers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>&lt;</mo>
+    <mi>n</mi>
+  </mrow>
+</math> will
+not satisfy the above relation.  This leads to the following algorithm for
+testing primality: Given a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, pick a random number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>&lt;</mo>
+    <mi>n</mi>
+  </mrow>
+</math> and
+compute the remainder of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>a</mi>
+    <mi>n</mi>
+  </msup>
+</math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  If the result is not equal
+to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is certainly not prime.  If it is <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>, then chances are
+good that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is prime.  Now pick another random number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> and test it
+with the same method.  If it also satisfies the equation, then we can be even
+more confident that <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is prime.  By trying more and more values of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>,
+we can increase our confidence in the result.  This algorithm is known as the
+Fermat test.
+</p>
+<p>To implement the Fermat test, we need a procedure that computes the exponential
+of a number modulo another number:
+</p>
+<pre class="lisp">(define (expmod base exp m)
+  (cond ((= exp 0) 1)
+        ((even? exp)
+         (remainder 
+          (square (expmod base (/ exp 2) m))
+          m))
+        (else
+         (remainder 
+          (* base (expmod base (- exp 1) m))
+          m))))</pre>
+<p>This is very similar to the <code>fast-expt</code> procedure of <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e4" target="_blank" rel="noopener">1.2.4</a>.
+It uses successive squaring, so that the number of steps grows logarithmically
+with the exponent.<a class="rfn" href="#fn-0019-3" id="fr-0019-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>The Fermat test is performed by choosing at random a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> between 1 and
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> inclusive and checking whether the remainder modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> of the
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>n</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mtext>th</mtext>
+    </mrow>
+  </msup>
+</math> power of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> is equal to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math>.  The random number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> is chosen
+using the procedure <code>random</code>, which we assume is included as a primitive
+in Scheme. <code>Random</code> returns a nonnegative integer less than its integer
+input.  Hence, to obtain a random number between 1 and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math>, we call
+<code>random</code> with an input of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> and add 1 to the result:
+</p>
+<pre class="lisp">(define (fermat-test n)
+  (define (try-it a)
+    (= (expmod a n n) a))
+  (try-it (+ 1 (random (- n 1)))))</pre>
+<p>The following procedure runs the test a given number of times, as specified by
+a parameter.  Its value is true if the test succeeds every time, and false
+otherwise.
+</p>
+<pre class="lisp">(define (fast-prime? n times)
+  (cond ((= times 0) true)
+        ((fermat-test n) 
+         (fast-prime? n (- times 1)))
+        (else false)))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0019-1"><p>If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>d</mi>
+</math> is a divisor of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, then so is
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mspace width="thinmathspace"/>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mspace width="thinmathspace"/>
+    <mi>d</mi>
+  </mrow>
+</math>.  But <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>d</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mspace width="thinmathspace"/>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mspace width="thinmathspace"/>
+    <mi>d</mi>
+  </mrow>
+</math> cannot both be greater than
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msqrt>
+    <mi>n</mi>
+  </msqrt>
+</math>. <a class="rback" href="#fr-0019-1" aria-label="Back to text">↩</a></p></li><li id="fn-0019-2"><p>Pierre de Fermat
+(1601-1665) is considered to be the founder of modern number theory.  He
+obtained many important number-theoretic results, but he usually announced just
+the results, without providing his proofs.  Fermat’s Little Theorem was stated
+in a letter he wrote in 1640.  The first published proof was given by Euler in
+1736 (and an earlier, identical proof was discovered in the unpublished
+manuscripts of Leibniz).  The most famous of Fermat’s results—known as
+Fermat’s Last Theorem—was jotted down in 1637 in his copy of the book
+<cite>Arithmetic</cite> (by the third-century Greek mathematician Diophantus) with
+the remark “I have discovered a truly remarkable proof, but this margin is too
+small to contain it.”  Finding a proof of Fermat’s Last Theorem became one of
+the most famous challenges in number theory.  A complete solution was finally
+given in 1995 by Andrew Wiles of Princeton University. <a class="rback" href="#fr-0019-2" aria-label="Back to text">↩</a></p></li><li id="fn-0019-3"><p>The reduction steps in the cases where the exponent
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>e</mi>
+</math> is greater than 1 are based on the fact that, for any integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>,
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>, we can find the remainder of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> times <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>
+by computing separately the remainders of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math> and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> modulo
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>, multiplying these, and then taking the remainder of the result modulo
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>.  For instance, in the case where <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>e</mi>
+</math> is even, we compute the remainder
+of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>b</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>e</mi>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mo>/</mo>
+      </mrow>
+      <mn>2</mn>
+    </mrow>
+  </msup>
+</math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>, square this, and take the remainder modulo
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>.  This technique is useful because it means we can perform our
+computation without ever having to deal with numbers much larger than <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>m</mi>
+</math>.
+(Compare <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#Exercise-1_002e25" target="_blank" rel="noopener">Exercise 1.25</a>.) <a class="rback" href="#fr-0019-3" aria-label="Back to text">↩</a></p></li></ol></aside>

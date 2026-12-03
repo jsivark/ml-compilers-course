@@ -1,0 +1,83 @@
+<h4 class="rsec"><span class="rnum">5.5</span> Compilation <span class="rpart">part 1 of 2</span></h4>
+<p>The explicit-control evaluator of <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a> is a register machine whose
+controller interprets Scheme programs.  In this section we will see how to run
+Scheme programs on a register machine whose controller is not a Scheme
+interpreter.
+</p>
+<p>The explicit-control evaluator machine is universal—it can carry out any
+computational process that can be described in Scheme.  The evaluator’s
+controller orchestrates the use of its data paths to perform the desired
+computation.  Thus, the evaluator’s data paths are universal: They are
+sufficient to perform any computation we desire, given an appropriate
+controller.<a class="rfn" href="#fn-0185-1" id="fr-0185-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>Commercial general-purpose computers are register machines organized around a
+collection of registers and operations that constitute an efficient and
+convenient universal set of data paths.  The controller for a general-purpose
+machine is an interpreter for a register-machine language like the one we have
+been using.  This language is called the 
+<em>native language</em> of the
+machine, or simply 
+<em>machine language</em>.  Programs written in machine
+language are sequences of instructions that use the machine’s data paths.  For
+example, the explicit-control evaluator’s instruction sequence can be thought
+of as a machine-language program for a general-purpose computer rather than as
+the controller for a specialized interpreter machine.
+</p>
+<p>There are two common strategies for bridging the gap between higher-level
+languages and register-machine languages.  The explicit-control evaluator
+illustrates the strategy of interpretation.  An interpreter written in the
+native language of a machine configures the machine to execute programs written
+in a language (called the 
+<em>source language</em>) that may differ from the
+native language of the machine performing the evaluation.  The primitive
+procedures of the source language are implemented as a library of subroutines
+written in the native language of the given machine.  A program to be
+interpreted (called the 
+<em>source program</em>) is represented as a data
+structure.  The interpreter traverses this data structure, analyzing the source
+program.  As it does so, it simulates the intended behavior of the source
+program by calling appropriate primitive subroutines from the library.
+</p>
+<p>In this section, we explore the alternative strategy of 
+<em>compilation</em>.
+A compiler for a given source language and machine translates a source program
+into an equivalent program (called the 
+<em>object program</em>) written in the
+machine’s native language.  The compiler that we implement in this section
+translates programs written in Scheme into sequences of instructions to be
+executed using the explicit-control evaluator machine’s data
+paths.<a class="rfn" href="#fn-0185-2" id="fr-0185-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>Compared with interpretation, compilation can provide a great increase in the
+efficiency of program execution, as we will explain below in the overview of
+the compiler.  On the other hand, an interpreter provides a more powerful
+environment for interactive program development and debugging, because the
+source program being executed is available at run time to be examined and
+modified.  In addition, because the entire library of primitives is present,
+new programs can be constructed and added to the system during debugging.
+</p>
+<p>In view of the complementary advantages of compilation and interpretation,
+modern program-development environments pursue a mixed strategy.  Lisp
+interpreters are generally organized so that interpreted procedures and
+compiled procedures can call each other.  This enables a programmer to compile
+those parts of a program that are assumed to be debugged, thus gaining the
+efficiency advantage of compilation, while retaining the interpretive mode of
+execution for those parts of the program that are in the flux of interactive
+development and debugging.  In <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#g_t5_002e5_002e7" target="_blank" rel="noopener">5.5.7</a>, after we have implemented
+the compiler, we will show how to interface it with our interpreter to produce
+an integrated interpreter-compiler development system.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0185-1"><p>This is a theoretical statement.  We are not claiming that
+the evaluator’s data paths are a particularly convenient or efficient set of
+data paths for a general-purpose computer.  For example, they are not very good
+for implementing high-performance floating-point calculations or calculations
+that intensively manipulate bit vectors. <a class="rback" href="#fr-0185-1" aria-label="Back to text">↩</a></p></li><li id="fn-0185-2"><p>Actually, the machine that runs compiled code can be simpler
+than the interpreter machine, because we won’t use the <code>exp</code> and
+<code>unev</code> registers.  The interpreter used these to hold pieces of
+unevaluated expressions.  With the compiler, however, these expressions get
+built into the compiled code that the register machine will run.  For the same
+reason, we don’t need the machine operations that deal with expression syntax.
+But compiled code will use a few additional machine operations (to represent
+compiled procedure objects) that didn’t appear in the explicit-control
+evaluator machine. <a class="rback" href="#fr-0185-2" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,7 @@
+Structure and Interpretation of Computer Programs, second edition,
+by Harold Abelson and Gerald Jay Sussman with Julie Sussman.
+HTML5 edition by Andres Raba: https://github.com/sarabander/sicp
+License: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/
+Adapted for ml-compilers-course: split into daily parts, footnotes renumbered
+per part, markup simplified, figures converted to <img>. These files are
+shared under the same CC BY-SA 4.0 licence.

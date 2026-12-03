@@ -1,0 +1,142 @@
+<h4 class="rsec"><span class="rnum">4.4.2</span> How the Query System Works <span class="rpart">part 3 of 3</span></h4>
+<p>Consider the unification of <code>(?x a)</code> and <code>((b ?y) ?z)</code>.  We can
+deduce that <code>?x = (b ?y)</code> and <code>a = ?z</code>, but we cannot further solve
+for <code>?x</code> or <code>?y</code>.  The unification doesn’t fail, since it is
+certainly possible to make the two patterns equal by assigning values to
+<code>?x</code> and <code>?y</code>.  Since this match in no way restricts the values
+<code>?y</code> can take on, no binding for <code>?y</code> is put into the result frame.
+The match does, however, restrict the value of <code>?x</code>.  Whatever value
+<code>?y</code> has, <code>?x</code> must be <code>(b ?y)</code>.  A binding of <code>?x</code> to the
+pattern <code>(b ?y)</code> is thus put into the frame.  If a value for <code>?y</code> is
+later determined and added to the frame (by a pattern match or unification that
+is required to be consistent with this frame), the previously bound <code>?x</code>
+will refer to this value.<a class="rfn" href="#fn-0150-1" id="fr-0150-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<h5 class="rsub">Applying rules</h5>
+<p>Unification is the key to the component of the query system that makes
+inferences from rules. To see how this is accomplished, consider processing a
+query that involves applying a rule, such as
+</p>
+<pre class="lisp">(lives-near ?x (Hacker Alyssa P))</pre>
+<p>To process this query, we first use the ordinary pattern-match procedure
+described above to see if there are any assertions in the data base that match
+this pattern.  (There will not be any in this case, since our data base
+includes no direct assertions about who lives near whom.)  The next step is to
+attempt to unify the query pattern with the conclusion of each rule.  We find
+that the pattern unifies with the conclusion of the rule
+</p>
+<pre class="lisp">(rule (lives-near ?person-1 ?person-2)
+      (and (address ?person-1 
+                    (?town . ?rest-1))
+           (address ?person-2 
+                    (?town . ?rest-2))
+           (not (same ?person-1 ?person-2))))</pre>
+<p>resulting in a frame specifying that <code>?person-2</code> is bound to <code>(Hacker
+Alyssa P)</code> and that <code>?x</code> should be bound to (have the same value as)
+<code>?person-1</code>.  Now, relative to this frame, we evaluate the compound query
+given by the body of the rule.  Successful matches will extend this frame by
+providing a binding for <code>?person-1</code>, and consequently a value for
+<code>?x</code>, which we can use to instantiate the original query pattern.
+</p>
+<p>In general, the query evaluator uses the following method to apply a rule when
+trying to establish a query pattern in a frame that specifies bindings for some
+of the pattern variables:
+</p>
+<ul>
+<li> Unify the query with the conclusion of the rule to form, if successful, an
+extension of the original frame.
+
+</li><li> Relative to the extended frame, evaluate the query formed by the body of the
+rule.
+
+</li></ul>
+<p>Notice how similar this is to the method for applying a procedure in the
+<code>eval</code>/<code>apply</code> evaluator for Lisp:
+</p>
+<ul>
+<li> Bind the procedure’s parameters to its arguments to form a frame that extends
+the original procedure environment.
+
+</li><li> Relative to the extended environment, evaluate the expression formed by the
+body of the procedure.
+
+</li></ul>
+<p>The similarity between the two evaluators should come as no surprise.  Just as
+procedure definitions are the means of abstraction in Lisp, rule definitions
+are the means of abstraction in the query language.  In each case, we unwind
+the abstraction by creating appropriate bindings and evaluating the rule or
+procedure body relative to these.
+</p>
+<h5 class="rsub">Simple queries</h5>
+<p>We saw earlier in this section how to evaluate simple queries in the absence of
+rules.  Now that we have seen how to apply rules, we can describe how to
+evaluate simple queries by using both rules and assertions.
+</p>
+<p>Given the query pattern and a stream of frames, we produce, for each frame in
+the input stream, two streams:
+</p>
+<ul>
+<li> a stream of extended frames obtained by matching the pattern against all
+assertions in the data base (using the pattern matcher), and
+
+</li><li> a stream of extended frames obtained by applying all possible rules (using the
+unifier).<a class="rfn" href="#fn-0150-2" id="fr-0150-2" aria-label="Note 2"><sup>2</sup></a>
+
+</li></ul>
+<p>Appending these two streams produces a stream that consists of all the ways
+that the given pattern can be satisfied consistent with the original frame.
+These streams (one for each frame in the input stream) are now all combined to
+form one large stream, which therefore consists of all the ways that any of the
+frames in the original input stream can be extended to produce a match with the
+given pattern.
+</p>
+<h5 class="rsub">The query evaluator and the driver loop</h5>
+<p>Despite the complexity of the underlying matching operations, the system is
+organized much like an evaluator for any language.  The procedure that
+coordinates the matching operations is called <code>qeval</code>, and it plays a role
+analogous to that of the <code>eval</code> procedure for Lisp.  <code>Qeval</code> takes as
+inputs a query and a stream of frames.  Its output is a stream of frames,
+corresponding to successful matches to the query pattern, that extend some
+frame in the input stream, as indicated in <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Figure-4_002e4" target="_blank" rel="noopener">Figure 4.4</a>.  Like <code>eval</code>,
+<code>qeval</code> classifies the different types of expressions (queries) and
+dispatches to an appropriate procedure for each.  There is a procedure for each
+special form (<code>and</code>, <code>or</code>, <code>not</code>, and <code>lisp-value</code>) and one
+for simple queries.
+</p>
+<p>The driver loop, which is analogous to the <code>driver-loop</code> procedure for the
+other evaluators in this chapter, reads queries from the terminal.  For each
+query, it calls <code>qeval</code> with the query and a stream that consists of a
+single empty frame.  This will produce the stream of all possible matches (all
+possible extensions to the empty frame).  For each frame in the resulting
+stream, it instantiates the original query using the values of the variables
+found in the frame.  This stream of instantiated queries is then
+printed.<a class="rfn" href="#fn-0150-3" id="fr-0150-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>The driver also checks for the special command <code>assert!</code>, which signals
+that the input is not a query but rather an assertion or rule to be added to
+the data base.  For instance,
+</p>
+<pre class="lisp">(assert!
+ (job (Bitdiddle Ben)
+      (computer wizard)))
+
+(assert!
+ (rule (wheel ?person)
+       (and (supervisor 
+             ?middle-manager ?person)
+            (supervisor
+             ?x ?middle-manager))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0150-1"><p>Another way to think of unification is that
+it generates the most general pattern that is a specialization of the two input
+patterns.  That is, the unification of <code>(?x a)</code> and <code>((b ?y) ?z)</code> is
+<code>((b ?y) a)</code>, and the unification of <code>(?x a ?y)</code> and <code>(?y ?z
+a)</code>, discussed above, is <code>(a a a)</code>.  For our implementation, it is more
+convenient to think of the result of unification as a frame rather than a
+pattern. <a class="rback" href="#fr-0150-1" aria-label="Back to text">↩</a></p></li><li id="fn-0150-2"><p>Since unification is a generalization of matching, we could
+simplify the system by using the unifier to produce both streams.  Treating the
+easy case with the simple matcher, however, illustrates how matching (as
+opposed to full-blown unification) can be useful in its own right. <a class="rback" href="#fr-0150-2" aria-label="Back to text">↩</a></p></li><li id="fn-0150-3"><p>The reason we use streams (rather than lists) of frames is
+that the recursive application of rules can generate infinite numbers of values
+that satisfy a query.  The delayed evaluation embodied in streams is crucial
+here: The system will print responses one by one as they are generated,
+regardless of whether there are a finite or infinite number of responses. <a class="rback" href="#fr-0150-3" aria-label="Back to text">↩</a></p></li></ol></aside>

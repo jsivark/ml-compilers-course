@@ -1,0 +1,206 @@
+<h4 class="rsec"><span class="rnum">1.2.6</span> Example: Testing for Primality <span class="rpart">part 3 of 3</span></h4>
+<blockquote>
+<p><strong>Exercise 1.23:</strong> The <code>smallest-divisor</code>
+procedure shown at the start of this section does lots of needless testing:
+After it checks to see if the number is divisible by 2 there is no point in
+checking to see if it is divisible by any larger even numbers.  This suggests
+that the values used for <code>test-divisor</code> should not be 2, 3, 4, 5, 6,
+…, but rather 2, 3, 5, 7, 9, ….  To implement this change, define a
+procedure <code>next</code> that returns 3 if its input is equal to 2 and otherwise
+returns its input plus 2.  Modify the <code>smallest-divisor</code> procedure to use
+<code>(next test-divisor)</code> instead of <code>(+ test-divisor 1)</code>.  With
+<code>timed-prime-test</code> incorporating this modified version of
+<code>smallest-divisor</code>, run the test for each of the 12 primes found in
+<a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#Exercise-1_002e22" target="_blank" rel="noopener">Exercise 1.22</a>.  Since this modification halves the number of test steps,
+you should expect it to run about twice as fast.  Is this expectation
+confirmed?  If not, what is the observed ratio of the speeds of the two
+algorithms, and how do you explain the fact that it is different from 2?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0021-Exercise-1_002e24"></span>Exercise 1.24:</strong> Modify the
+<code>timed-prime-test</code> procedure of <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#Exercise-1_002e22" target="_blank" rel="noopener">Exercise 1.22</a> to use
+<code>fast-prime?</code> (the Fermat method), and test each of the 12 primes you
+found in that exercise.  Since the Fermat test has <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>
+growth, how would you expect the time to test primes near 1,000,000 to
+compare with the time needed to test primes near 1000?  Do your data bear this
+out?  Can you explain any discrepancy you find?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0021-Exercise-1_002e25"></span>Exercise 1.25:</strong> Alyssa P. Hacker complains that
+we went to a lot of extra work in writing <code>expmod</code>.  After all, she says,
+since we already know how to compute exponentials, we could have simply written
+</p>
+<pre class="lisp">(define (expmod base exp m)
+  (remainder (fast-expt base exp) m))</pre>
+
+<p>Is she correct?  Would this procedure serve as well for our fast prime tester?
+Explain.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.26:</strong> Louis Reasoner is having great
+difficulty doing <a href="#r0021-Exercise-1_002e24">Exercise 1.24</a>.  His <code>fast-prime?</code> test seems to run
+more slowly than his <code>prime?</code> test.  Louis calls his friend Eva Lu Ator
+over to help.  When they examine Louis’s code, they find that he has rewritten
+the <code>expmod</code> procedure to use an explicit multiplication, rather than
+calling <code>square</code>:
+</p>
+<pre class="lisp">(define (expmod base exp m)
+  (cond ((= exp 0) 1)
+        ((even? exp)
+         (remainder 
+          (* (expmod base (/ exp 2) m)
+             (expmod base (/ exp 2) m))
+          m))
+        (else
+         (remainder 
+          (* base 
+             (expmod base (- exp 1) m))
+          m))))</pre>
+
+<p>“I don’t see what difference that could make,” says Louis.  “I do.”  says
+Eva.  “By writing the procedure like that, you have transformed the
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>log</mi>
+    <mo>⁡</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> process into a <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> process.”
+Explain.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.27:</strong> Demonstrate that the Carmichael
+numbers listed in Footnote 47 really do fool the Fermat test.  That is,
+write a procedure that takes an integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> and tests whether <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>a</mi>
+    <mi>n</mi>
+  </msup>
+</math> is
+congruent to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> for every <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>&lt;</mo>
+    <mi>n</mi>
+  </mrow>
+</math>, and try your procedure
+on the given Carmichael numbers.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0021-Exercise-1_002e28"></span>Exercise 1.28:</strong> One variant of the Fermat test
+that cannot be fooled is called the 
+<em>Miller-Rabin test</em> (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Miller-1976" target="_blank" rel="noopener">Miller 1976</a>;
+<a href="https://sarabander.github.io/sicp/html/References.xhtml#Rabin-1980" target="_blank" rel="noopener">Rabin 1980</a>).  This starts from an alternate form of Fermat’s Little Theorem,
+which states that if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is a prime number and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> is any positive integer
+less than <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> raised to the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>-st power is congruent to 1
+modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  To test the primality of a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> by the Miller-Rabin
+test, we pick a random number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>&lt;</mo>
+    <mi>n</mi>
+  </mrow>
+</math> and raise <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>a</mi>
+</math> to the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>-st
+power modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> using the <code>expmod</code> procedure.  However, whenever we
+perform the squaring step in <code>expmod</code>, we check to see if we have
+discovered a “nontrivial square root of 1 modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>,” that is, a number
+not equal to 1 or <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> whose square is equal to 1 modulo <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  It is
+possible to prove that if such a nontrivial square root of 1 exists, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>
+is not prime.  It is also possible to prove that if <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is an odd number that
+is not prime, then, for at least half the numbers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>a</mi>
+    <mo>&lt;</mo>
+    <mi>n</mi>
+  </mrow>
+</math>, computing
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msup>
+    <mi>a</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>n</mi>
+      <mo>−</mo>
+      <mn>1</mn>
+    </mrow>
+  </msup>
+</math> in this way will reveal a nontrivial square root of 1 modulo
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  (This is why the Miller-Rabin test cannot be fooled.)  Modify the
+<code>expmod</code> procedure to signal if it discovers a nontrivial square root of
+1, and use this to implement the Miller-Rabin test with a procedure analogous
+to <code>fermat-test</code>.  Check your procedure by testing various known primes
+and non-primes.  Hint: One convenient way to make <code>expmod</code> signal is to
+have it return 0.
+</p></blockquote>

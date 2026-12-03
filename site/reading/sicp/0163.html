@@ -1,0 +1,129 @@
+<h4 class="rsec"><span class="rnum">5.1.2</span> Abstraction in Machine Design</h4>
+<p>We will often define a machine to include “primitive” operations that are
+actually very complex.  For example, in <a href="https://sarabander.github.io/sicp/html/5_002e4.xhtml#g_t5_002e4" target="_blank" rel="noopener">5.4</a> and <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#g_t5_002e5" target="_blank" rel="noopener">5.5</a> we
+will treat Scheme’s environment manipulations as primitive.  Such abstraction
+is valuable because it allows us to ignore the details of parts of a machine so
+that we can concentrate on other aspects of the design.  The fact that we have
+swept a lot of complexity under the rug, however, does not mean that a machine
+design is unrealistic.  We can always replace the complex “primitives” by
+simpler primitive operations.
+</p>
+<p>Consider the <abbr>GCD</abbr> machine. The machine has an instruction that
+computes the remainder of the contents of registers <code>a</code> and <code>b</code> and
+assigns the result to register <code>t</code>.  If we want to construct the
+<abbr>GCD</abbr> machine without using a primitive remainder operation, we must
+specify how to compute remainders in terms of simpler operations, such as
+subtraction.  Indeed, we can write a Scheme procedure that finds remainders in
+this way:
+</p>
+<pre class="lisp">(define (remainder n d)
+  (if (&lt; n d) n (remainder (- n d) d)))</pre>
+<p>We can thus replace the remainder operation in the <abbr>GCD</abbr> machine’s data
+paths with a subtraction operation and a comparison test.  <a href="#r0163-Figure-5_002e5">Figure 5.5</a>
+shows the data paths and controller for the elaborated machine.  The
+instruction
+</p>
+<pre class="lisp">(assign t (op rem) (reg a) (reg b))</pre>
+<p>in the <abbr>GCD</abbr> controller definition is replaced by a sequence of
+instructions that contains a loop, as shown in <a href="#r0163-Figure-5_002e6">Figure 5.6</a>.
+</p>
+<figure class="rfig" id="r0163-Figure-5_002e5"><img src="reading/sicp/fig/chap5/Fig5.5b.std.svg" alt="Figure 5.5" width="396" height="636" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 5.5:</strong> Data paths and controller for the elaborated <abbr>GCD</abbr> machine.</p>
+</figcaption></figure>
+<blockquote>
+<p><strong><span id="r0163-Figure-5_002e6"></span>Figure 5.6:</strong> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">↓</mo>
+</math> Controller instruction sequence for the
+<abbr>GCD</abbr> machine in <a href="#r0163-Figure-5_002e5">Figure 5.5</a>.
+</p>
+<pre class="lisp">(controller
+ test-b
+   (test (op =) (reg b) (const 0))
+   (branch (label gcd-done))
+   (assign t (reg a))
+ rem-loop
+   (test (op &lt;) (reg t) (reg b))
+   (branch (label rem-done))
+   (assign t (op -) (reg t) (reg b))
+   (goto (label rem-loop))
+ rem-done
+   (assign a (reg b))
+   (assign b (reg t))
+   (goto (label test-b))
+ gcd-done)</pre>
+
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.3:</strong> Design a machine to compute square
+roots using Newton’s method, as described in <a href="https://sarabander.github.io/sicp/html/1_002e1.xhtml#Sec_002e1_002e1_002e7" target="_blank" rel="noopener">1.1.7</a>:
+</p>
+<pre class="lisp">(define (sqrt x)
+  (define (good-enough? guess)
+    (&lt; (abs (- (square guess) x)) 0.001))
+  (define (improve guess)
+    (average guess (/ x guess)))
+  (define (sqrt-iter guess)
+    (if (good-enough? guess)
+        guess
+        (sqrt-iter (improve guess))))
+  (sqrt-iter 1.0))</pre>
+
+<p>Begin by assuming that <code>good-enough?</code> and <code>improve</code> operations are
+available as primitives.  Then show how to expand these in terms of arithmetic
+operations.  Describe each version of the <code>sqrt</code> machine design by drawing
+a data-path diagram and writing a controller definition in the register-machine
+language.
+</p></blockquote>
+<h4 class="rsec"><span id="r0163-g_t5_002e1_002e3"></span><span class="rnum">5.1.3</span> Subroutines <span class="rpart">part 1 of 2</span></h4>
+<p>When designing a machine to perform a computation, we would often prefer to
+arrange for components to be shared by different parts of the computation
+rather than duplicate the components.  Consider a machine that includes two
+<abbr>GCD</abbr> computations—one that finds the <abbr>GCD</abbr> of the contents
+of registers <code>a</code> and <code>b</code> and one that finds the <abbr>GCD</abbr> of the
+contents of registers <code>c</code> and <code>d</code>.  We might start by assuming we
+have a primitive <code>gcd</code> operation, then expand the two instances of
+<code>gcd</code> in terms of more primitive operations.  <a href="#r0163-Figure-5_002e7">Figure 5.7</a> shows just
+the <abbr>GCD</abbr> portions of the resulting machine’s data paths, without
+showing how they connect to the rest of the machine.  The figure also shows the
+corresponding portions of the machine’s controller sequence.
+</p>
+<figure class="rfig" id="r0163-Figure-5_002e7"><img src="reading/sicp/fig/chap5/Fig5.7b.std.svg" alt="Figure 5.7" width="510" height="569" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 5.7:</strong> Portions of the data paths and controller sequence for a machine with two <abbr>GCD</abbr> computations.</p>
+</figcaption></figure>
+<p>This machine has two remainder operation boxes and two boxes for testing
+equality.  If the duplicated components are complicated, as is the remainder
+box, this will not be an economical way to build the machine.  We can avoid
+duplicating the data-path components by using the same components for both
+<abbr>GCD</abbr> computations, provided that doing so will not affect the rest of
+the larger machine’s computation.  If the values in registers <code>a</code> and
+<code>b</code> are not needed by the time the controller gets to <code>gcd-2</code> (or if
+these values can be moved to other registers for safekeeping), we can change
+the machine so that it uses registers <code>a</code> and <code>b</code>, rather than
+registers <code>c</code> and <code>d</code>, in computing the second <abbr>GCD</abbr> as well
+as the first.  If we do this, we obtain the controller sequence shown in
+<a href="#r0163-Figure-5_002e8">Figure 5.8</a>.
+</p>
+<blockquote>
+<p><strong><span id="r0163-Figure-5_002e8"></span>Figure 5.8:</strong> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">↓</mo>
+</math> Portions of the controller sequence for
+a machine that uses the same data-path components for two different
+<abbr>GCD</abbr> computations.
+</p>
+<pre class="lisp">gcd-1
+ (test (op =) (reg b) (const 0))
+ (branch (label after-gcd-1))
+ (assign t (op rem) (reg a) (reg b))
+ (assign a (reg b))
+ (assign b (reg t))
+ (goto (label gcd-1))
+after-gcd-1
+  …
+gcd-2
+ (test (op =) (reg b) (const 0))
+ (branch (label after-gcd-2))
+ (assign t (op rem) (reg a) (reg b))
+ (assign a (reg b))
+ (assign b (reg t))
+ (goto (label gcd-2))
+after-gcd-2</pre>
+
+</blockquote>

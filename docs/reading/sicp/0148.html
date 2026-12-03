@@ -1,0 +1,103 @@
+<h4 class="rsec"><span id="r0148-g_t4_002e4_002e2"></span><span class="rnum">4.4.2</span> How the Query System Works <span class="rpart">part 1 of 3</span></h4>
+<p>In section <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4" target="_blank" rel="noopener">4.4.4</a> we will present an implementation of the query
+interpreter as a collection of procedures.  In this section we give an overview
+that explains the general structure of the system independent of low-level
+implementation details.  After describing the implementation of the
+interpreter, we will be in a position to understand some of its limitations and
+some of the subtle ways in which the query language’s logical operations differ
+from the operations of mathematical logic.
+</p>
+<p>It should be apparent that the query evaluator must perform some kind of search
+in order to match queries against facts and rules in the data base.  One way to
+do this would be to implement the query system as a nondeterministic program,
+using the <code>amb</code> evaluator of <a href="https://sarabander.github.io/sicp/html/4_002e3.xhtml#g_t4_002e3" target="_blank" rel="noopener">4.3</a> (see <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e78" target="_blank" rel="noopener">Exercise 4.78</a>).
+Another possibility is to manage the search with the aid of streams.  Our
+implementation follows this second approach.
+</p>
+<p>The query system is organized around two central operations called
+
+<em>pattern matching</em> and 
+<em>unification</em>.  We first describe
+pattern matching and explain how this operation, together with the organization
+of information in terms of streams of frames, enables us to implement both
+simple and compound queries.  We next discuss unification, a generalization of
+pattern matching needed to implement rules.  Finally, we show how the entire
+query interpreter fits together through a procedure that classifies expressions
+in a manner analogous to the way <code>eval</code> classifies expressions for the
+interpreter described in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1" target="_blank" rel="noopener">4.1</a>.
+</p>
+<h5 class="rsub">Pattern matching</h5>
+<p>A 
+<em>pattern matcher</em> is a program that tests whether some datum fits a
+specified pattern.  For example, the data list <code>((a b) c (a b))</code> matches
+the pattern <code>(?x c ?x)</code> with the pattern variable <code>?x</code> bound to
+<code>(a b)</code>.  The same data list matches the pattern <code>(?x ?y ?z)</code> with
+<code>?x</code> and <code>?z</code> both bound to <code>(a b)</code> and <code>?y</code> bound to
+<code>c</code>.  It also matches the pattern <code>((?x ?y) c (?x ?y))</code> with
+<code>?x</code> bound to <code>a</code> and <code>?y</code> bound to <code>b</code>.  However, it does
+not match the pattern <code>(?x a ?y)</code>, since that pattern specifies a list
+whose second element is the symbol <code>a</code>.
+</p>
+<p>The pattern matcher used by the query system takes as inputs a pattern, a
+datum, and a 
+<em>frame</em> that specifies bindings for various pattern
+variables.  It checks whether the datum matches the pattern in a way that is
+consistent with the bindings already in the frame.  If so, it returns the given
+frame augmented by any bindings that may have been determined by the match.
+Otherwise, it indicates that the match has failed.
+</p>
+<p>For example, using the pattern <code>(?x ?y ?x)</code> to match <code>(a b a)</code> given
+an empty frame will return a frame specifying that <code>?x</code> is bound to
+<code>a</code> and <code>?y</code> is bound to <code>b</code>.  Trying the match with the same
+pattern, the same datum, and a frame specifying that <code>?y</code> is bound to
+<code>a</code> will fail.  Trying the match with the same pattern, the same datum,
+and a frame in which <code>?y</code> is bound to <code>b</code> and <code>?x</code> is unbound
+will return the given frame augmented by a binding of <code>?x</code> to <code>a</code>.
+</p>
+<p>The pattern matcher is all the mechanism that is needed to process simple
+queries that don’t involve rules.  For instance, to process the query
+</p>
+<pre class="lisp">(job ?x (computer programmer))</pre>
+<p>we scan through all assertions in the data base and select those that match the
+pattern with respect to an initially empty frame.  For each match we find, we
+use the frame returned by the match to instantiate the pattern with a value for
+<code>?x</code>.
+</p>
+<h5 class="rsub">Streams of frames</h5>
+<p>The testing of patterns against frames is organized through the use of streams.
+Given a single frame, the matching process runs through the data-base entries
+one by one.  For each data-base entry, the matcher generates either a special
+symbol indicating that the match has failed or an extension to the frame.  The
+results for all the data-base entries are collected into a stream, which is
+passed through a filter to weed out the failures.  The result is a stream of
+all the frames that extend the given frame via a match to some assertion in the
+data base.<a class="rfn" href="#fn-0148-1" id="fr-0148-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>In our system, a query takes an input stream of frames and performs the above
+matching operation for every frame in the stream, as indicated in <a href="#r0148-Figure-4_002e4">Figure 4.4</a>.  
+That is, for each frame in the input stream, the query generates a new
+stream consisting of all extensions to that frame by matches to assertions in
+the data base.  All these streams are then combined to form one huge stream,
+which contains all possible extensions of every frame in the input stream.
+This stream is the output of the query.
+</p>
+<figure class="rfig" id="r0148-Figure-4_002e4"><img src="reading/sicp/fig/chap4/Fig4.4a.std.svg" alt="Figure 4.4" width="506" height="200" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 4.4:</strong> A query processes a stream of frames.</p>
+</figcaption></figure>
+<p>To answer a simple query, we use the query with an input stream consisting of a
+single empty frame.  The resulting output stream contains all extensions to the
+empty frame (that is, all answers to our query).  This stream of frames is then
+used to generate a stream of copies of the original query pattern with the
+variables instantiated by the values in each frame, and this is the stream that
+is finally printed.
+</p>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0148-1"><p>Because matching is generally very expensive, we would like
+to avoid applying the full matcher to every element of the data base.  This is
+usually arranged by breaking up the process into a fast, coarse match and the
+final match.  The coarse match filters the data base to produce a small set of
+candidates for the final match.  With care, we can arrange our data base so
+that some of the work of coarse matching can be done when the data base is
+constructed rather then when we want to select the candidates.  This is called
+
+<em>indexing</em> the data base.  There is a vast technology built around
+data-base-indexing schemes.  Our implementation, described in 
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4" target="_blank" rel="noopener">4.4.4</a>, contains a simple-minded form of such an optimization. <a class="rback" href="#fr-0148-1" aria-label="Back to text">↩</a></p></li></ol></aside>

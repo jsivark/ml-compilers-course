@@ -1,0 +1,173 @@
+<h4 class="rsec"><span class="rnum">5.1.4</span> Using a Stack to Implement Recursion <span class="rpart">part 2 of 2</span></h4>
+<p><a href="#r0166-Figure-5_002e11">Figure 5.11</a> shows the data paths and controller for a machine that
+implements the recursive <code>factorial</code> procedure.  The machine has a stack
+and three registers, called <code>n</code>, <code>val</code>, and <code>continue</code>.  To
+simplify the data-path diagram, we have not named the register-assignment
+buttons, only the stack-operation buttons (<code>sc</code> and <code>sn</code> to save
+registers, <code>rc</code> and <code>rn</code> to restore registers).  To operate the
+machine, we put in register <code>n</code> the number whose factorial we wish to
+compute and start the machine.  When the machine reaches <code>fact-done</code>, the
+computation is finished and the answer will be found in the <code>val</code>
+register.  In the controller sequence, <code>n</code> and <code>continue</code> are saved
+before each recursive call and restored upon return from the call.  Returning
+from a call is accomplished by branching to the location stored in
+<code>continue</code>.  <code>Continue</code> is initialized when the machine starts so
+that the last return will go to <code>fact-done</code>.  The <code>val</code> register,
+which holds the result of the factorial computation, is not saved before the
+recursive call, because the old contents of <code>val</code> is not useful after the
+subroutine returns.  Only the new value, which is the value produced by the
+subcomputation, is needed.
+</p>
+<figure class="rfig" id="r0166-Figure-5_002e11"><img src="reading/sicp/fig/chap5/Fig5.11b.std.svg" alt="Figure 5.11" width="595" height="658" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 5.11:</strong> A recursive factorial machine.</p>
+</figcaption></figure>
+<p>Although in principle the factorial computation requires an infinite machine,
+the machine in <a href="#r0166-Figure-5_002e11">Figure 5.11</a> is actually finite except for the stack, which
+is potentially unbounded.  Any particular physical implementation of a stack,
+however, will be of finite size, and this will limit the depth of recursive
+calls that can be handled by the machine.  This implementation of factorial
+illustrates the general strategy for realizing recursive algorithms as ordinary
+register machines augmented by stacks.  When a recursive subproblem is
+encountered, we save on the stack the registers whose current values will be
+required after the subproblem is solved, solve the recursive subproblem, then
+restore the saved registers and continue execution on the main problem.  The
+<code>continue</code> register must always be saved.  Whether there are other
+registers that need to be saved depends on the particular machine, since not
+all recursive computations need the original values of registers that are
+modified during solution of the subproblem (see <a href="#r0166-Exercise-5_002e4">Exercise 5.4</a>).
+</p>
+<h5 class="rsub">A double recursion</h5>
+<p>Let us examine a more complex recursive process, the tree-recursive computation
+of the Fibonacci numbers, which we introduced in <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e2" target="_blank" rel="noopener">1.2.2</a>:
+</p>
+<pre class="lisp">(define (fib n)
+  (if (&lt; n 2) 
+      n 
+      (+ (fib (- n 1)) (fib (- n 2)))))</pre>
+<p>Just as with factorial, we can implement the recursive Fibonacci computation as
+a register machine with registers <code>n</code>, <code>val</code>, and <code>continue</code>.
+The machine is more complex than the one for factorial, because there are two
+places in the controller sequence where we need to perform recursive
+calls—once to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> and once to compute <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>2</mn>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  To
+set up for each of these calls, we save the registers whose values will be
+needed later, set the <code>n</code> register to the number whose Fib we need to
+compute recursively (<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> or <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>−</mo>
+    <mn>2</mn>
+  </mrow>
+</math>), and assign to <code>continue</code> the
+entry point in the main sequence to which to return (<code>afterfib-n-1</code> or
+<code>afterfib-n-2</code>, respectively).  We then go to <code>fib-loop</code>.  When we
+return from the recursive call, the answer is in <code>val</code>.  <a href="#r0166-Figure-5_002e12">Figure 5.12</a>
+shows the controller sequence for this machine.
+</p>
+<blockquote>
+<p><strong><span id="r0166-Figure-5_002e12"></span>Figure 5.12:</strong> <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mo stretchy="false">↓</mo>
+</math> Controller for a machine to compute
+Fibonacci numbers.
+</p>
+<pre class="lisp">(controller
+   (assign continue (label fib-done))
+ fib-loop
+   (test (op &lt;) (reg n) (const 2))
+   (branch (label immediate-answer))
+   ;; set up to compute Fib(n − 1)
+   (save continue)
+   (assign continue (label afterfib-n-1))
+   (save n)           ; save old value of n
+   (assign n 
+           (op -)
+           (reg n)
+           (const 1)) ; clobber n to n-1
+   (goto 
+    (label fib-loop)) ; perform recursive call
+ afterfib-n-1 ; upon return, val contains Fib(n − 1)
+   (restore n)
+   (restore continue)
+   ;; set up to compute Fib(n − 2)
+   (assign n (op -) (reg n) (const 2))
+   (save continue)
+   (assign continue (label afterfib-n-2))
+   (save val)         ; save Fib(n − 1)
+   (goto (label fib-loop))
+ afterfib-n-2 ; upon return, val contains Fib(n − 2)
+   (assign n 
+           (reg val)) ; n now contains Fib(n − 2)
+   (restore val)      ; val now contains Fib(n − 1)
+   (restore continue)
+   (assign val        ; Fib(n − 1) + Fib(n − 2)
+           (op +) 
+           (reg val)
+           (reg n))
+   (goto              ; return to caller,
+    (reg continue))   ; answer is in val
+ immediate-answer
+   (assign val 
+           (reg n))   ; base case: Fib(n) = n
+   (goto (reg continue))
+ fib-done)</pre>
+
+</blockquote>
+<blockquote>
+<p><strong><span id="r0166-Exercise-5_002e4"></span>Exercise 5.4:</strong> Specify register machines that
+implement each of the following procedures.  For each machine, write a
+controller instruction sequence and draw a diagram showing the data paths.
+</p>
+<ol>
+<li> Recursive exponentiation:
+
+<pre class="lisp">(define (expt b n)
+  (if (= n 0)
+      1
+      (* b (expt b (- n 1)))))</pre>
+
+</li><li> Iterative exponentiation:
+
+<pre class="lisp">(define (expt b n)
+  (define (expt-iter counter product)
+    (if (= counter 0)
+        product
+        (expt-iter (- counter 1)
+                   (* b product))))
+  (expt-iter n 1))</pre>
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.5:</strong> Hand-simulate the factorial and
+Fibonacci machines, using some nontrivial input (requiring execution of at
+least one recursive call).  Show the contents of the stack at each significant
+point in the execution.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.6:</strong> Ben Bitdiddle observes that the
+Fibonacci machine’s controller sequence has an extra <code>save</code> and an extra
+<code>restore</code>, which can be removed to make a faster machine.  Where are these
+instructions?
+</p></blockquote>

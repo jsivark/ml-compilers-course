@@ -1,0 +1,183 @@
+<h4 class="rsec"><span id="r0108-g_t3_002e5_002e2"></span><span class="rnum">3.5.2</span> Infinite Streams <span class="rpart">part 1 of 2</span></h4>
+<p>We have seen how to support the illusion of manipulating streams as complete
+entities even though, in actuality, we compute only as much of the stream as we
+need to access.  We can exploit this technique to represent sequences
+efficiently as streams, even if the sequences are very long.  What is more
+striking, we can use streams to represent sequences that are infinitely long.
+For instance, consider the following definition of the stream of positive
+integers:
+</p>
+<pre class="lisp">(define (integers-starting-from n)
+  (cons-stream 
+   n (integers-starting-from (+ n 1))))
+(define integers (integers-starting-from 1))</pre>
+<p>This makes sense because <code>integers</code> will be a pair whose <code>car</code> is 1
+and whose <code>cdr</code> is a promise to produce the integers beginning with 2.
+This is an infinitely long stream, but in any given time we can examine only a
+finite portion of it.  Thus, our programs will never know that the entire
+infinite stream is not there.
+</p>
+<p>Using <code>integers</code> we can define other infinite streams, such as the stream
+of integers that are not divisible by 7:
+</p>
+<pre class="lisp">(define (divisible? x y) (= (remainder x y) 0))
+(define no-sevens
+  (stream-filter (lambda (x) 
+                   (not (divisible? x 7)))
+                 integers))</pre>
+<p>Then we can find integers not divisible by 7 simply by accessing elements of
+this stream:
+</p>
+<pre class="lisp">(stream-ref no-sevens 100)
+<i>117</i></pre>
+<p>In analogy with <code>integers</code>, we can define the infinite stream of Fibonacci
+numbers:
+</p>
+<pre class="lisp">(define (fibgen a b)
+  (cons-stream a (fibgen b (+ a b))))
+(define fibs (fibgen 0 1))</pre>
+<p><code>Fibs</code> is a pair whose <code>car</code> is 0 and whose <code>cdr</code> is a promise
+to evaluate <code>(fibgen 1 1)</code>.  When we evaluate this delayed <code>(fibgen 1
+1)</code>, it will produce a pair whose <code>car</code> is 1 and whose <code>cdr</code> is a
+promise to evaluate <code>(fibgen 1 2)</code>, and so on.
+</p>
+<p>For a look at a more exciting infinite stream, we can generalize the
+<code>no-sevens</code> example to construct the infinite stream of prime numbers,
+using a method known as the 
+<em>sieve of Eratosthenes</em>.<a class="rfn" href="#fn-0108-1" id="fr-0108-1" aria-label="Note 1"><sup>1</sup></a>
+We start with the integers beginning with 2, which is the first prime.  To get
+the rest of the primes, we start by filtering the multiples of 2 from the rest
+of the integers.  This leaves a stream beginning with 3, which is the next
+prime.  Now we filter the multiples of 3 from the rest of this stream.  This
+leaves a stream beginning with 5, which is the next prime, and so on.  In other
+words, we construct the primes by a sieving process, described as follows: To
+sieve a stream <code>S</code>, form a stream whose first element is the first element
+of <code>S</code> and the rest of which is obtained by filtering all multiples of the
+first element of <code>S</code> out of the rest of <code>S</code> and sieving the
+result. This process is readily described in terms of stream operations:
+</p>
+<pre class="lisp">(define (sieve stream)
+  (cons-stream
+   (stream-car stream)
+   (sieve (stream-filter
+           (lambda (x)
+             (not (divisible? 
+                   x (stream-car stream))))
+           (stream-cdr stream)))))
+
+(define primes 
+  (sieve (integers-starting-from 2)))</pre>
+<p>Now to find a particular prime we need only ask for it:
+</p>
+<pre class="lisp">(stream-ref primes 50)
+<i>233</i></pre>
+<p>It is interesting to contemplate the signal-processing system set up by
+<code>sieve</code>, shown in the “Henderson diagram” in 
+<a href="#r0108-Figure-3_002e31">Figure 3.31</a>.<a class="rfn" href="#fn-0108-2" id="fr-0108-2" aria-label="Note 2"><sup>2</sup></a>  The input stream
+feeds into an “un<code>cons</code>er” that separates the first element of the
+stream from the rest of the stream.  The first element is used to construct a
+divisibility filter, through which the rest is passed, and the output of the
+filter is fed to another sieve box.  Then the original first element is
+<code>cons</code>ed onto the output of the internal sieve to form the output stream.
+Thus, not only is the stream infinite, but the signal processor is also
+infinite, because the sieve contains a sieve within it.
+</p>
+<figure class="rfig" id="r0108-Figure-3_002e31"><img src="reading/sicp/fig/chap3/Fig3.31a.std.svg" alt="Figure 3.31" width="486" height="251" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.31:</strong> The prime sieve viewed as a signal-processing system.</p>
+</figcaption></figure>
+<h5 class="rsub">Defining streams implicitly</h5>
+<p>The <code>integers</code> and <code>fibs</code> streams above were defined by specifying
+“generating” procedures that explicitly compute the stream elements one by
+one. An alternative way to specify streams is to take advantage of delayed
+evaluation to define streams implicitly.  For example, the following expression
+defines the stream <code>ones</code> to be an infinite stream of ones:
+</p>
+<pre class="lisp">(define ones (cons-stream 1 ones))</pre>
+<p>This works much like the definition of a recursive procedure: <code>ones</code> is a
+pair whose <code>car</code> is 1 and whose <code>cdr</code> is a promise to evaluate
+<code>ones</code>.  Evaluating the <code>cdr</code> gives us again a 1 and a promise to
+evaluate <code>ones</code>, and so on.
+</p>
+<p>We can do more interesting things by manipulating streams with operations such
+as <code>add-streams</code>, which produces the elementwise sum of two given
+streams:<a class="rfn" href="#fn-0108-3" id="fr-0108-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<pre class="lisp">(define (add-streams s1 s2) 
+  (stream-map + s1 s2))</pre>
+<p>Now we can define the integers as follows:
+</p>
+<pre class="lisp">(define integers 
+  (cons-stream 1 (add-streams ones integers)))</pre>
+<p>This defines <code>integers</code> to be a stream whose first element is 1 and the
+rest of which is the sum of <code>ones</code> and <code>integers</code>.  Thus, the second
+element of <code>integers</code> is 1 plus the first element of <code>integers</code>, or
+2; the third element of <code>integers</code> is 1 plus the second element of
+<code>integers</code>, or 3; and so on.  This definition works because, at any point,
+enough of the <code>integers</code> stream has been generated so that we can feed it
+back into the definition to produce the next integer.
+</p>
+<p>We can define the Fibonacci numbers in the same style:
+</p>
+<pre class="lisp">(define fibs 
+  (cons-stream 
+   0 (cons-stream
+      1 (add-streams 
+         (stream-cdr fibs) fibs))))</pre>
+<p>This definition says that <code>fibs</code> is a stream beginning with 0 and 1, such
+that the rest of the stream can be generated by adding <code>fibs</code> to itself
+shifted by one place:
+</p>
+<pre class="example">    1 1 2 3 5  8 13 21 … = (stream-cdr fibs)
+    0 1 1 2 3  5  8 13 … = fibs
+0 1 1 2 3 5 8 13 21 34 … = fibs</pre>
+<p><code>Scale-stream</code> is another useful procedure in formulating such stream
+definitions.  This multiplies each item in a stream by a given constant:
+</p>
+<pre class="lisp">(define (scale-stream stream factor)
+  (stream-map
+   (lambda (x) (* x factor))
+   stream))</pre>
+<p>For example,
+</p>
+<pre class="lisp">(define double 
+  (cons-stream 1 (scale-stream double 2)))</pre>
+<p>produces the stream of powers of 2: 1, 2, 4, 8, 16, 32, ….
+</p>
+<p>An alternate definition of the stream of primes can be given by starting with
+the integers and filtering them by testing for primality.  We will need the
+first prime, 2, to get started:
+</p>
+<pre class="lisp">(define primes
+  (cons-stream
+   2 (stream-filter 
+      prime? (integers-starting-from 3))))</pre>
+<p>This definition is not so straightforward as it appears, because we will test
+whether a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is prime by checking whether <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> is divisible by a
+prime (not by just any integer) less than or equal to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msqrt>
+    <mi>n</mi>
+  </msqrt>
+</math>:
+</p>
+<pre class="lisp">(define (prime? n)
+  (define (iter ps)
+    (cond ((&gt; (square (stream-car ps)) n) true)
+          ((divisible? n (stream-car ps)) false)
+          (else (iter (stream-cdr ps)))))
+  (iter primes))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0108-1"><p>Eratosthenes, a third-century <abbr>B.C.</abbr>
+Alexandrian Greek philosopher, is famous for giving the first accurate estimate
+of the circumference of the Earth, which he computed by observing shadows cast
+at noon on the day of the summer solstice.  Eratosthenes’s sieve method,
+although ancient, has formed the basis for special-purpose hardware “sieves”
+that, until recently, were the most powerful tools in existence for locating
+large primes.  Since the 70s, however, these methods have been superseded by
+outgrowths of the probabilistic techniques discussed in <a href="https://sarabander.github.io/sicp/html/1_002e2.xhtml#g_t1_002e2_002e6" target="_blank" rel="noopener">1.2.6</a>. <a class="rback" href="#fr-0108-1" aria-label="Back to text">↩</a></p></li><li id="fn-0108-2"><p>We have named these figures after Peter Henderson, who was the
+first person to show us diagrams of this sort as a way of thinking about stream
+processing.  Each solid line represents a stream of values being transmitted.
+The dashed line from the <code>car</code> to the <code>cons</code> and the <code>filter</code>
+indicates that this is a single value rather than a stream. <a class="rback" href="#fr-0108-2" aria-label="Back to text">↩</a></p></li><li id="fn-0108-3"><p>This uses the generalized version of <code>stream-map</code> from
+<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e50" target="_blank" rel="noopener">Exercise 3.50</a>. <a class="rback" href="#fr-0108-3" aria-label="Back to text">↩</a></p></li></ol></aside>

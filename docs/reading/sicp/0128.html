@@ -1,0 +1,205 @@
+<h4 class="rsec"><span class="rnum">4.1.6</span> Internal Definitions <span class="rpart">part 2 of 2</span></h4>
+<blockquote>
+<p><strong><span id="r0128-Exercise-4_002e18"></span>Exercise 4.18:</strong> Consider an alternative strategy
+for scanning out definitions that translates the example in the text to
+</p>
+<pre class="lisp">(lambda ⟨vars⟩
+  (let ((u '*unassigned*)
+        (v '*unassigned*))
+    (let ((a ⟨e1⟩)
+          (b ⟨e2⟩))
+      (set! u a)
+      (set! v b))
+    ⟨e3⟩))</pre>
+
+<p>Here <code>a</code> and <code>b</code> are meant to represent new variable names, created
+by the interpreter, that do not appear in the user’s program.  Consider the
+<code>solve</code> procedure from <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e4" target="_blank" rel="noopener">3.5.4</a>:
+</p>
+<pre class="lisp">(define (solve f y0 dt)
+  (define y (integral (delay dy) y0 dt))
+  (define dy (stream-map f y))
+  y)</pre>
+
+<p>Will this procedure work if internal definitions are scanned out as shown in
+this exercise?  What if they are scanned out as shown in the text?  Explain.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0128-Exercise-4_002e19"></span>Exercise 4.19:</strong> Ben Bitdiddle, Alyssa P. Hacker,
+and Eva Lu Ator are arguing about the desired result of evaluating the
+expression
+</p>
+<pre class="lisp">(let ((a 1))
+  (define (f x)
+    (define b (+ a x))
+    (define a 5)
+    (+ a b))
+  (f 10))</pre>
+
+<p>Ben asserts that the result should be obtained using the sequential rule for
+<code>define</code>: <code>b</code> is defined to be 11, then <code>a</code> is defined to be 5,
+so the result is 16.  Alyssa objects that mutual recursion requires the
+simultaneous scope rule for internal procedure definitions, and that it is
+unreasonable to treat procedure names differently from other names.  Thus, she
+argues for the mechanism implemented in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e16" target="_blank" rel="noopener">Exercise 4.16</a>.  This would lead
+to <code>a</code> being unassigned at the time that the value for <code>b</code> is to be
+computed.  Hence, in Alyssa’s view the procedure should produce an error.  Eva
+has a third opinion.  She says that if the definitions of <code>a</code> and <code>b</code>
+are truly meant to be simultaneous, then the value 5 for <code>a</code> should be
+used in evaluating <code>b</code>.  Hence, in Eva’s view <code>a</code> should be 5,
+<code>b</code> should be 15, and the result should be 20.  Which (if any) of these
+viewpoints do you support?  Can you devise a way to implement internal
+definitions so that they behave as Eva prefers?<a class="rfn" href="#fn-0128-1" id="fr-0128-1" aria-label="Note 1"><sup>1</sup></a>
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0128-Exercise-4_002e20"></span>Exercise 4.20:</strong> Because internal definitions look
+sequential but are actually simultaneous, some people prefer to avoid them
+entirely, and use the special form <code>letrec</code> instead.  <code>Letrec</code> looks
+like <code>let</code>, so it is not surprising that the variables it binds are bound
+simultaneously and have the same scope as each other.  The sample procedure
+<code>f</code> above can be written without internal definitions, but with exactly
+the same meaning, as
+</p>
+<pre class="lisp">(define (f x)
+  (letrec
+      ((even?
+        (lambda (n)
+          (if (= n 0)
+              true
+              (odd? (- n 1)))))
+       (odd?
+        (lambda (n)
+          (if (= n 0)
+              false
+              (even? (- n 1))))))
+    ⟨rest of body of f⟩))</pre>
+
+<p><code>Letrec</code> expressions, which have the form
+</p>
+<pre class="lisp">(letrec ((⟨var₁⟩ ⟨exp₁⟩) … (⟨varₙ⟩ ⟨expₙ⟩))
+  ⟨body⟩)</pre>
+
+<p>are a variation on <code>let</code> in which the expressions
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.1em"/>
+    <mi>e</mi>
+    <mi>x</mi>
+    <msub>
+      <mi>p</mi>
+      <mi>k</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> that provide the initial values for the
+variables <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mspace width="0.06em"/>
+    <mi>v</mi>
+    <mi>a</mi>
+    <msub>
+      <mi>r</mi>
+      <mi>k</mi>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> are evaluated in an environment
+that includes all the <code>letrec</code> bindings.  This permits recursion in the
+bindings, such as the mutual recursion of <code>even?</code> and <code>odd?</code> in the
+example above, or the evaluation of 10 factorial with
+</p>
+<pre class="lisp">(letrec
+    ((fact
+      (lambda (n)
+        (if (= n 1)
+            1
+            (* n (fact (- n 1)))))))
+  (fact 10))</pre>
+
+<ol>
+<li> Implement <code>letrec</code> as a derived expression, by transforming a
+<code>letrec</code> expression into a <code>let</code> expression as shown in the text
+above or in <a href="#r0128-Exercise-4_002e18">Exercise 4.18</a>.  That is, the <code>letrec</code> variables should
+be created with a <code>let</code> and then be assigned their values with
+<code>set!</code>.
+
+</li><li> Louis Reasoner is confused by all this fuss about internal definitions.  The
+way he sees it, if you don’t like to use <code>define</code> inside a procedure, you
+can just use <code>let</code>.  Illustrate what is loose about his reasoning by
+drawing an environment diagram that shows the environment in which the
+<code>⟨</code><var>rest of body of <code>f</code></var><code>⟩</code> is evaluated during evaluation of the
+expression <code>(f 5)</code>, with <code>f</code> defined as in this exercise.  Draw an
+environment diagram for the same evaluation, but with <code>let</code> in place of
+<code>letrec</code> in the definition of <code>f</code>.
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 4.21:</strong> Amazingly, Louis’s intuition in
+<a href="#r0128-Exercise-4_002e20">Exercise 4.20</a> is correct.  It is indeed possible to specify recursive
+procedures without using <code>letrec</code> (or even <code>define</code>), although the
+method for accomplishing this is much more subtle than Louis imagined.  The
+following expression computes 10 factorial by applying a recursive factorial
+procedure:<a class="rfn" href="#fn-0128-2" id="fr-0128-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">((lambda (n)
+   ((lambda (fact) (fact fact n))
+    (lambda (ft k)
+      (if (= k 1)
+          1
+          (* k (ft ft (- k 1)))))))
+ 10)</pre>
+
+<ol>
+<li> Check (by evaluating the expression) that this really does compute factorials.
+Devise an analogous expression for computing Fibonacci numbers.
+
+</li><li> Consider the following procedure, which includes mutually recursive internal
+definitions:
+
+<pre class="lisp">(define (f x)
+  (define (even? n)
+    (if (= n 0)
+        true
+        (odd? (- n 1))))
+  (define (odd? n)
+    (if (= n 0)
+        false
+        (even? (- n 1))))
+  (even? x))</pre>
+
+<p>Fill in the missing expressions to complete an alternative definition of
+<code>f</code>, which uses neither internal definitions nor <code>letrec</code>:
+</p>
+<pre class="lisp">(define (f x)
+  ((lambda (even? odd?)
+     (even? even? odd? x))
+   (lambda (ev? od? n)
+     (if (= n 0) 
+         true 
+         (od? ⟨??⟩ ⟨??⟩ ⟨??⟩)))
+   (lambda (ev? od? n)
+     (if (= n 0) 
+         false 
+         (ev? ⟨??⟩ ⟨??⟩ ⟨??⟩)))))</pre>
+</li></ol>
+</blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0128-1"><p>The <abbr>MIT</abbr>
+implementors of Scheme support Alyssa on the following grounds: Eva is in
+principle correct—the definitions should be regarded as simultaneous.  But
+it seems difficult to implement a general, efficient mechanism that does what
+Eva requires.  In the absence of such a mechanism, it is better to generate an
+error in the difficult cases of simultaneous definitions (Alyssa’s notion) than
+to produce an incorrect answer (as Ben would have it). <a class="rback" href="#fr-0128-1" aria-label="Back to text">↩</a></p></li><li id="fn-0128-2"><p>This example illustrates a programming trick for
+formulating recursive procedures without using <code>define</code>.  The most general
+trick of this sort is the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>Y</mi>
+</math> 
+<em>operator</em>, which can be used to give a
+“pure λ-calculus” implementation of recursion.  (See <a href="https://sarabander.github.io/sicp/html/References.xhtml#Stoy-1977" target="_blank" rel="noopener">Stoy 1977</a> for
+details on the λ-calculus, and <a href="https://sarabander.github.io/sicp/html/References.xhtml#Gabriel-1988" target="_blank" rel="noopener">Gabriel 1988</a> for an exposition of the
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>Y</mi>
+</math> operator in Scheme.) <a class="rback" href="#fr-0128-2" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,227 @@
+<h4 class="rsec"><span class="rnum">4.2.2</span> An Interpreter with Lazy Evaluation <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">Representing thunks</h5>
+<p>Our evaluator must arrange to create thunks when procedures are applied to
+arguments and to force these thunks later.  A thunk must package an expression
+together with the environment, so that the argument can be produced later.  To
+force the thunk, we simply extract the expression and environment from the
+thunk and evaluate the expression in the environment.  We use
+<code>actual-value</code> rather than <code>eval</code> so that in case the value of the
+expression is itself a thunk, we will force that, and so on, until we reach
+something that is not a thunk:
+</p>
+<pre class="lisp">(define (force-it obj)
+  (if (thunk? obj)
+      (actual-value (thunk-exp obj) 
+                    (thunk-env obj))
+      obj))</pre>
+<p>One easy way to package an expression with an environment is to make a list
+containing the expression and the environment.  Thus, we create a thunk as
+follows:
+</p>
+<pre class="lisp">(define (delay-it exp env)
+  (list 'thunk exp env))
+(define (thunk? obj) (tagged-list? obj 'thunk))
+(define (thunk-exp thunk) (cadr thunk))
+(define (thunk-env thunk) (caddr thunk))</pre>
+<p>Actually, what we want for our interpreter is not quite this, but rather thunks
+that have been memoized.  When a thunk is forced, we will turn it into an
+evaluated thunk by replacing the stored expression with its value and changing
+the <code>thunk</code> tag so that it can be recognized as already
+evaluated.<a class="rfn" href="#fn-0133-1" id="fr-0133-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (evaluated-thunk? obj)
+  (tagged-list? obj 'evaluated-thunk))
+
+(define (thunk-value evaluated-thunk) 
+  (cadr evaluated-thunk))
+
+(define (force-it obj)
+  (cond ((thunk? obj)
+         (let ((result
+                (actual-value 
+                 (thunk-exp obj)
+                 (thunk-env obj))))
+           (set-car! obj 'evaluated-thunk)
+           ;; replace exp with its value:
+           (set-car! (cdr obj) result) 
+           ;; forget unneeded env:
+           (set-cdr! (cdr obj) '()) 
+           result))
+        ((evaluated-thunk? obj)
+         (thunk-value obj))
+        (else obj)))</pre>
+<p>Notice that the same <code>delay-it</code> procedure works both with and without
+memoization.
+</p>
+<blockquote>
+<p><strong><span id="r0133-Exercise-4_002e27"></span>Exercise 4.27:</strong> Suppose we type in the following
+definitions to the lazy evaluator:
+</p>
+<pre class="lisp">(define count 0)
+(define (id x) (set! count (+ count 1)) x)</pre>
+
+<p>Give the missing values in the following sequence of interactions, and explain
+your answers.<a class="rfn" href="#fn-0133-2" id="fr-0133-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<pre class="lisp">(define w (id (id 10)))
+
+<i>;;; L-Eval input:</i>
+count
+
+<i>;;; L-Eval value:</i>
+⟨response⟩
+
+<i>;;; L-Eval input:</i>
+w
+
+<i>;;; L-Eval value:</i>
+⟨response⟩
+
+<i>;;; L-Eval input:</i>
+count
+
+<i>;;; L-Eval value:</i>
+⟨response⟩</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 4.28:</strong> <code>Eval</code> uses
+<code>actual-value</code> rather than <code>eval</code> to evaluate the operator before
+passing it to <code>apply</code>, in order to force the value of the operator.  Give
+an example that demonstrates the need for this forcing.
+</p>
+<p><strong><span id="r0133-Exercise-4_002e29"></span>Exercise 4.29:</strong> Exhibit a program that you would
+expect to run much more slowly without memoization than with memoization.
+Also, consider the following interaction, where the <code>id</code> procedure is
+defined as in <a href="#r0133-Exercise-4_002e27">Exercise 4.27</a> and <code>count</code> starts at 0:
+</p>
+<pre class="lisp">(define (square x) (* x x))
+
+<i>;;; L-Eval input:</i>
+(square (id 10))
+
+<i>;;; L-Eval value:</i>
+⟨response⟩
+
+<i>;;; L-Eval input:</i>
+count
+
+<i>;;; L-Eval value:</i>
+⟨response⟩</pre>
+
+<p>Give the responses both when the evaluator memoizes and when it does not.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 4.30:</strong> Cy D. Fect, a reformed C
+programmer, is worried that some side effects may never take place, because the
+lazy evaluator doesn’t force the expressions in a sequence.  Since the value of
+an expression in a sequence other than the last one is not used (the expression
+is there only for its effect, such as assigning to a variable or printing),
+there can be no subsequent use of this value (e.g., as an argument to a
+primitive procedure) that will cause it to be forced.  Cy thus thinks that when
+evaluating sequences, we must force all expressions in the sequence except the
+final one.  He proposes to modify <code>eval-sequence</code> from <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e1" target="_blank" rel="noopener">4.1.1</a>
+to use <code>actual-value</code> rather than <code>eval</code>:
+</p>
+<pre class="lisp">(define (eval-sequence exps env)
+  (cond ((last-exp? exps) 
+         (eval (first-exp exps) env))
+        (else 
+         (actual-value (first-exp exps) 
+                       env)
+         (eval-sequence (rest-exps exps) 
+                        env))))</pre>
+
+<ol>
+<li> Ben Bitdiddle thinks Cy is wrong.  He shows Cy the <code>for-each</code> procedure
+described in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e23" target="_blank" rel="noopener">Exercise 2.23</a>, which gives an important example of a
+sequence with side effects:
+
+<pre class="lisp">(define (for-each proc items)
+  (if (null? items)
+      'done
+      (begin (proc (car items))
+             (for-each proc 
+                       (cdr items)))))</pre>
+
+<p>He claims that the evaluator in the text (with the original
+<code>eval-sequence</code>) handles this correctly:
+</p>
+<pre class="lisp"><i>;;; L-Eval input:</i>
+(for-each
+ (lambda (x) (newline) (display x))
+ (list 57 321 88))
+<i>57</i>
+<i>321</i>
+<i>88</i>
+
+<i>;;; L-Eval value:</i>
+<i>done</i></pre>
+
+<p>Explain why Ben is right about the behavior of <code>for-each</code>.
+</p>
+</li><li> Cy agrees that Ben is right about the <code>for-each</code> example, but says that
+that’s not the kind of program he was thinking about when he proposed his
+change to <code>eval-sequence</code>.  He defines the following two procedures in the
+lazy evaluator:
+
+<pre class="lisp">(define (p1 x)
+  (set! x (cons x '(2))) x)
+
+(define (p2 x)
+  (define (p e) e x)
+  (p (set! x (cons x '(2)))))</pre>
+
+<p>What are the values of <code>(p1 1)</code> and <code>(p2 1)</code> with the original
+<code>eval-sequence</code>?  What would the values be with Cy’s proposed change to
+<code>eval-sequence</code>?
+</p>
+</li><li> Cy also points out that changing <code>eval-sequence</code> as he proposes does not
+affect the behavior of the example in part a.  Explain why this is true.
+
+</li><li> How do you think sequences ought to be treated in the lazy evaluator?  Do you
+like Cy’s approach, the approach in the text, or some other approach?
+
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0133-Exercise-4_002e31"></span>Exercise 4.31:</strong> The approach taken in this
+section is somewhat unpleasant, because it makes an incompatible change to
+Scheme.  It might be nicer to implement lazy evaluation as an
+
+<em>upward-compatible extension</em>, that is, so that ordinary Scheme
+programs will work as before.  We can do this by extending the syntax of
+procedure declarations to let the user control whether or not arguments are to
+be delayed.  While we’re at it, we may as well also give the user the choice
+between delaying with and without memoization.  For example, the definition
+</p>
+<pre class="lisp">(define (f a (b lazy) c (d lazy-memo))
+  …)</pre>
+
+<p>would define <code>f</code> to be a procedure of four arguments, where the first and
+third arguments are evaluated when the procedure is called, the second argument
+is delayed, and the fourth argument is both delayed and memoized.  Thus,
+ordinary procedure definitions will produce the same behavior as ordinary
+Scheme, while adding the <code>lazy-memo</code> declaration to each parameter of
+every compound procedure will produce the behavior of the lazy evaluator
+defined in this section. Design and implement the changes required to produce
+such an extension to Scheme.  You will have to implement new syntax procedures
+to handle the new syntax for <code>define</code>.  You must also arrange for
+<code>eval</code> or <code>apply</code> to determine when arguments are to be delayed, and
+to force or delay arguments accordingly, and you must arrange for forcing to
+memoize or not, as appropriate.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0133-1"><p>Notice that we also erase the <code>env</code> from the thunk
+once the expression’s value has been computed.  This makes no difference in the
+values returned by the interpreter.  It does help save space, however, because
+removing the reference from the thunk to the <code>env</code> once it is no longer
+needed allows this structure to be 
+<em>garbage-collected</em> and its space
+recycled, as we will discuss in <a href="https://sarabander.github.io/sicp/html/5_002e3.xhtml#g_t5_002e3" target="_blank" rel="noopener">5.3</a>.
+</p>
+<p>Similarly, we could have allowed unneeded environments in the memoized delayed
+objects of <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e1" target="_blank" rel="noopener">3.5.1</a> to be garbage-collected, by having
+<code>memo-proc</code> do something like <code>(set! proc '())</code> to discard the
+procedure <code>proc</code> (which includes the environment in which the <code>delay</code>
+was evaluated) after storing its value. <a class="rback" href="#fr-0133-1" aria-label="Back to text">↩</a></p></li><li id="fn-0133-2"><p>This exercise demonstrates that the interaction between
+lazy evaluation and side effects can be very confusing.  This is just what you
+might expect from the discussion in <a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a>. <a class="rback" href="#fr-0133-2" aria-label="Back to text">↩</a></p></li></ol></aside>

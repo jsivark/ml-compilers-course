@@ -1,0 +1,101 @@
+<h4 class="rsec"><span class="rnum">5.5.6</span> Lexical Addressing <span class="rpart">part 2 of 2</span></h4>
+<p><a href="#r0198-Exercise-5_002e39">Exercise 5.39</a> through <a href="#r0198-Exercise-5_002e43">Exercise 5.43</a> describe how to complete this
+sketch of the lexical-addressing strategy in order to incorporate lexical
+lookup into the compiler.  <a href="#r0198-Exercise-5_002e44">Exercise 5.44</a> describes another use for the
+compile-time environment.
+</p>
+<blockquote>
+<p><strong><span id="r0198-Exercise-5_002e39"></span>Exercise 5.39:</strong> Write a procedure
+<code>lexical-address-lookup</code> that implements the new lookup operation.  It
+should take two arguments—a lexical address and a run-time environment—and
+return the value of the variable stored at the specified lexical address.
+<code>Lexical-address-lookup</code> should signal an error if the value of the
+variable is the symbol <code>*unassigned*</code>.<a class="rfn" href="#fn-0198-1" id="fr-0198-1" aria-label="Note 1"><sup>1</sup></a> Also write a procedure
+<code>lexical-address-set!</code> that implements the operation that changes the
+value of the variable at a specified lexical address.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.40:</strong> Modify the compiler to maintain
+the compile-time environment as described above.  That is, add a
+compile-time-environment argument to <code>compile</code> and the various code
+generators, and extend it in <code>compile-lambda-body</code>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0198-Exercise-5_002e41"></span>Exercise 5.41:</strong> Write a procedure
+<code>find-variable</code> that takes as arguments a variable and a compile-time
+environment and returns the lexical address of the variable with respect to
+that environment.  For example, in the program fragment that is shown above,
+the compile-time environment during the compilation of expression <code>⟨</code><var>e1</var><code>⟩</code> is
+<code>((y z) (a b c d e) (x y))</code>.  <code>Find-variable</code> should produce
+</p>
+<pre class="lisp">(find-variable 
+ 'c '((y z) (a b c d e) (x y)))
+<i>(1 2)</i>
+
+(find-variable 
+ 'x '((y z) (a b c d e) (x y)))
+<i>(2 0)</i>
+
+(find-variable 
+ 'w '((y z) (a b c d e) (x y)))
+<i>not-found</i></pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.42:</strong> Using <code>find-variable</code> from
+<a href="#r0198-Exercise-5_002e41">Exercise 5.41</a>, rewrite <code>compile-variable</code> and
+<code>compile-assignment</code> to output lexical-address instructions.  In cases
+where <code>find-variable</code> returns <code>not-found</code> (that is, where the
+variable is not in the compile-time environment), you should have the code
+generators use the evaluator operations, as before, to search for the binding.
+(The only place a variable that is not found at compile time can be is in the
+global environment, which is part of the run-time environment but is not part
+of the compile-time environment.<a class="rfn" href="#fn-0198-2" id="fr-0198-2" aria-label="Note 2"><sup>2</sup></a>  Thus, if you wish, you may have the evaluator operations look
+directly in the global environment, which can be obtained with the operation
+<code>(op get-global-environment)</code>, instead of having them search the whole
+run-time environment found in <code>env</code>.)  Test the modified compiler on a few
+simple cases, such as the nested <code>lambda</code> combination at the beginning of
+this section.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0198-Exercise-5_002e43"></span>Exercise 5.43:</strong> We argued in <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e6" target="_blank" rel="noopener">4.1.6</a>
+that internal definitions for block structure should not be considered “real”
+<code>define</code>s.  Rather, a procedure body should be interpreted as if the
+internal variables being defined were installed as ordinary <code>lambda</code>
+variables initialized to their correct values using <code>set!</code>.  
+<a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#g_t4_002e1_002e6" target="_blank" rel="noopener">4.1.6</a> and <a href="https://sarabander.github.io/sicp/html/4_002e1.xhtml#Exercise-4_002e16" target="_blank" rel="noopener">Exercise 4.16</a> showed how to modify the metacircular
+interpreter to accomplish this by scanning out internal definitions.  Modify
+the compiler to perform the same transformation before it compiles a procedure
+body.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0198-Exercise-5_002e44"></span>Exercise 5.44:</strong> In this section we have focused
+on the use of the compile-time environment to produce lexical addresses.  But
+there are other uses for compile-time environments.  For instance, in
+<a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#Exercise-5_002e38" target="_blank" rel="noopener">Exercise 5.38</a> we increased the efficiency of compiled code by open-coding
+primitive procedures.  Our implementation treated the names of open-coded
+procedures as reserved words.  If a program were to rebind such a name, the
+mechanism described in <a href="https://sarabander.github.io/sicp/html/5_002e5.xhtml#Exercise-5_002e38" target="_blank" rel="noopener">Exercise 5.38</a> would still open-code it as a
+primitive, ignoring the new binding.  For example, consider the procedure
+</p>
+<pre class="lisp">(lambda (+ * a b x y)
+  (+ (* a x) (* b y)))</pre>
+
+<p>which computes a linear combination of <code>x</code> and <code>y</code>.  We might call it
+with arguments <code>+matrix</code>, <code>*matrix</code>, and four matrices, but the
+open-coding compiler would still open-code the <code>+</code> and the <code>*</code> in
+<code>(+ (* a x) (* b y))</code> as primitive <code>+</code> and <code>*</code>.  Modify the
+open-coding compiler to consult the compile-time environment in order to
+compile the correct code for expressions involving the names of primitive
+procedures.  (The code will work correctly as long as the program does not
+<code>define</code> or <code>set!</code> these names.)
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0198-1"><p>This is the modification
+to variable lookup required if we implement the scanning method to eliminate
+internal definitions (<a href="#r0198-Exercise-5_002e43">Exercise 5.43</a>).  We will need to eliminate these
+definitions in order for lexical addressing to work. <a class="rback" href="#fr-0198-1" aria-label="Back to text">↩</a></p></li><li id="fn-0198-2"><p>Lexical addresses cannot be used to
+access variables in the global environment, because these names can be defined
+and redefined interactively at any time.  With internal definitions scanned
+out, as in <a href="#r0198-Exercise-5_002e43">Exercise 5.43</a>, the only definitions the compiler sees are
+those at top level, which act on the global environment.  Compilation of a
+definition does not cause the defined name to be entered in the compile-time
+environment. <a class="rback" href="#fr-0198-2" aria-label="Back to text">↩</a></p></li></ol></aside>

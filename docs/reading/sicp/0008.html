@@ -1,0 +1,146 @@
+<h4 class="rsec"><span class="rnum">1.1.7</span> Example: Square Roots by Newton’s Method <span class="rpart">part 1 of 2</span></h4>
+<p>Procedures, as introduced above, are much like ordinary mathematical functions.
+They specify a value that is determined by one or more parameters.  But there
+is an important difference between mathematical functions and computer
+procedures.  Procedures must be effective.
+</p>
+<p>As a case in point, consider the problem of computing square roots.  We can
+define the square-root function as
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msqrt>
+    <mi>x</mi>
+  </msqrt>
+  <mspace width="thickmathspace"/>
+  <mspace width="thickmathspace"/>
+  <mo>=</mo>
+  <mspace width="thickmathspace"/>
+  <mspace width="thickmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>the</mtext>
+    <mspace width="thickmathspace"/>
+    <mspace width="thickmathspace"/>
+    <mi>y</mi>
+  </mrow>
+  <mspace width="thickmathspace"/>
+  <mspace width="thickmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>such that</mtext>
+  </mrow>
+  <mspace width="thickmathspace"/>
+  <mspace width="thickmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>y</mi>
+    <mo>≥</mo>
+    <mn>0</mn>
+  </mrow>
+  <mspace width="thickmathspace"/>
+  <mspace width="thickmathspace"/>
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>and</mtext>
+    <mspace width="thickmathspace"/>
+    <mspace width="thickmathspace"/>
+    <msup>
+      <mi>y</mi>
+      <mn>2</mn>
+    </msup>
+    <mo>=</mo>
+    <mi>x</mi>
+    <mo>.</mo>
+  </mrow>
+</math>
+
+This describes a perfectly legitimate mathematical function.  We could use it
+to recognize whether one number is the square root of another, or to derive
+facts about square roots in general.  On the other hand, the definition does
+not describe a procedure.  Indeed, it tells us almost nothing about how to
+actually find the square root of a given number.  It will not help matters to
+rephrase this definition in pseudo-Lisp:
+</p>
+<pre class="lisp">(define (sqrt x)
+  (the y (and (&gt;= y 0) 
+              (= (square y) x))))</pre>
+<p>This only begs the question.
+</p>
+<p>The contrast between function and procedure is a reflection of the general
+distinction between describing properties of things and describing how to do
+things, or, as it is sometimes referred to, the distinction between declarative
+knowledge and imperative knowledge.  In mathematics we are usually concerned
+with declarative (what is) descriptions, whereas in computer science we are
+usually concerned with imperative (how to) descriptions.<a class="rfn" href="#fn-0008-1" id="fr-0008-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>How does one compute square roots?  The most common way is to use Newton’s
+method of successive approximations, which says that whenever we have a guess
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> for the value of the square root of a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>, we can perform a
+simple manipulation to get a better guess (one closer to the actual square
+root) by averaging <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>y</mi>
+</math> with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mo>/</mo>
+    </mrow>
+    <mi>y</mi>
+  </mrow>
+</math>.<a class="rfn" href="#fn-0008-2" id="fr-0008-2" aria-label="Note 2"><sup>2</sup></a> 
+For example, we can compute the square root of 2 as follows.
+Suppose our initial guess is 1:
+</p>
+<pre class="example">Guess     Quotient      Average
+
+1         (2/1)  = 2    ((2 + 1)/2)  = 1.5
+
+1.5       (2/1.5)       ((1.3333 + 1.5)/2)
+            = 1.3333      = 1.4167
+
+1.4167    (2/1.4167)    ((1.4167 + 1.4118)/2) 
+            = 1.4118      = 1.4142  
+
+1.4142    ...           ...</pre>
+<p>Continuing this process, we obtain better and better approximations to the
+square root.
+</p>
+<p>Now let’s formalize the process in terms of procedures.  We start with a value
+for the radicand (the number whose square root we are trying to compute) and a
+value for the guess.  If the guess is good enough for our purposes, we are
+done; if not, we must repeat the process with an improved guess.  We write this
+basic strategy as a procedure:
+</p>
+<pre class="lisp">(define (sqrt-iter guess x)
+  (if (good-enough? guess x)
+      guess
+      (sqrt-iter (improve guess x) x)))</pre>
+<p>A guess is improved by averaging it with the quotient of the radicand and the
+old guess:
+</p>
+<pre class="lisp">(define (improve guess x)
+  (average guess (/ x guess)))</pre>
+<p>where
+</p>
+<pre class="lisp">(define (average x y) 
+  (/ (+ x y) 2))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0008-1"><p>Declarative
+and imperative descriptions are intimately related, as indeed are mathematics
+and computer science.  For instance, to say that the answer produced by a
+program is “correct” is to make a declarative statement about the program.
+There is a large amount of research aimed at establishing techniques for
+proving that programs are correct, and much of the technical difficulty of this
+subject has to do with negotiating the transition between imperative statements
+(from which programs are constructed) and declarative statements (which can be
+used to deduce things).  In a related vein, an important current area in
+programming-language design is the exploration of so-called very high-level
+languages, in which one actually programs in terms of declarative statements.
+The idea is to make interpreters sophisticated enough so that, given “what
+is” knowledge specified by the programmer, they can generate “how to”
+knowledge automatically.  This cannot be done in general, but there are
+important areas where progress has been made.  We shall revisit this idea in
+<a href="https://sarabander.github.io/sicp/html/Chapter-4.xhtml#Chapter-4" target="_blank" rel="noopener">Chapter 4</a>. <a class="rback" href="#fr-0008-1" aria-label="Back to text">↩</a></p></li><li id="fn-0008-2"><p>This square-root algorithm
+is actually a special case of Newton’s method, which is a general technique for
+finding roots of equations.  The square-root algorithm itself was developed by
+Heron of Alexandria in the first century <abbr>A.D.</abbr>  We will see how to
+express the general Newton’s method as a Lisp procedure in <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3_002e4" target="_blank" rel="noopener">1.3.4</a>. <a class="rback" href="#fr-0008-2" aria-label="Back to text">↩</a></p></li></ol></aside>

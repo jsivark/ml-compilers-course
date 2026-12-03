@@ -1,0 +1,249 @@
+<h4 class="rsec"><span id="r0043-g_t2_002e2_002e3"></span><span class="rnum">2.2.3</span> Sequences as Conventional Interfaces <span class="rpart">part 1 of 3</span></h4>
+<p>In working with compound data, we’ve stressed how data abstraction permits us
+to design programs without becoming enmeshed in the details of data
+representations, and how abstraction preserves for us the flexibility to
+experiment with alternative representations.  In this section, we introduce
+another powerful design principle for working with data structures—the use of
+
+<em>conventional interfaces</em>.
+</p>
+<p>In <a href="https://sarabander.github.io/sicp/html/1_002e3.xhtml#g_t1_002e3" target="_blank" rel="noopener">1.3</a> we saw how program abstractions, implemented as
+higher-order procedures, can capture common patterns in programs that deal with
+numerical data.  Our ability to formulate analogous operations for working with
+compound data depends crucially on the style in which we manipulate our data
+structures.  Consider, for example, the following procedure, analogous to the
+<code>count-leaves</code> procedure of <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e2" target="_blank" rel="noopener">2.2.2</a>, which takes a tree as
+argument and computes the sum of the squares of the leaves that are odd:
+</p>
+<pre class="lisp">(define (sum-odd-squares tree)
+  (cond ((null? tree) 0)
+        ((not (pair? tree))
+         (if (odd? tree) (square tree) 0))
+        (else (+ (sum-odd-squares 
+                  (car tree))
+                 (sum-odd-squares 
+                  (cdr tree))))))</pre>
+<p>On the surface, this procedure is very different from the following one, which
+constructs a list of all the even Fibonacci numbers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mtext>Fib</mtext>
+    <mo stretchy="false">(</mo>
+    <mi>k</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, where
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>k</mi>
+</math> is less than or equal to a given integer <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>:
+</p>
+<pre class="lisp">(define (even-fibs n)
+  (define (next k)
+    (if (&gt; k n)
+        nil
+        (let ((f (fib k)))
+          (if (even? f)
+              (cons f (next (+ k 1)))
+              (next (+ k 1))))))
+  (next 0))</pre>
+<p>Despite the fact that these two procedures are structurally very different, a
+more abstract description of the two computations reveals a great deal of
+similarity.  The first program
+</p>
+<ul>
+<li> enumerates the leaves of a tree;
+
+</li><li> filters them, selecting the odd ones;
+
+</li><li> squares each of the selected ones; and
+
+</li><li> accumulates the results using <code>+</code>, starting with 0.
+
+</li></ul>
+<p>The second program
+</p>
+<ul>
+<li> enumerates the integers from 0 to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>;
+
+</li><li> computes the Fibonacci number for each integer;
+
+</li><li> filters them, selecting the even ones; and
+
+</li><li> accumulates the results using <code>cons</code>,  starting with the
+empty list.
+
+</li></ul>
+<p>A signal-processing engineer would find it natural to conceptualize these
+processes in terms of signals flowing through a cascade of stages, each of
+which implements part of the program plan, as shown in <a href="#r0043-Figure-2_002e7">Figure 2.7</a>.  In
+<code>sum-odd-squares</code>, we begin with an 
+<em>enumerator</em>, which generates
+a “signal” consisting of the leaves of a given tree.  This signal is passed
+through a 
+<em>filter</em>, which eliminates all but the odd elements.  The
+resulting signal is in turn passed through a 
+<em>map</em>, which is a
+“transducer” that applies the <code>square</code> procedure to each element.  The
+output of the map is then fed to an 
+<em>accumulator</em>, which combines the
+elements using <code>+</code>, starting from an initial 0.  The plan for
+<code>even-fibs</code> is analogous.
+</p>
+<figure class="rfig" id="r0043-Figure-2_002e7"><img src="reading/sicp/fig/chap2/Fig2.7e.std.svg" alt="Figure 2.7" width="521" height="146" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 2.7:</strong> The signal-flow plans for the procedures <code>sum-odd-squares</code> (top) and <code>even-fibs</code> (bottom) reveal the commonality between the two programs.</p>
+</figcaption></figure>
+<p>Unfortunately, the two procedure definitions above fail to exhibit this
+signal-flow structure.  For instance, if we examine the <code>sum-odd-squares</code>
+procedure, we find that the enumeration is implemented partly by the
+<code>null?</code> and <code>pair?</code> tests and partly by the tree-recursive structure
+of the procedure.  Similarly, the accumulation is found partly in the tests and
+partly in the addition used in the recursion.  In general, there are no
+distinct parts of either procedure that correspond to the elements in the
+signal-flow description.  Our two procedures decompose the computations in a
+different way, spreading the enumeration over the program and mingling it with
+the map, the filter, and the accumulation.  If we could organize our programs
+to make the signal-flow structure manifest in the procedures we write, this
+would increase the conceptual clarity of the resulting code.
+</p>
+<h5 class="rsub">Sequence Operations</h5>
+<p>The key to organizing programs so as to more clearly reflect the signal-flow
+structure is to concentrate on the “signals” that flow from one stage in the
+process to the next.  If we represent these signals as lists, then we can use
+list operations to implement the processing at each of the stages.  For
+instance, we can implement the mapping stages of the signal-flow diagrams using
+the <code>map</code> procedure from <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e1" target="_blank" rel="noopener">2.2.1</a>:
+</p>
+<pre class="lisp">(map square (list 1 2 3 4 5))
+<i>(1 4 9 16 25)</i></pre>
+<p>Filtering a sequence to select only those elements that satisfy a given
+predicate is accomplished by
+</p>
+<pre class="lisp">(define (filter predicate sequence)
+  (cond ((null? sequence) nil)
+        ((predicate (car sequence))
+         (cons (car sequence)
+               (filter predicate 
+                       (cdr sequence))))
+        (else  (filter predicate 
+                       (cdr sequence)))))</pre>
+<p>For example,
+</p>
+<pre class="lisp">(filter odd? (list 1 2 3 4 5))
+<i>(1 3 5)</i></pre>
+<p>Accumulations can be implemented by
+</p>
+<pre class="lisp">(define (accumulate op initial sequence)
+  (if (null? sequence)
+      initial
+      (op (car sequence)
+          (accumulate op 
+                      initial 
+                      (cdr sequence)))))
+
+(accumulate + 0 (list 1 2 3 4 5))
+<i>15</i>
+(accumulate * 1 (list 1 2 3 4 5))
+<i>120</i>
+(accumulate cons nil (list 1 2 3 4 5))
+<i>(1 2 3 4 5)</i></pre>
+<p>All that remains to implement signal-flow diagrams is to enumerate the sequence
+of elements to be processed.  For <code>even-fibs</code>, we need to generate the
+sequence of integers in a given range, which we can do as follows:
+</p>
+<pre class="lisp">(define (enumerate-interval low high)
+  (if (&gt; low high)
+      nil
+      (cons low 
+            (enumerate-interval 
+             (+ low 1) 
+             high))))
+
+(enumerate-interval 2 7)
+<i>(2 3 4 5 6 7)</i></pre>
+<p>To enumerate the leaves of a tree, we can use<a class="rfn" href="#fn-0043-1" id="fr-0043-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (enumerate-tree tree)
+  (cond ((null? tree) nil)
+        ((not (pair? tree)) (list tree))
+        (else (append 
+               (enumerate-tree (car tree))
+               (enumerate-tree (cdr tree))))))
+
+(enumerate-tree (list 1 (list 2 (list 3 4)) 5))
+<i>(1 2 3 4 5)</i></pre>
+<p>Now we can reformulate <code>sum-odd-squares</code> and <code>even-fibs</code> as in the
+signal-flow diagrams.  For <code>sum-odd-squares</code>, we enumerate the sequence of
+leaves of the tree, filter this to keep only the odd numbers in the sequence,
+square each element, and sum the results:
+</p>
+<pre class="lisp">(define (sum-odd-squares tree)
+  (accumulate 
+   +
+   0
+   (map square
+        (filter odd?
+                (enumerate-tree tree)))))</pre>
+<p>For <code>even-fibs</code>, we enumerate the integers from 0 to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>, generate the
+Fibonacci number for each of these integers, filter the resulting sequence to
+keep only the even elements, and accumulate the results into a list:
+</p>
+<pre class="lisp">(define (even-fibs n)
+  (accumulate 
+   cons
+   nil
+   (filter even?
+           (map fib
+                (enumerate-interval 0 n)))))</pre>
+<p>The value of expressing programs as sequence operations is that this helps us
+make program designs that are modular, that is, designs that are constructed by
+combining relatively independent pieces.  We can encourage modular design by
+providing a library of standard components together with a conventional
+interface for connecting the components in flexible ways.
+</p>
+<p>Modular construction is a powerful strategy for controlling complexity in
+engineering design.  In real signal-processing applications, for example,
+designers regularly build systems by cascading elements selected from
+standardized families of filters and transducers.  Similarly, sequence
+operations provide a library of standard program elements that we can mix and
+match.  For instance, we can reuse pieces from the <code>sum-odd-squares</code> and
+<code>even-fibs</code> procedures in a program that constructs a list of the squares
+of the first <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>n</mi>
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math> Fibonacci numbers:
+</p>
+<pre class="lisp">(define (list-fib-squares n)
+  (accumulate 
+   cons
+   nil
+   (map square
+        (map fib
+             (enumerate-interval 0 n)))))
+
+(list-fib-squares 10)
+<i>(0 1 1 4 9 25 64 169 441 1156 3025)</i></pre>
+<p>We can rearrange the pieces and use them in computing the product of the squares of the odd
+integers in a sequence:
+</p>
+<pre class="lisp">(define 
+  (product-of-squares-of-odd-elements
+   sequence)
+  (accumulate 
+   *
+   1
+   (map square (filter odd? sequence))))
+
+(product-of-squares-of-odd-elements 
+ (list 1 2 3 4 5))
+<i>225</i></pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0043-1"><p>This is, in fact,
+precisely the <code>fringe</code> procedure from <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e28" target="_blank" rel="noopener">Exercise 2.28</a>.  Here we’ve
+renamed it to emphasize that it is part of a family of general
+sequence-manipulation procedures. <a class="rback" href="#fr-0043-1" aria-label="Back to text">↩</a></p></li></ol></aside>

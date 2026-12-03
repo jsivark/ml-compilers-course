@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap");
 :root{
   --bg:#fbfbfa; --fg:#1b1d21; --muted:#62666e; --line:#e4e4e0; --soft:#f1f1ee; --accent:#2b59c3;
   --head:"IBM Plex Sans",system-ui,sans-serif; --body:"Source Serif 4",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
@@ -528,3 +527,101 @@ body:not(.rail-side).rail-open .rail{display:block;position:fixed;right:16px;bot
 .pstep summary:hover .sm,.pstep:has(>.pdone:hover) summary .sm,.tip summary:hover,.xd summary:hover,.sec-h:hover{color:var(--accent)}
 .pstep summary:hover::after,.tip summary:hover::after,.xd summary:hover::after,.sec-h:hover .sec-t::before{border-color:var(--accent)}
 .pdone{z-index:1}
+
+/* ---------- plain lists on content pages: a light dash, as on module pages ---------- */
+main ul:not([class]),main ul.how{list-style:none;padding-left:1.15em}
+main ul:not([class])>li,main ul.how>li{position:relative}
+main ul:not([class])>li::before,main ul.how>li::before{content:"–";position:absolute;left:-1.15em;color:var(--muted)}
+
+/* the inline contents row duplicates the side navigator on wide screens */
+.rail-side .toc{display:none!important}
+
+/* module intro: the first sentence or two large, the rest at reading size */
+.lede-more{font-size:19px;line-height:1.65;color:var(--fg);margin:-2px 0 14px}
+
+/* front page: continue where you left off */
+.cont{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:22px 0 0;padding:14px 0;border-block:1px solid var(--line);font-family:var(--ui);font-size:15px}
+.cont-l{font-size:11.5px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--label)}
+.cont a{font-family:var(--head);font-size:19px;color:var(--fg);text-decoration:none;transition:color .2s}
+.cont a:hover{color:var(--accent)}
+.cont a::after{content:" →";color:var(--accent)}
+.cont a .num{font-family:var(--ui);font-size:13px;color:var(--muted);margin-right:8px}
+.cont-w{color:var(--muted);font-size:13.5px}
+.mods a.done::after,.map a.done::after{color:var(--accent)}
+
+/* ---------- print: the reading column only, every step open ---------- */
+@media print{
+  @page{margin:18mm 16mm}
+  :root,:root[data-theme=dark]{--bg:#fff;--fg:#000;--muted:#555;--line:#ccc;--soft:#f3f3f3;--accent:#000;--label:#000;color-scheme:light}
+  html,body{background:#fff!important}
+  body{font-size:11.5pt;line-height:1.5}
+  .top,.map,.rail,.rail-fab,.toc,.pn,.art-bg,.art-cap,.mark,.search,.ptools,.pdone,.go,.htools,.sec-t,.foot,.cont,.copy,.burst,.map-btn,.menu-btn,.pv{display:none!important}
+  main.wrap,body.has-map main.wrap{max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;background:none!important}
+  .sec-body,.sec.shut .sec-body{grid-template-rows:1fr!important;opacity:1!important}
+  .sec-in{overflow:visible!important}
+  details>:not(summary){display:block!important}
+  summary{display:flex!important}
+  details::details-content{height:auto!important;content-visibility:visible!important}
+  .pstep{grid-template-columns:2em 1fr}
+  summary{break-after:avoid}
+  .pstep summary::after,.tip summary::after,.xd summary::after{display:none}
+  .pstep summary,.pstep>details>summary:hover{background:none!important;box-shadow:none!important}
+  .pstep::before{content:counter(ps);counter-increment:ps;font:10pt var(--ui);padding-top:13px}
+  ol.psteps{counter-reset:ps}
+  a{color:#000;text-decoration:underline}
+  .src a[href^="http"]::after,.deeper li>a[href^="http"]::after,ul.refs a[href^="http"]::after{content:" (" attr(href) ")";font-size:9pt;color:#555;word-break:break-all}
+  h2,h3{break-after:avoid}
+  pre{white-space:pre-wrap;break-inside:avoid}
+}
+
+/* ---------- daily reading card ---------- */
+.daily{position:relative;margin:26px 0 0;padding:22px 26px 18px;background:var(--soft);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 1px 0 var(--line),0 14px 30px -26px color-mix(in srgb,var(--fg) 60%,transparent);font-family:var(--head)}
+.d-ribbon{position:absolute;top:-1px;right:26px;width:18px;height:34px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);transition:height .35s var(--ease)}
+.daily.read .d-ribbon{height:46px}
+.d-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding-right:34px;font-family:var(--ui)}
+.d-k{font-family:var(--ui);font-size:11.5px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--label)}
+.d-day{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.d-streak{display:inline-flex;gap:4px;margin-left:auto;align-self:center}
+.d-streak i{width:7px;height:7px;border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));transition:background-color .3s}
+.d-streak i.on{background:var(--accent);border-color:var(--accent)}
+.d-src{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-family:var(--ui);font-size:13px;color:var(--muted)}
+.d-lam{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font:italic 500 16px/1 var(--head);transform:rotate(-8deg)}
+.d-t{margin:6px 0 10px;font-size:25px;font-weight:500;line-height:1.25}
+.d-body{position:relative;max-height:9.5em;overflow:hidden;font-size:18px;line-height:1.62;transition:max-height .45s var(--ease)}
+.d-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4.5em;background:linear-gradient(transparent,var(--soft));pointer-events:none;transition:opacity .3s}
+.daily.open .d-body{max-height:none}
+.daily.open .d-body::after{opacity:0}
+.d-body h4.rsec{font-size:19px;font-weight:600;margin:18px 0 8px}
+.d-body h4.rsec:first-child{display:none}
+.d-body .rnum{font-family:var(--ui);font-size:13px;font-weight:500;color:var(--label);margin-right:8px}
+.d-body .rpart{font-family:var(--ui);font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
+.d-body p{margin:0 0 12px}
+.d-body pre,.d-body pre.lisp{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:14px;white-space:pre;overflow-x:auto}
+.d-body blockquote{margin:12px 0;padding-left:16px;border-left:1px solid var(--accent);font-style:italic}
+.d-body img{display:block;max-width:100%;height:auto;margin:14px auto;background:#fff;border-radius:4px;padding:6px}
+.d-body math{font-size:1.05em}
+.d-body .rnotes{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--line);font-size:15px;line-height:1.5;color:var(--muted)}
+.d-body .rnotes ol{padding-left:1.3em;margin:0}
+.d-body .rnotes li{margin:0 0 8px}
+.d-body a.rfn{text-decoration:none}
+.d-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;font-family:var(--ui);font-size:14px}
+.d-more{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer}
+.d-more:hover{text-decoration:underline;text-underline-offset:3px}
+.d-done{margin-left:auto;font:inherit;font-weight:500;color:var(--bg);background:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:6px 16px;cursor:pointer;transition:background-color .2s,color .2s,transform .15s}
+.d-done:hover{filter:brightness(1.08)}
+.d-done:active{transform:scale(.97)}
+.daily.read .d-done{background:none;color:var(--accent)}
+.d-note{flex-basis:100%;text-align:right;font-size:12.5px;color:var(--muted);min-height:0}
+.d-note:empty{display:none}
+.d-feyn{display:grid;gap:4px;margin-top:16px;padding-top:14px;border-top:1px dashed color-mix(in srgb,var(--accent) 30%,var(--line))}
+.d-fa{font-size:18px;color:var(--fg);text-decoration:none;transition:color .2s}
+.d-fa:hover{color:var(--accent)}
+.d-fl{display:flex;align-items:center;gap:8px;font-family:var(--ui);font-size:13.5px;color:var(--muted);cursor:pointer}
+.d-fl input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.d-fn{font-family:var(--ui);font-size:12px;color:var(--muted)}
+.d-lic{margin:14px 0 0;font-family:var(--ui);font-size:11.5px;line-height:1.5;color:var(--muted)}
+.d-lic a{color:var(--muted)}
+.d-fin{margin:0;font-size:18px}
+@media (max-width:620px){.daily{padding:18px 16px 14px;border-radius:8px}.d-ribbon{right:16px}.d-t{font-size:22px}.d-body{font-size:17px}.d-streak{margin-left:0}}
+@media print{.daily{display:none!important}}

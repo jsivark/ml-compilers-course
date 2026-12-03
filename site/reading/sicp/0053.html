@@ -1,0 +1,186 @@
+<h4 class="rsec"><span class="rnum">2.3.3</span> Example: Representing Sets <span class="rpart">part 1 of 3</span></h4>
+<p>In the previous examples we built representations for two kinds of compound
+data objects: rational numbers and algebraic expressions.  In one of these
+examples we had the choice of simplifying (reducing) the expressions at either
+construction time or selection time, but other than that the choice of a
+representation for these structures in terms of lists was straightforward. When
+we turn to the representation of sets, the choice of a representation is not so
+obvious.  Indeed, there are a number of possible representations, and they
+differ significantly from one another in several ways.
+</p>
+<p>Informally, a set is simply a collection of distinct objects.  To give a more
+precise definition we can employ the method of data abstraction.  That is, we
+define “set” by specifying the operations that are to be used on sets.  These
+are <code>union-set</code>, <code>intersection-set</code>, <code>element-of-set?</code>, and
+<code>adjoin-set</code>.  <code>Element-of-set?</code> is a predicate that determines
+whether a given element is a member of a set.  <code>Adjoin-set</code> takes an
+object and a set as arguments and returns a set that contains the elements of
+the original set and also the adjoined element.  <code>Union-set</code> computes the
+union of two sets, which is the set containing each element that appears in
+either argument.  <code>Intersection-set</code> computes the intersection of two
+sets, which is the set containing only elements that appear in both arguments.
+From the viewpoint of data abstraction, we are free to design any
+representation that implements these operations in a way consistent with the
+interpretations given above.<a class="rfn" href="#fn-0053-1" id="fr-0053-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<h5 class="rsub">Sets as unordered lists</h5>
+<p>One way to represent a set is as a list of its elements in which no element
+appears more than once.  The empty set is represented by the empty list.  In
+this representation, <code>element-of-set?</code> is similar to the procedure
+<code>memq</code> of <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e1" target="_blank" rel="noopener">2.3.1</a>.  It uses <code>equal?</code>  instead of
+<code>eq?</code> so that the set elements need not be symbols:
+</p>
+<pre class="lisp">(define (element-of-set? x set)
+  (cond ((null? set) false)
+        ((equal? x (car set)) true)
+        (else (element-of-set? x (cdr set)))))</pre>
+<p>Using this, we can write <code>adjoin-set</code>.  If the object to be adjoined is
+already in the set, we just return the set.  Otherwise, we use <code>cons</code> to
+add the object to the list that represents the set:
+</p>
+<pre class="lisp">(define (adjoin-set x set)
+  (if (element-of-set? x set)
+      set
+      (cons x set)))</pre>
+<p>For <code>intersection-set</code> we can use a recursive strategy.  If we know how to
+form the intersection of <code>set2</code> and the <code>cdr</code> of <code>set1</code>, we only
+need to decide whether to include the <code>car</code> of <code>set1</code> in this.  But
+this depends on whether <code>(car set1)</code> is also in <code>set2</code>.  Here is the
+resulting procedure:
+</p>
+<pre class="lisp">(define (intersection-set set1 set2)
+  (cond ((or (null? set1) (null? set2)) 
+         '())
+        ((element-of-set? (car set1) set2)
+         (cons (car set1)
+               (intersection-set (cdr set1) 
+                                 set2)))
+        (else (intersection-set (cdr set1) 
+                                set2))))</pre>
+<p>In designing a representation, one of the issues we should be concerned with is
+efficiency.  Consider the number of steps required by our set operations.
+Since they all use <code>element-of-set?</code>, the speed of this operation has a
+major impact on the efficiency of the set implementation as a whole.  Now, in
+order to check whether an object is a member of a set, <code>element-of-set?</code>
+may have to scan the entire set. (In the worst case, the object turns out not
+to be in the set.)  Hence, if the set has <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> elements,
+<code>element-of-set?</code>  might take up to <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math> steps.  Thus, the number of
+steps required grows as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  The number of steps required by
+<code>adjoin-set</code>, which uses this operation, also grows as <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <mi>n</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.
+For <code>intersection-set</code>, which does an <code>element-of-set?</code> check for
+each element of <code>set1</code>, the number of steps required grows as the product
+of the sizes of the sets involved, or <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi mathvariant="normal">Θ</mi>
+    <mo stretchy="false">(</mo>
+    <msup>
+      <mi>n</mi>
+      <mn>2</mn>
+    </msup>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> for two sets of size
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>n</mi>
+</math>.  The same will be true of <code>union-set</code>.
+</p>
+<blockquote>
+<p><strong>Exercise 2.59:</strong> Implement the <code>union-set</code>
+operation for the unordered-list representation of sets.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.60:</strong> We specified that a set would be
+represented as a list with no duplicates.  Now suppose we allow duplicates.
+For instance, the set <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>2</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math> could be represented as the list <code>(2 3 2 1
+3 2 2)</code>.  Design procedures <code>element-of-set?</code>, <code>adjoin-set</code>,
+<code>union-set</code>, and <code>intersection-set</code> that operate on this
+representation.  How does the efficiency of each compare with the corresponding
+procedure for the non-duplicate representation?  Are there applications for
+which you would use this representation in preference to the non-duplicate one?
+</p></blockquote>
+<h5 class="rsub">Sets as ordered lists</h5>
+<p>One way to speed up our set operations is to change the representation so that
+the set elements are listed in increasing order.  To do this, we need some way
+to compare two objects so that we can say which is bigger.  For example, we
+could compare symbols lexicographically, or we could agree on some method for
+assigning a unique number to an object and then compare the elements by
+comparing the corresponding numbers.  To keep our discussion simple, we will
+consider only the case where the set elements are numbers, so that we can
+compare elements using <code>&gt;</code> and <code>&lt;</code>.  We will represent a set of
+numbers by listing its elements in increasing order.  Whereas our first
+representation above allowed us to represent the set <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo fence="false" stretchy="false">{</mo>
+    <mn>1</mn>
+    <mo>,</mo>
+    <mn>3</mn>
+    <mo>,</mo>
+    <mn>6</mn>
+    <mo>,</mo>
+    <mn>10</mn>
+    <mo fence="false" stretchy="false">}</mo>
+  </mrow>
+</math> by listing
+the elements in any order, our new representation allows only the list <code>(1
+3 6 10)</code>.
+</p>
+<p>One advantage of ordering shows up in <code>element-of-set?</code>: In checking for
+the presence of an item, we no longer have to scan the entire set.  If we reach
+a set element that is larger than the item we are looking for, then we know
+that the item is not in the set:
+</p>
+<pre class="lisp">(define (element-of-set? x set)
+  (cond ((null? set) false)
+        ((= x (car set)) true)
+        ((&lt; x (car set)) false)
+        (else (element-of-set? x (cdr set)))))</pre>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0053-1"><p>If we want to be more formal, we can
+specify “consistent with the interpretations given above” to mean that the
+operations satisfy a collection of rules such as these:
+</p>
+<ul>
+<li> For any set <code>S</code> and any object <code>x</code>,
+<code>(element-of-set? x (adjoin-set x S))</code>
+is true (informally: “Adjoining an object to a
+set produces a set that contains the object”).
+
+</li><li> For any sets <code>S</code> and <code>T</code> and any object <code>x</code>,
+<code>(element-of-set? x (union-set S T))</code>
+is equal to
+<code>(or (element-of-set? x S) (element-of-set? x T))</code>
+(informally: “The elements of <code>(union S T)</code> are the elements that
+are in <code>S</code> or in <code>T</code>”).
+
+</li><li> For any object <code>x</code>,
+<code>(element-of-set? x '())</code>
+is false (informally: “No object is an element of the empty set”).
+
+</li></ul> <a class="rback" href="#fr-0053-1" aria-label="Back to text">↩</a></li></ol></aside>

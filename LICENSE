@@ -10,6 +10,19 @@ it, and not present it as your own work.
 Third-party material linked or quoted in the course keeps its original
 license and belongs to its authors. Not affiliated with Carnegie Mellon University.
 
+Exception — daily SICP readings (site/reading/sicp/, docs/reading/sicp/):
+these files are "Structure and Interpretation of Computer Programs" by Harold
+Abelson and Gerald Jay Sussman with Julie Sussman, from the HTML5 edition by
+Andres Raba (https://github.com/sarabander/sicp), licensed under Creative
+Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+Changes: split into daily parts, footnotes renumbered per part, markup
+simplified, figures converted to <img>. These adapted files are shared under
+CC BY-SA 4.0, not CC BY 4.0.
+
+The Feynman Lectures on Physics are not copied here: the daily card only
+links to chapters on https://www.feynmanlectures.caltech.edu/ (© Caltech).
+
 ------------------------------------------------------------------------
 Code (tools/, site/*.py, site/*.js, run_tests.py) — MIT License
 

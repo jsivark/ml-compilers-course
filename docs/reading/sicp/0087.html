@@ -1,0 +1,197 @@
+<h4 class="rsec"><span class="rnum">3.3.1</span> Mutable List Structure <span class="rpart">part 2 of 2</span></h4>
+<h5 class="rsub">Sharing and identity</h5>
+<p>We mentioned in <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e3" target="_blank" rel="noopener">3.1.3</a> the theoretical issues of “sameness” and
+“change” raised by the introduction of assignment.  These issues arise in
+practice when individual pairs are 
+<em>shared</em> among different data
+objects.  For example, consider the structure formed by
+</p>
+<pre class="lisp">(define x (list 'a 'b))
+(define z1 (cons x x))</pre>
+<p>As shown in <a href="#r0087-Figure-3_002e16">Figure 3.16</a>, <code>z1</code> is a pair whose <code>car</code> and
+<code>cdr</code> both point to the same pair <code>x</code>.  This sharing of <code>x</code> by
+the <code>car</code> and <code>cdr</code> of <code>z1</code> is a consequence of the
+straightforward way in which <code>cons</code> is implemented.  In general, using
+<code>cons</code> to construct lists will result in an interlinked structure of pairs
+in which many individual pairs are shared by many different structures.
+</p>
+<figure class="rfig" id="r0087-Figure-3_002e16"><img src="reading/sicp/fig/chap3/Fig3.16b.std.svg" alt="Figure 3.16" width="280" height="177" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.16:</strong> The list <code>z1</code> formed by <code>(cons x x)</code>.</p>
+</figcaption></figure>
+<p>In contrast to <a href="#r0087-Figure-3_002e16">Figure 3.16</a>, <a href="#r0087-Figure-3_002e17">Figure 3.17</a> shows the structure created
+by
+</p>
+<pre class="lisp">(define z2 
+  (cons (list 'a 'b) (list 'a 'b)))</pre>
+<figure class="rfig" id="r0087-Figure-3_002e17"><img src="reading/sicp/fig/chap3/Fig3.17b.std.svg" alt="Figure 3.17" width="428" height="162" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.17:</strong> The list <code>z2</code> formed by <code>(cons (list 'a 'b) (list 'a 'b))</code>.</p>
+</figcaption></figure>
+<p>In this structure, the pairs in the two <code>(a b)</code> lists are distinct,
+although the actual symbols are shared.<a class="rfn" href="#fn-0087-1" id="fr-0087-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>When thought of as a list, <code>z1</code> and <code>z2</code> both represent “the same”
+list, <code>((a b) a b)</code>.  In general, sharing is completely undetectable if we
+operate on lists using only <code>cons</code>, <code>car</code>, and <code>cdr</code>.  However,
+if we allow mutators on list structure, sharing becomes significant.  As an
+example of the difference that sharing can make, consider the following
+procedure, which modifies the <code>car</code> of the structure to which it is
+applied:
+</p>
+<pre class="lisp">(define (set-to-wow! x)
+  (set-car! (car x) 'wow)
+  x)</pre>
+<p>Even though <code>z1</code> and <code>z2</code> are “the same” structure, applying
+<code>set-to-wow!</code> to them yields different results.  With <code>z1</code>, altering
+the <code>car</code> also changes the <code>cdr</code>, because in <code>z1</code> the <code>car</code>
+and the <code>cdr</code> are the same pair.  With <code>z2</code>, the <code>car</code> and
+<code>cdr</code> are distinct, so <code>set-to-wow!</code> modifies only the <code>car</code>:
+</p>
+<pre class="lisp">z1
+<i>((a b) a b)</i>
+
+(set-to-wow! z1)
+<i>((wow b) wow b)</i>
+
+z2
+<i>((a b) a b)</i>
+
+(set-to-wow! z2)
+<i>((wow b) a b)</i></pre>
+<p>One way to detect sharing in list structures is to use the predicate
+<code>eq?</code>, which we introduced in <a href="https://sarabander.github.io/sicp/html/2_002e3.xhtml#g_t2_002e3_002e1" target="_blank" rel="noopener">2.3.1</a> as a way to test whether
+two symbols are equal.  More generally, <code>(eq?  x y)</code> tests whether
+<code>x</code> and <code>y</code> are the same object (that is, whether <code>x</code> and
+<code>y</code> are equal as pointers).  Thus, with <code>z1</code> and <code>z2</code> as defined
+in <a href="#r0087-Figure-3_002e16">Figure 3.16</a> and <a href="#r0087-Figure-3_002e17">Figure 3.17</a>, <code>(eq?  (car z1) (cdr
+z1))</code> is true and <code>(eq? (car z2) (cdr z2))</code> is false.
+</p>
+<p>As will be seen in the following sections, we can exploit sharing to greatly
+extend the repertoire of data structures that can be represented by pairs.  On
+the other hand, sharing can also be dangerous, since modifications made to
+structures will also affect other structures that happen to share the modified
+parts.  The mutation operations <code>set-car!</code> and <code>set-cdr!</code> should be
+used with care; unless we have a good understanding of how our data objects are
+shared, mutation can have unanticipated results.<a class="rfn" href="#fn-0087-2" id="fr-0087-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<blockquote>
+<p><strong>Exercise 3.15:</strong> Draw box-and-pointer diagrams to
+explain the effect of <code>set-to-wow!</code> on the structures <code>z1</code> and
+<code>z2</code> above.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0087-Exercise-3_002e16"></span>Exercise 3.16:</strong> Ben Bitdiddle decides to write a
+procedure to count the number of pairs in any list structure.  “It’s easy,”
+he reasons.  “The number of pairs in any structure is the number in the
+<code>car</code> plus the number in the <code>cdr</code> plus one more to count the current
+pair.”  So Ben writes the following procedure:
+</p>
+<pre class="lisp">(define (count-pairs x)
+  (if (not (pair? x))
+      0
+      (+ (count-pairs (car x))
+         (count-pairs (cdr x))
+         1)))</pre>
+
+<p>Show that this procedure is not correct.  In particular, draw box-and-pointer
+diagrams representing list structures made up of exactly three pairs for which
+Ben’s procedure would return 3; return 4; return 7; never return at all.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.17:</strong> Devise a correct version of the
+<code>count-pairs</code> procedure of <a href="#r0087-Exercise-3_002e16">Exercise 3.16</a> that returns the number of
+distinct pairs in any structure.  (Hint: Traverse the structure, maintaining an
+auxiliary data structure that is used to keep track of which pairs have already
+been counted.)
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0087-Exercise-3_002e18"></span>Exercise 3.18:</strong> Write a procedure that examines a
+list and determines whether it contains a cycle, that is, whether a program
+that tried to find the end of the list by taking successive <code>cdr</code>s would
+go into an infinite loop.  <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Exercise-3_002e13" target="_blank" rel="noopener">Exercise 3.13</a> constructed such lists.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.19:</strong> Redo <a href="#r0087-Exercise-3_002e18">Exercise 3.18</a> using an
+algorithm that takes only a constant amount of space.  (This requires a very
+clever idea.)
+</p></blockquote>
+<h5 class="rsub">Mutation is just assignment</h5>
+<p>When we introduced compound data, we observed in <a href="https://sarabander.github.io/sicp/html/2_002e1.xhtml#g_t2_002e1_002e3" target="_blank" rel="noopener">2.1.3</a> that pairs
+can be represented purely in terms of procedures:
+</p>
+<pre class="lisp">(define (cons x y)
+  (define (dispatch m)
+    (cond ((eq? m 'car) x)
+          ((eq? m 'cdr) y)
+          (else (error "Undefined 
+                 operation: CONS" m))))
+  dispatch)
+
+(define (car z) (z 'car))
+(define (cdr z) (z 'cdr))</pre>
+<p>The same observation is true for mutable data.  We can implement mutable data
+objects as procedures using assignment and local state.  For instance, we can
+extend the above pair implementation to handle <code>set-car!</code> and
+<code>set-cdr!</code> in a manner analogous to the way we implemented bank accounts
+using <code>make-account</code> in <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e1" target="_blank" rel="noopener">3.1.1</a>:
+</p>
+<pre class="lisp">(define (cons x y)
+  (define (set-x! v) (set! x v))
+  (define (set-y! v) (set! y v))
+  (define (dispatch m)
+    (cond ((eq? m 'car) x)
+          ((eq? m 'cdr) y)
+          ((eq? m 'set-car!) set-x!)
+          ((eq? m 'set-cdr!) set-y!)
+          (else (error "Undefined 
+                 operation: CONS" m))))
+  dispatch)
+
+(define (car z) (z 'car))
+(define (cdr z) (z 'cdr))
+
+(define (set-car! z new-value)
+  ((z 'set-car!) new-value)
+  z)
+
+(define (set-cdr! z new-value)
+  ((z 'set-cdr!) new-value)
+  z)</pre>
+<p>Assignment is all that is needed, theoretically, to account for the behavior of
+mutable data.  As soon as we admit <code>set!</code> to our language, we raise all
+the issues, not only of assignment, but of mutable data in general.<a class="rfn" href="#fn-0087-3" id="fr-0087-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<blockquote>
+<p><strong>Exercise 3.20:</strong> Draw environment diagrams to
+illustrate the evaluation of the sequence of expressions
+</p>
+<pre class="lisp">(define x (cons 1 2))
+(define z (cons x x))
+
+(set-car! (cdr z) 17)
+
+(car x)
+<i>17</i></pre>
+
+<p>using the procedural implementation of pairs given above.  (Compare
+<a href="https://sarabander.github.io/sicp/html/3_002e2.xhtml#Exercise-3_002e11" target="_blank" rel="noopener">Exercise 3.11</a>.)
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0087-1"><p>The two pairs are distinct
+because each call to <code>cons</code> returns a new pair.  The symbols are shared;
+in Scheme there is a unique symbol with any given name.  Since Scheme provides
+no way to mutate a symbol, this sharing is undetectable.  Note also that the
+sharing is what enables us to compare symbols using <code>eq?</code>, which simply
+checks equality of pointers. <a class="rback" href="#fr-0087-1" aria-label="Back to text">↩</a></p></li><li id="fn-0087-2"><p>The subtleties of
+dealing with sharing of mutable data objects reflect the underlying issues of
+“sameness” and “change” that were raised in <a href="https://sarabander.github.io/sicp/html/3_002e1.xhtml#g_t3_002e1_002e3" target="_blank" rel="noopener">3.1.3</a>.  We
+mentioned there that admitting change to our language requires that a compound
+object must have an “identity” that is something different from the pieces
+from which it is composed.  In Lisp, we consider this “identity” to be the
+quality that is tested by <code>eq?</code>, i.e., by equality of pointers.  Since in
+most Lisp implementations a pointer is essentially a memory address, we are
+“solving the problem” of defining the identity of objects by stipulating that
+a data object “itself” is the information stored in some particular set of
+memory locations in the computer.  This suffices for simple Lisp programs, but
+is hardly a general way to resolve the issue of “sameness” in computational
+models. <a class="rback" href="#fr-0087-2" aria-label="Back to text">↩</a></p></li><li id="fn-0087-3"><p>On
+the other hand, from the viewpoint of implementation, assignment requires us to
+modify the environment, which is itself a mutable data structure.  Thus,
+assignment and mutation are equipotent: Each can be implemented in terms of the
+other. <a class="rback" href="#fr-0087-3" aria-label="Back to text">↩</a></p></li></ol></aside>

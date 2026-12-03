@@ -1,0 +1,299 @@
+<h4 class="rsec"><span class="rnum">3.5.3</span> Exploiting the Stream Paradigm <span class="rpart">part 3 of 3</span></h4>
+<blockquote>
+<p><strong><span id="r0112-Exercise-3_002e71"></span>Exercise 3.71:</strong> Numbers that can be expressed as
+the sum of two cubes in more than one way are sometimes called
+
+<em>Ramanujan numbers</em>, in honor of the mathematician Srinivasa
+Ramanujan.<a class="rfn" href="#fn-0112-1" id="fr-0112-1" aria-label="Note 1"><sup>1</sup></a> Ordered streams of pairs provide an elegant
+solution to the problem of computing these numbers.  To find a number that can
+be written as the sum of two cubes in two different ways, we need only generate
+the stream of pairs of integers <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">(</mo>
+    <mi>i</mi>
+    <mo>,</mo>
+    <mi>j</mi>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math> weighted according to the sum
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <msup>
+      <mi>i</mi>
+      <mn>3</mn>
+    </msup>
+    <mo>+</mo>
+    <msup>
+      <mi>j</mi>
+      <mn>3</mn>
+    </msup>
+  </mrow>
+</math> (see <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e70" target="_blank" rel="noopener">Exercise 3.70</a>), then search the stream for two
+consecutive pairs with the same weight.  Write a procedure to generate the
+Ramanujan numbers.  The first such number is 1,729.  What are the next five?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.72:</strong> In a similar way to <a href="#r0112-Exercise-3_002e71">Exercise 3.71</a> 
+generate a stream of all numbers that can be written as the sum of two
+squares in three different ways (showing how they can be so written).
+</p></blockquote>
+<h5 class="rsub">Streams as signals</h5>
+<p>We began our discussion of streams by describing them as computational analogs
+of the “signals” in signal-processing systems.  In fact, we can use streams
+to model signal-processing systems in a very direct way, representing the
+values of a signal at successive time intervals as consecutive elements of a
+stream.  For instance, we can implement an 
+<em>integrator</em> or
+
+<em>summer</em> that, for an input stream <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>x</mi>
+    <mo>=</mo>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>x</mi>
+      <mi>i</mi>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>, an initial
+value <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math>, and a small increment <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>t</mi>
+  </mrow>
+</math>, accumulates the sum
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msub>
+    <mi>S</mi>
+    <mi>i</mi>
+  </msub>
+  <mspace width="thinmathspace"/>
+  <mo>=</mo>
+  <mspace width="thinmathspace"/>
+  <mi>C</mi>
+  <mo>+</mo>
+  <mrow class="MJX-TeXAtom-ORD">
+    <munderover>
+      <mo>∑</mo>
+      <mrow class="MJX-TeXAtom-ORD">
+        <mi>j</mi>
+        <mo>=</mo>
+        <mn>1</mn>
+      </mrow>
+      <mi>i</mi>
+    </munderover>
+    <msub>
+      <mi>x</mi>
+      <mi>j</mi>
+    </msub>
+    <mspace width="thinmathspace"/>
+    <mi>d</mi>
+    <mi>t</mi>
+  </mrow>
+</math>
+and returns the stream of values <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>S</mi>
+    <mo>=</mo>
+    <mo stretchy="false">(</mo>
+    <msub>
+      <mi>S</mi>
+      <mi>i</mi>
+    </msub>
+    <mo stretchy="false">)</mo>
+  </mrow>
+</math>.  The following
+<code>integral</code> procedure is reminiscent of the “implicit style” definition
+of the stream of integers (<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e2" target="_blank" rel="noopener">3.5.2</a>):
+</p>
+<pre class="lisp">(define (integral integrand initial-value dt)
+  (define int
+    (cons-stream 
+     initial-value
+     (add-streams (scale-stream integrand dt)
+                  int)))
+  int)</pre>
+<p><a href="#r0112-Figure-3_002e32">Figure 3.32</a> is a picture of a signal-processing system that corresponds
+to the <code>integral</code> procedure.  The input stream is scaled by <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>t</mi>
+  </mrow>
+</math> and
+passed through an adder, whose output is passed back through the same adder.
+The self-reference in the definition of <code>int</code> is reflected in the figure
+by the feedback loop that connects the output of the adder to one of the
+inputs.
+</p>
+<figure class="rfig" id="r0112-Figure-3_002e32"><img src="reading/sicp/fig/chap3/Fig3.32a.std.svg" alt="Figure 3.32" width="534" height="182" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.32:</strong> The <code>integral</code> procedure viewed as a signal-processing system.</p>
+</figcaption></figure>
+<blockquote>
+<p><strong><span id="r0112-Exercise-3_002e73"></span>Exercise 3.73:</strong> We can model electrical circuits
+using streams to represent the values of currents or voltages at a sequence of
+times.  For instance, suppose we have an 
+<em>RC circuit</em> consisting of a
+resistor of resistance <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>R</mi>
+</math> and a capacitor of capacitance <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math> in series.
+The voltage response <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>v</mi>
+</math> of the circuit to an injected current <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> is
+determined by the formula in <a href="#r0112-Figure-3_002e33">Figure 3.33</a>, whose structure is shown by the
+accompanying signal-flow diagram.
+</p>
+<figure class="rfig" id="r0112-Figure-3_002e33"><img src="reading/sicp/fig/chap3/Fig3.33a.std.svg" alt="Figure 3.33" width="451" height="337" loading="lazy" decoding="async"/><figcaption><p><strong>Figure 3.33:</strong> An RC circuit and the associated signal-flow diagram.</p>
+</figcaption></figure>
+
+<p>Write a procedure <code>RC</code> that models this circuit.  <code>RC</code> should take as
+inputs the values of <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>R</mi>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math>, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mi>d</mi>
+    <mi>t</mi>
+  </mrow>
+</math> and should return a procedure
+that takes as inputs a stream representing the current <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>i</mi>
+</math> and an initial
+value for the capacitor voltage <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <msub>
+    <mi>v</mi>
+    <mn>0</mn>
+  </msub>
+</math> and produces as output the stream of
+voltages <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>v</mi>
+</math>.  For example, you should be able to use <code>RC</code> to model an
+RC circuit with <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>R</mi>
+</math> = 5 ohms, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>C</mi>
+</math> = 1 farad, and a 0.5-second time step by
+evaluating <code>(define RC1 (RC 5 1 0.5))</code>.  This defines <code>RC1</code> as a
+procedure that takes a stream representing the time sequence of currents and an
+initial capacitor voltage and produces the output stream of voltages.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0112-Exercise-3_002e74"></span>Exercise 3.74:</strong> Alyssa P. Hacker is designing a
+system to process signals coming from physical sensors.  One important feature
+she wishes to produce is a signal that describes the 
+<em>zero crossings</em>
+of the input signal.  That is, the resulting signal should be <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>+</mo>
+    <mn>1</mn>
+  </mrow>
+</math> whenever the
+input signal changes from negative to positive, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math> whenever the input signal
+changes from positive to negative, and <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mn>0</mn>
+</math> otherwise.  (Assume that the sign of a
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mn>0</mn>
+</math> input is positive.)  For example, a typical input signal with its associated
+zero-crossing signal would be
+</p>
+<pre class="lisp">… 1 2 1.5 1 0.5 -0.1 -2 -3 -2 -0.5 0.2 3 4 …
+… 0 0  0  0  0   -1   0  0  0   0   1  0 0 …</pre>
+
+<p>In Alyssa’s system, the signal from the sensor is represented as a stream
+<code>sense-data</code> and the stream <code>zero-crossings</code> is the corresponding
+stream of zero crossings.  Alyssa first writes a procedure
+<code>sign-change-detector</code> that takes two values as arguments and compares the
+signs of the values to produce an appropriate <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mn>0</mn>
+</math>, <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mn>1</mn>
+</math>, or <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>−</mo>
+    <mn>1</mn>
+  </mrow>
+</math>.  She then
+constructs her zero-crossing stream as follows:
+</p>
+<pre class="lisp">(define (make-zero-crossings
+         input-stream last-value)
+  (cons-stream
+   (sign-change-detector 
+    (stream-car input-stream) 
+    last-value)
+   (make-zero-crossings 
+    (stream-cdr input-stream)
+    (stream-car input-stream))))
+
+(define zero-crossings 
+  (make-zero-crossings sense-data 0))</pre>
+
+<p>Alyssa’s boss, Eva Lu Ator, walks by and suggests that this program is
+approximately equivalent to the following one, which uses the generalized
+version of <code>stream-map</code> from <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#Exercise-3_002e50" target="_blank" rel="noopener">Exercise 3.50</a>:
+</p>
+<pre class="lisp">(define zero-crossings
+  (stream-map sign-change-detector 
+              sense-data 
+              ⟨expression⟩))</pre>
+
+<p>Complete the program by supplying the indicated <code>⟨</code><var>expression</var><code>⟩</code>.
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0112-Exercise-3_002e75"></span>Exercise 3.75:</strong> Unfortunately, Alyssa’s
+zero-crossing detector in <a href="#r0112-Exercise-3_002e74">Exercise 3.74</a> proves to be insufficient,
+because the noisy signal from the sensor leads to spurious zero crossings.  Lem
+E.  Tweakit, a hardware specialist, suggests that Alyssa smooth the signal to
+filter out the noise before extracting the zero crossings.  Alyssa takes his
+advice and decides to extract the zero crossings from the signal constructed by
+averaging each value of the sense data with the previous value.  She explains
+the problem to her assistant, Louis Reasoner, who attempts to implement the
+idea, altering Alyssa’s program as follows:
+</p>
+<pre class="lisp">(define (make-zero-crossings 
+         input-stream last-value)
+  (let ((avpt 
+         (/ (+ (stream-car input-stream) 
+               last-value) 
+            2)))
+    (cons-stream 
+     (sign-change-detector avpt last-value)
+     (make-zero-crossings 
+      (stream-cdr input-stream) avpt))))</pre>
+
+<p>This does not correctly implement Alyssa’s plan.  Find the bug that Louis has
+installed and fix it without changing the structure of the program.  (Hint: You
+will need to increase the number of arguments to <code>make-zero-crossings</code>.)
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 3.76:</strong> Eva Lu Ator has a criticism of
+Louis’s approach in <a href="#r0112-Exercise-3_002e75">Exercise 3.75</a>.  The program he wrote is not modular,
+because it intermixes the operation of smoothing with the zero-crossing
+extraction.  For example, the extractor should not have to be changed if Alyssa
+finds a better way to condition her input signal.  Help Louis by writing a
+procedure <code>smooth</code> that takes a stream as input and produces a stream in
+which each element is the average of two successive input stream elements.
+Then use <code>smooth</code> as a component to implement the zero-crossing detector
+in a more modular style.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0112-1"><p>To quote from G. H. Hardy’s obituary of Ramanujan (<a href="https://sarabander.github.io/sicp/html/References.xhtml#Hardy-1921" target="_blank" rel="noopener">Hardy 1921</a>): 
+“It was Mr. Littlewood (I believe) who remarked that ‘every positive
+integer was one of his friends.’  I remember once going to see him when he was
+lying ill at Putney.  I had ridden in taxi-cab No. 1729, and remarked that the
+number seemed to me a rather dull one, and that I hoped it was not an
+unfavorable omen.  ‘No,’ he replied, ‘it is a very interesting number; it is
+the smallest number expressible as the sum of two cubes in two different ways.’
+” The trick of using weighted pairs to generate the Ramanujan numbers was
+shown to us by Charles Leiserson. <a class="rback" href="#fr-0112-1" aria-label="Back to text">↩</a></p></li></ol></aside>

@@ -1,0 +1,122 @@
+<h4 class="rsec"><span class="rnum">2.2.2</span> Hierarchical Structures <span class="rpart">part 2 of 2</span></h4>
+<blockquote>
+<p><strong>Exercise 2.29:</strong> A binary mobile consists of two
+branches, a left branch and a right branch.  Each branch is a rod of a certain
+length, from which hangs either a weight or another binary mobile.  We can
+represent a binary mobile using compound data by constructing it from two
+branches (for example, using <code>list</code>):
+</p>
+<pre class="lisp">(define (make-mobile left right)
+  (list left right))</pre>
+
+<p>A branch is constructed from a <code>length</code> (which must be a number) together
+with a <code>structure</code>, which may be either a number (representing a simple
+weight) or another mobile:
+</p>
+<pre class="lisp">(define (make-branch length structure)
+  (list length structure))</pre>
+
+<ol>
+<li> Write the corresponding selectors <code>left-branch</code> and <code>right-branch</code>,
+which return the branches of a mobile, and <code>branch-length</code> and
+<code>branch-structure</code>, which return the components of a branch.
+
+</li><li> Using your selectors, define a procedure <code>total-weight</code> that returns the
+total weight of a mobile.
+
+</li><li> A mobile is said to be 
+<em>balanced</em> if the torque applied by its top-left
+branch is equal to that applied by its top-right branch (that is, if the length
+of the left rod multiplied by the weight hanging from that rod is equal to the
+corresponding product for the right side) and if each of the submobiles hanging
+off its branches is balanced. Design a predicate that tests whether a binary
+mobile is balanced.
+
+</li><li> Suppose we change the representation of mobiles so that the constructors are
+
+<pre class="lisp">(define (make-mobile left right)
+  (cons left right))
+
+(define (make-branch length structure)
+  (cons length structure))</pre>
+
+<p>How much do you need to change your programs to convert to the new
+representation?
+</p>
+</li></ol>
+</blockquote>
+<h5 class="rsub">Mapping over trees</h5>
+<p>Just as <code>map</code> is a powerful abstraction for dealing with sequences,
+<code>map</code> together with recursion is a powerful abstraction for dealing with
+trees.  For instance, the <code>scale-tree</code> procedure, analogous to
+<code>scale-list</code> of <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e1" target="_blank" rel="noopener">2.2.1</a>, takes as arguments a numeric factor
+and a tree whose leaves are numbers.  It returns a tree of the same shape,
+where each number is multiplied by the factor.  The recursive plan for
+<code>scale-tree</code> is similar to the one for <code>count-leaves</code>:
+</p>
+<pre class="lisp">(define (scale-tree tree factor)
+  (cond ((null? tree) nil)
+        ((not (pair? tree)) 
+         (* tree factor))
+        (else
+         (cons (scale-tree (car tree) 
+                           factor)
+               (scale-tree (cdr tree) 
+                           factor)))))
+
+(scale-tree (list 1 
+                  (list 2 (list 3 4) 5) 
+                  (list 6 7))
+            10)
+
+<i>(10 (20 (30 40) 50) (60 70))</i></pre>
+<p>Another way to implement <code>scale-tree</code> is to regard the tree as a sequence
+of sub-trees and use <code>map</code>.  We map over the sequence, scaling each
+sub-tree in turn, and return the list of results.  In the base case, where the
+tree is a leaf, we simply multiply by the factor:
+</p>
+<pre class="lisp">(define (scale-tree tree factor)
+  (map (lambda (sub-tree)
+         (if (pair? sub-tree)
+             (scale-tree sub-tree factor)
+             (* sub-tree factor)))
+       tree))</pre>
+<p>Many tree operations can be implemented by similar combinations of sequence
+operations and recursion.
+</p>
+<blockquote>
+<p><strong><span id="r0042-Exercise-2_002e30"></span>Exercise 2.30:</strong> Define a procedure
+<code>square-tree</code> analogous to the <code>square-list</code> procedure of
+<a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#Exercise-2_002e21" target="_blank" rel="noopener">Exercise 2.21</a>.  That is, <code>square-tree</code> should behave as follows:
+</p>
+<pre class="lisp">(square-tree
+ (list 1
+       (list 2 (list 3 4) 5)
+       (list 6 7)))
+<i>(1 (4 (9 16) 25) (36 49))</i></pre>
+
+<p>Define <code>square-tree</code> both directly (i.e., without using any higher-order
+procedures) and also by using <code>map</code> and recursion.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 2.31:</strong> Abstract your answer to
+<a href="#r0042-Exercise-2_002e30">Exercise 2.30</a> to produce a procedure <code>tree-map</code> with the property
+that <code>square-tree</code> could be defined as
+</p>
+<pre class="lisp">(define (square-tree tree) 
+  (tree-map square tree))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 2.32:</strong> We can represent a set as a list
+of distinct elements, and we can represent the set of all subsets of the set as
+a list of lists.  For example, if the set is <code>(1 2 3)</code>, then the set of
+all subsets is <code>(() (3) (2) (2 3) (1) (1 3) (1 2) (1 2 3))</code>.  Complete the
+following definition of a procedure that generates the set of subsets of a set
+and give a clear explanation of why it works:
+</p>
+<pre class="lisp">(define (subsets s)
+  (if (null? s)
+      (list nil)
+      (let ((rest (subsets (cdr s))))
+        (append rest (map ⟨??⟩ rest)))))</pre>
+</blockquote>

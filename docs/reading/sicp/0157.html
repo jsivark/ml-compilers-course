@@ -1,0 +1,228 @@
+<h4 class="rsec"><span class="rnum">4.4.4</span> Implementing the Query System <span class="rpart">part 5 of 6</span></h4>
+<span id="r0157-g_t4_002e4_002e4_002e6"></span>
+<h5 class="rsub">4.4.4.6 Stream Operations</h5>
+<p>The query system uses a few stream operations that were not presented in
+<a href="https://sarabander.github.io/sicp/html/Chapter-3.xhtml#Chapter-3" target="_blank" rel="noopener">Chapter 3</a>.
+</p>
+<p><code>Stream-append-delayed</code> and <code>interleave-delayed</code> are just like
+<code>stream-append</code> and <code>interleave</code> (<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e3" target="_blank" rel="noopener">3.5.3</a>), except that
+they take a delayed argument (like the <code>integral</code> procedure in 
+<a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e4" target="_blank" rel="noopener">3.5.4</a>).  This postpones looping in some cases (see <a href="#r0157-Exercise-4_002e71">Exercise 4.71</a>).
+</p>
+<pre class="lisp">(define (stream-append-delayed s1 delayed-s2)
+  (if (stream-null? s1)
+      (force delayed-s2)
+      (cons-stream
+       (stream-car s1)
+       (stream-append-delayed (stream-cdr s1)
+                              delayed-s2))))
+
+(define (interleave-delayed s1 delayed-s2)
+  (if (stream-null? s1)
+      (force delayed-s2)
+      (cons-stream
+       (stream-car s1)
+       (interleave-delayed 
+        (force delayed-s2)
+        (delay (stream-cdr s1))))))</pre>
+<p><code>Stream-flatmap</code>, which is used throughout the query evaluator to map a
+procedure over a stream of frames and combine the resulting streams of frames,
+is the stream analog of the <code>flatmap</code> procedure introduced for ordinary
+lists in <a href="https://sarabander.github.io/sicp/html/2_002e2.xhtml#g_t2_002e2_002e3" target="_blank" rel="noopener">2.2.3</a>.  Unlike ordinary <code>flatmap</code>, however, we
+accumulate the streams with an interleaving process, rather than simply
+appending them (see <a href="#r0157-Exercise-4_002e72">Exercise 4.72</a> and <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#Exercise-4_002e73" target="_blank" rel="noopener">Exercise 4.73</a>).
+</p>
+<pre class="lisp">(define (stream-flatmap proc s)
+  (flatten-stream (stream-map proc s)))
+
+(define (flatten-stream stream)
+  (if (stream-null? stream)
+      the-empty-stream
+      (interleave-delayed
+       (stream-car stream)
+       (delay (flatten-stream
+               (stream-cdr stream))))))</pre>
+<p>The evaluator also uses the following simple procedure to generate a stream
+consisting of a single element:
+</p>
+<pre class="lisp">(define (singleton-stream x)
+  (cons-stream x the-empty-stream))</pre>
+<span id="r0157-g_t4_002e4_002e4_002e7"></span>
+<h5 class="rsub">4.4.4.7 Query Syntax Procedures</h5>
+<p><code>Type</code> and <code>contents</code>, used by <code>qeval</code> (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e2" target="_blank" rel="noopener">4.4.4.2</a>),
+specify that a special form is identified by the symbol in its <code>car</code>.
+They are the same as the <code>type-tag</code> and <code>contents</code> procedures in
+<a href="https://sarabander.github.io/sicp/html/2_002e4.xhtml#g_t2_002e4_002e2" target="_blank" rel="noopener">2.4.2</a>, except for the error message.
+</p>
+<pre class="lisp">(define (type exp)
+  (if (pair? exp)
+      (car exp)
+      (error "Unknown expression TYPE"
+             exp)))
+
+(define (contents exp)
+  (if (pair? exp)
+      (cdr exp)
+      (error "Unknown expression CONTENTS"
+             exp)))</pre>
+<p>The following procedures, used by <code>query-driver-loop</code> (in 
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e1" target="_blank" rel="noopener">4.4.4.1</a>), specify that rules and assertions are added to the data base by
+expressions of the form <code>(assert! ⟨<var>rule-or-assertion</var>⟩)</code>:
+</p>
+<pre class="lisp">(define (assertion-to-be-added? exp)
+  (eq? (type exp) 'assert!))
+
+(define (add-assertion-body exp)
+  (car (contents exp)))</pre>
+<p>Here are the syntax definitions for the <code>and</code>, <code>or</code>, <code>not</code>, and
+<code>lisp-value</code> special forms (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e2" target="_blank" rel="noopener">4.4.4.2</a>):
+</p>
+<pre class="lisp">(define (empty-conjunction? exps) (null? exps))
+(define (first-conjunct exps) (car exps))
+(define (rest-conjuncts exps) (cdr exps))
+(define (empty-disjunction? exps) (null? exps))
+(define (first-disjunct exps) (car exps))
+(define (rest-disjuncts exps) (cdr exps))
+(define (negated-query exps) (car exps))
+(define (predicate exps) (car exps))
+(define (args exps) (cdr exps))</pre>
+<p>The following three procedures define the syntax of rules:
+</p>
+<pre class="lisp">(define (rule? statement)
+  (tagged-list? statement 'rule))
+
+(define (conclusion rule) (cadr rule))
+
+(define (rule-body rule)
+  (if (null? (cddr rule))
+      '(always-true)
+      (caddr rule)))</pre>
+<p><code>Query-driver-loop</code> (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e1" target="_blank" rel="noopener">4.4.4.1</a>) calls
+<code>query-syntax-process</code> to transform pattern variables in the expression,
+which have the form <code>?symbol</code>, into the internal format <code>(? symbol)</code>.
+That is to say, a pattern such as <code>(job ?x ?y)</code> is actually represented
+internally by the system as <code>(job (? x) (? y))</code>.  This increases the
+efficiency of query processing, since it means that the system can check to see
+if an expression is a pattern variable by checking whether the <code>car</code> of
+the expression is the symbol <code>?</code>, rather than having to extract characters
+from the symbol.  The syntax transformation is accomplished by the following
+procedure:<a class="rfn" href="#fn-0157-1" id="fr-0157-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<pre class="lisp">(define (query-syntax-process exp)
+  (map-over-symbols expand-question-mark exp))
+
+(define (map-over-symbols proc exp)
+  (cond ((pair? exp)
+         (cons (map-over-symbols 
+                proc (car exp))
+               (map-over-symbols 
+                proc (cdr exp))))
+        ((symbol? exp) (proc exp))
+        (else exp)))
+
+(define (expand-question-mark symbol)
+  (let ((chars (symbol-&gt;string symbol)))
+    (if (string=? (substring chars 0 1) "?")
+        (list '? (string-&gt;symbol
+                  (substring
+                   chars 
+                   1 
+                   (string-length chars))))
+        symbol)))</pre>
+<p>Once the variables are transformed in this way, the variables in a pattern are
+lists starting with <code>?</code>, and the constant symbols (which need to be
+recognized for data-base indexing, <a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e5" target="_blank" rel="noopener">4.4.4.5</a>) are just the symbols.
+</p>
+<pre class="lisp">(define (var? exp) (tagged-list? exp '?))
+(define (constant-symbol? exp) (symbol? exp))</pre>
+<p>Unique variables are constructed during rule application (in 
+<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e4" target="_blank" rel="noopener">4.4.4.4</a>) by means of the following procedures.  The unique identifier for
+a rule application is a number, which is incremented each time a rule is
+applied.
+</p>
+<pre class="lisp">(define rule-counter 0)
+
+(define (new-rule-application-id)
+  (set! rule-counter (+ 1 rule-counter))
+  rule-counter)
+
+(define (make-new-variable 
+         var rule-application-id)
+  (cons '? (cons rule-application-id
+                 (cdr var))))</pre>
+<p>When <code>query-driver-loop</code> instantiates the query to print the answer, it
+converts any unbound pattern variables back to the right form for printing,
+using
+</p>
+<pre class="lisp">(define (contract-question-mark variable)
+  (string-&gt;symbol
+   (string-append "?"
+     (if (number? (cadr variable))
+         (string-append
+          (symbol-&gt;string (caddr variable))
+          "-"
+          (number-&gt;string (cadr variable)))
+         (symbol-&gt;string (cadr variable))))))</pre>
+<span id="r0157-g_t4_002e4_002e4_002e8"></span>
+<h5 class="rsub">4.4.4.8 Frames and Bindings</h5>
+<p>Frames are represented as lists of bindings, which are variable-value pairs:
+</p>
+<pre class="lisp">(define (make-binding variable value)
+  (cons variable value))
+
+(define (binding-variable binding)
+  (car binding))
+
+(define (binding-value binding)
+  (cdr binding))
+
+(define (binding-in-frame variable frame)
+  (assoc variable frame))
+
+(define (extend variable value frame)
+  (cons (make-binding variable value) frame))</pre>
+<blockquote>
+<p><strong><span id="r0157-Exercise-4_002e71"></span>Exercise 4.71:</strong> Louis Reasoner wonders why the
+<code>simple-query</code> and <code>disjoin</code> procedures (<a href="https://sarabander.github.io/sicp/html/4_002e4.xhtml#g_t4_002e4_002e4_002e2" target="_blank" rel="noopener">4.4.4.2</a>) are
+implemented using explicit <code>delay</code> operations, rather than being defined
+as follows:
+</p>
+<pre class="lisp">(define (simple-query 
+         query-pattern frame-stream)
+  (stream-flatmap
+   (lambda (frame)
+     (stream-append
+      (find-assertions query-pattern frame)
+      (apply-rules query-pattern frame)))
+   frame-stream))
+
+(define (disjoin disjuncts frame-stream)
+  (if (empty-disjunction? disjuncts)
+      the-empty-stream
+      (interleave
+       (qeval (first-disjunct disjuncts)
+              frame-stream)
+       (disjoin (rest-disjuncts disjuncts)
+                frame-stream))))</pre>
+
+<p>Can you give examples of queries where these simpler definitions would lead to
+undesirable behavior?
+</p></blockquote>
+<blockquote>
+<p><strong><span id="r0157-Exercise-4_002e72"></span>Exercise 4.72:</strong> Why do <code>disjoin</code> and
+<code>stream-flatmap</code> interleave the streams rather than simply append them?
+Give examples that illustrate why interleaving works better.  (Hint: Why did we
+use <code>interleave</code> in <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e3" target="_blank" rel="noopener">3.5.3</a>?)
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0157-1"><p>Most Lisp systems give the user the ability to modify the
+ordinary <code>read</code> procedure to perform such transformations by defining
+
+<em>reader macro characters</em>.  Quoted expressions are already handled in
+this way: The reader automatically translates <code>'expression</code> into
+<code>(quote expression)</code> before the evaluator sees it.  We could arrange for
+<code>?expression</code> to be transformed into <code>(? expression)</code> in the same
+way; however, for the sake of clarity we have included the transformation
+procedure here explicitly.
+</p>
+<p><code>Expand-question-mark</code> and <code>contract-question-mark</code> use several
+procedures with <code>string</code> in their names.  These are Scheme primitives. <a class="rback" href="#fr-0157-1" aria-label="Back to text">↩</a></p></li></ol></aside>

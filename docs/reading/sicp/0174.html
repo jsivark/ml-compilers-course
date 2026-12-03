@@ -1,0 +1,183 @@
+<h4 class="rsec"><span class="rnum">5.3.1</span> Memory as Vectors <span class="rpart">part 2 of 2</span></h4>
+<p>A pointer to a number, such as <code>n4</code>, might consist of a type indicating
+numeric data together with the actual representation of the number
+4.<a class="rfn" href="#fn-0174-1" id="fr-0174-1" aria-label="Note 1"><sup>1</sup></a>  To deal with numbers that are too large to be represented in the
+fixed amount of space allocated for a single pointer, we could use a distinct
+
+<em>bignum</em> data type, for which the pointer designates a list in which
+the parts of the number are stored.<a class="rfn" href="#fn-0174-2" id="fr-0174-2" aria-label="Note 2"><sup>2</sup></a>
+</p>
+<p>A symbol might be represented as a typed pointer that designates a sequence of
+the characters that form the symbol’s printed representation.  This sequence is
+constructed by the Lisp reader when the character string is initially
+encountered in input.  Since we want two instances of a symbol to be recognized
+as the “same” symbol by <code>eq?</code> and we want <code>eq?</code> to be a simple test
+for equality of pointers, we must ensure that if the reader sees the same
+character string twice, it will use the same pointer (to the same sequence of
+characters) to represent both occurrences.  To accomplish this, the reader
+maintains a table, traditionally called the 
+<em>obarray</em>, of all the
+symbols it has ever encountered.  When the reader encounters a character string
+and is about to construct a symbol, it checks the obarray to see if it has ever
+before seen the same character string.  If it has not, it uses the characters
+to construct a new symbol (a typed pointer to a new character sequence) and
+enters this pointer in the obarray.  If the reader has seen the string before,
+it returns the symbol pointer stored in the obarray.  This process of replacing
+character strings by unique pointers is called 
+<em>interning</em> symbols.
+</p>
+<h5 class="rsub">Implementing the primitive list operations</h5>
+<p>Given the above representation scheme, we can replace each “primitive” list
+operation of a register machine with one or more primitive vector operations.
+We will use two registers, <code>the-cars</code> and <code>the-cdrs</code>, to identify the
+memory vectors, and will assume that <code>vector-ref</code> and <code>vector-set!</code>
+are available as primitive operations.  We also assume that numeric operations
+on pointers (such as incrementing a pointer, using a pair pointer to index a
+vector, or adding two numbers) use only the index portion of the typed pointer.
+</p>
+<p>For example, we can make a register machine support the instructions
+</p>
+<pre class="lisp">(assign ⟨reg₁⟩ (op car) (reg ⟨reg₂⟩))
+(assign ⟨reg₁⟩ (op cdr) (reg ⟨reg₂⟩))</pre>
+<p>if we implement these, respectively, as
+</p>
+<pre class="lisp">(assign ⟨reg₁⟩ 
+        (op vector-ref)
+        (reg the-cars)
+        (reg ⟨reg₂⟩))
+(assign ⟨reg₁⟩
+        (op vector-ref)
+        (reg the-cdrs)
+        (reg ⟨reg₂⟩))</pre>
+<p>The instructions
+</p>
+<pre class="lisp">(perform (op set-car!) (reg ⟨reg₁⟩) (reg ⟨reg₂⟩))
+(perform (op set-cdr!) (reg ⟨reg₁⟩) (reg ⟨reg₂⟩))</pre>
+<p>are implemented as
+</p>
+<pre class="lisp">(perform (op vector-set!)
+         (reg the-cars)
+         (reg ⟨reg₁⟩)
+         (reg ⟨reg₂⟩))
+(perform (op vector-set!)
+         (reg the-cdrs)
+         (reg ⟨reg₁⟩)
+         (reg ⟨reg₂⟩))</pre>
+<p><code>Cons</code> is performed by allocating an unused index and storing the
+arguments to <code>cons</code> in <code>the-cars</code> and <code>the-cdrs</code> at that indexed
+vector position.  We presume that there is a special register, <code>free</code>,
+that always holds a pair pointer containing the next available index, and that
+we can increment the index part of that pointer to find the next free
+location.<a class="rfn" href="#fn-0174-3" id="fr-0174-3" aria-label="Note 3"><sup>3</sup></a>  For example, the instruction
+</p>
+<pre class="lisp">(assign ⟨reg₁⟩
+        (op cons)
+        (reg ⟨reg₂⟩)
+        (reg ⟨reg₃⟩))</pre>
+<p>is implemented as the following sequence of vector operations:<a class="rfn" href="#fn-0174-4" id="fr-0174-4" aria-label="Note 4"><sup>4</sup></a>
+</p>
+<pre class="lisp">(perform (op vector-set!)
+         (reg the-cars)
+         (reg free)
+         (reg ⟨reg₂⟩))
+(perform (op vector-set!)
+         (reg the-cdrs)
+         (reg free)
+         (reg ⟨reg₃⟩))
+(assign ⟨reg₁⟩ (reg free))
+(assign free (op +) (reg free) (const 1))</pre>
+<p>The <code>eq?</code> operation
+</p>
+<pre class="lisp">(op eq?) (reg ⟨reg₁⟩) (reg ⟨reg₂⟩)</pre>
+<p>simply tests the equality of all fields in the registers, and predicates such
+as <code>pair?</code>, <code>null?</code>, <code>symbol?</code>, and <code>number?</code> need only
+check the type field.
+</p>
+<h5 class="rsub">Implementing stacks</h5>
+<p>Although our register machines use stacks, we need do nothing special here,
+since stacks can be modeled in terms of lists.  The stack can be a list of the
+saved values, pointed to by a special register <code>the-stack</code>.  Thus, 
+<code>(save ⟨<var>reg</var>⟩)</code> can be implemented as
+</p>
+<pre class="lisp">(assign the-stack 
+        (op cons)
+        (reg ⟨reg⟩)
+        (reg the-stack))</pre>
+<p>Similarly, <code>(restore ⟨<var>reg</var>⟩)</code> can be implemented as
+</p>
+<pre class="lisp">(assign ⟨reg⟩ (op car) (reg the-stack))
+(assign the-stack (op cdr) (reg the-stack))</pre>
+<p>and <code>(perform (op initialize-stack))</code> can be implemented as
+</p>
+<pre class="lisp">(assign the-stack (const ()))</pre>
+<p>These operations can be further expanded in terms of the vector operations
+given above.  In conventional computer architectures, however, it is usually
+advantageous to allocate the stack as a separate vector.  Then pushing and
+popping the stack can be accomplished by incrementing or decrementing an index
+into that vector.
+</p>
+<blockquote>
+<p><strong>Exercise 5.20:</strong> Draw the box-and-pointer
+representation and the memory-vector representation (as in <a href="https://sarabander.github.io/sicp/html/5_002e3.xhtml#Figure-5_002e14" target="_blank" rel="noopener">Figure 5.14</a>)
+of the list structure produced by
+</p>
+<pre class="lisp">(define x (cons 1 2))
+(define y (list x x))</pre>
+
+<p>with the <code>free</code> pointer initially <code>p1</code>.  What is the final value of
+<code>free</code>?  What pointers represent the values of <code>x</code> and <code>y</code>?
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 5.21:</strong> Implement register machines for
+the following procedures.  Assume that the list-structure memory operations are
+available as machine primitives.
+</p>
+<ol>
+<li> Recursive <code>count-leaves</code>:
+
+<pre class="lisp">(define (count-leaves tree)
+  (cond ((null? tree) 0)
+        ((not (pair? tree)) 1)
+        (else 
+         (+ (count-leaves (car tree))
+            (count-leaves (cdr tree))))))</pre>
+
+</li><li> Recursive <code>count-leaves</code> with explicit counter:
+
+<pre class="lisp">(define (count-leaves tree)
+  (define (count-iter tree n)
+    (cond ((null? tree) n)
+          ((not (pair? tree)) (+ n 1))
+          (else 
+           (count-iter 
+            (cdr tree)
+            (count-iter (car tree) 
+                        n)))))
+  (count-iter tree 0))</pre>
+</li></ol>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 5.22:</strong> <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#Exercise-3_002e12" target="_blank" rel="noopener">Exercise 3.12</a> of 
+<a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e1" target="_blank" rel="noopener">3.3.1</a> presented an <code>append</code> procedure that appends two lists to form
+a new list and an <code>append!</code> procedure that splices two lists together.
+Design a register machine to implement each of these procedures.  Assume that
+the list-structure memory operations are available as primitive operations.
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0174-1"><p>This decision on the representation of numbers determines whether
+<code>eq?</code>, which tests equality of pointers, can be used to test for equality
+of numbers.  If the pointer contains the number itself, then equal numbers will
+have the same pointer.  But if the pointer contains the index of a location
+where the number is stored, equal numbers will be guaranteed to have equal
+pointers only if we are careful never to store the same number in more than one
+location. <a class="rback" href="#fr-0174-1" aria-label="Back to text">↩</a></p></li><li id="fn-0174-2"><p>This is just like writing a number
+as a sequence of digits, except that each “digit” is a number between 0 and
+the largest number that can be stored in a single pointer. <a class="rback" href="#fr-0174-2" aria-label="Back to text">↩</a></p></li><li id="fn-0174-3"><p>There are other ways of finding free storage.  For example,
+we could link together all the unused pairs into a 
+<em>free list</em>.  Our
+free locations are consecutive (and hence can be accessed by incrementing a
+pointer) because we are using a compacting garbage collector, as we will see in
+<a href="https://sarabander.github.io/sicp/html/5_002e3.xhtml#g_t5_002e3_002e2" target="_blank" rel="noopener">5.3.2</a>. <a class="rback" href="#fr-0174-3" aria-label="Back to text">↩</a></p></li><li id="fn-0174-4"><p>This is
+essentially the implementation of <code>cons</code> in terms of <code>set-car!</code> and
+<code>set-cdr!</code>, as described in <a href="https://sarabander.github.io/sicp/html/3_002e3.xhtml#g_t3_002e3_002e1" target="_blank" rel="noopener">3.3.1</a>.  The operation
+<code>get-new-pair</code> used in that implementation is realized here by the
+<code>free</code> pointer. <a class="rback" href="#fr-0174-4" aria-label="Back to text">↩</a></p></li></ol></aside>

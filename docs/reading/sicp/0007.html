@@ -1,0 +1,399 @@
+<h4 class="rsec"><span class="rnum">1.1.6</span> Conditional Expressions and Predicates</h4>
+<p>The expressive power of the class of procedures that we can define at this
+point is very limited, because we have no way to make tests and to perform
+different operations depending on the result of a test.  For instance, we
+cannot define a procedure that computes the absolute value of a number by
+testing whether the number is positive, negative, or zero and taking different
+actions in the different cases according to the rule
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow>
+    <mo>|</mo>
+    <mrow class="MJX-TeXAtom-ORD">
+      <mi>x</mi>
+    </mrow>
+    <mo>|</mo>
+  </mrow>
+  <mspace width="thickmathspace"/>
+  <mo>=</mo>
+  <mspace width="thickmathspace"/>
+  <mrow>
+    <mo>{</mo>
+    <mtable columnalign="right left left" rowspacing="4pt" columnspacing="1em">
+      <mtr>
+        <mtd>
+          <mi>x</mi>
+        </mtd>
+        <mtd>
+          <mspace width="thickmathspace"/>
+          <mtext>if</mtext>
+        </mtd>
+        <mtd>
+          <mi>x</mi>
+          <mo>&gt;</mo>
+          <mn>0</mn>
+          <mo>,</mo>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <mn>0</mn>
+        </mtd>
+        <mtd>
+          <mspace width="thickmathspace"/>
+          <mtext>if</mtext>
+        </mtd>
+        <mtd>
+          <mi>x</mi>
+          <mo>=</mo>
+          <mn>0</mn>
+          <mo>,</mo>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <mo>−</mo>
+          <mi>x</mi>
+        </mtd>
+        <mtd>
+          <mspace width="thickmathspace"/>
+          <mtext>if</mtext>
+        </mtd>
+        <mtd>
+          <mi>x</mi>
+          <mo>&lt;</mo>
+          <mn>0.</mn>
+        </mtd>
+      </mtr>
+    </mtable>
+  </mrow>
+</math>
+
+This construct is called a 
+<em>case analysis</em>, and there is a special form
+in Lisp for notating such a case analysis.  It is called <code>cond</code> (which
+stands for “conditional”), and it is used as follows:
+</p>
+<pre class="lisp">(define (abs x)
+  (cond ((&gt; x 0) x)
+        ((= x 0) 0)
+        ((&lt; x 0) (- x))))</pre>
+<p>The general form of a conditional expression is
+</p>
+<pre class="lisp">(cond (⟨p₁⟩ ⟨e₁⟩)
+      (⟨p₂⟩ ⟨e₂⟩)
+      …
+      (⟨pₙ⟩ ⟨eₙ⟩))</pre>
+<p>consisting of the symbol <code>cond</code> followed by parenthesized pairs of
+expressions
+</p>
+<pre class="lisp">(⟨p⟩ ⟨e⟩)</pre>
+<p>called 
+<em>clauses</em>. The first expression in each pair is a
+
+<em>predicate</em>—that is, an expression whose value is interpreted as
+either true or false.<a class="rfn" href="#fn-0007-1" id="fr-0007-1" aria-label="Note 1"><sup>1</sup></a>
+</p>
+<p>Conditional expressions are evaluated as follows.  The predicate <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <msub>
+      <mi>p</mi>
+      <mn>1</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> is
+evaluated first.  If its value is false, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <msub>
+      <mi>p</mi>
+      <mn>2</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> is evaluated.  If
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <msub>
+      <mi>p</mi>
+      <mn>2</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>’s value is also false, then <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <msub>
+      <mi>p</mi>
+      <mn>3</mn>
+    </msub>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> is evaluated.  This process
+continues until a predicate is found whose value is true, in which case the
+interpreter returns the value of the corresponding 
+<em>consequent expression</em> 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>e</mi>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> of the clause as the value of the conditional expression.
+If none of the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>p</mi>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>’s is found to be true, the value of the <code>cond</code> is
+undefined.
+</p>
+<p>The word 
+<em>predicate</em> is used for procedures that return true or false,
+as well as for expressions that evaluate to true or false.  The absolute-value
+procedure <code>abs</code> makes use of the primitive predicates <code>&gt;</code>, <code>&lt;</code>,
+and <code>=</code>.<a class="rfn" href="#fn-0007-2" id="fr-0007-2" aria-label="Note 2"><sup>2</sup></a> These take two numbers as arguments and test whether the first
+number is, respectively, greater than, less than, or equal to the second
+number, returning true or false accordingly.
+</p>
+<p>Another way to write the absolute-value procedure is
+</p>
+<pre class="lisp">(define (abs x)
+  (cond ((&lt; x 0) (- x))
+        (else x)))</pre>
+<p>which could be expressed in English as “If <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> is less than zero return 
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo>−</mo>
+    <mi>x</mi>
+  </mrow>
+</math>; otherwise return <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math>.”  <code>Else</code> is a special symbol that can be
+used in place of the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>p</mi>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> in the final clause of a <code>cond</code>.  This
+causes the <code>cond</code> to return as its value the value of the corresponding
+<math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>e</mi>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math> whenever all previous clauses have been bypassed.  In fact, any
+expression that always evaluates to a true value could be used as the <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mo stretchy="false">⟨</mo>
+    <mi>p</mi>
+    <mo stretchy="false">⟩</mo>
+  </mrow>
+</math>
+here.
+</p>
+<p>Here is yet another way to write the absolute-value procedure:
+</p>
+<pre class="lisp">(define (abs x)
+  (if (&lt; x 0)
+      (- x)
+      x))</pre>
+<p>This uses the special form <code>if</code>, a restricted type of conditional that can
+be used when there are precisely two cases in the case analysis.  The general
+form of an <code>if</code> expression is
+</p>
+<pre class="lisp">(if ⟨predicate⟩ ⟨consequent⟩ ⟨alternative⟩)</pre>
+<p>To evaluate an <code>if</code> expression, the interpreter starts by evaluating the
+<code>⟨</code><var>predicate</var><code>⟩</code> part of the expression.  If the <code>⟨</code><var>predicate</var><code>⟩</code> evaluates
+to a true value, the interpreter then evaluates the <code>⟨</code><var>consequent</var><code>⟩</code> and
+returns its value.  Otherwise it evaluates the <code>⟨</code><var>alternative</var><code>⟩</code> and returns
+its value.<a class="rfn" href="#fn-0007-3" id="fr-0007-3" aria-label="Note 3"><sup>3</sup></a>
+</p>
+<p>In addition to primitive predicates such as <code>&lt;</code>, <code>=</code>, and <code>&gt;</code>,
+there are logical composition operations, which enable us to construct compound
+predicates.  The three most frequently used are these:
+</p>
+<ul>
+<li> <code>(and ⟨<var>e₁</var>⟩ … ⟨<var>eₙ</var>⟩)</code>
+
+<p>The interpreter evaluates the expressions <code>⟨</code><var>e</var><code>⟩</code> one at a time, in
+left-to-right order.  If any <code>⟨</code><var>e</var><code>⟩</code> evaluates to false, the value of the
+<code>and</code> expression is false, and the rest of the <code>⟨</code><var>e</var><code>⟩</code>’s are not
+evaluated.  If all <code>⟨</code><var>e</var><code>⟩</code>’s evaluate to true values, the value of the
+<code>and</code> expression is the value of the last one.
+</p>
+</li><li> <code>(or ⟨<var>e₁</var>⟩ … ⟨<var>eₙ</var>⟩)</code>
+
+<p>The interpreter evaluates the expressions <code>⟨</code><var>e</var><code>⟩</code> one at a time, in
+left-to-right order.  If any <code>⟨</code><var>e</var><code>⟩</code> evaluates to a true value, that value is
+returned as the value of the <code>or</code> expression, and the rest of the
+<code>⟨</code><var>e</var><code>⟩</code>’s are not evaluated.  If all <code>⟨</code><var>e</var><code>⟩</code>’s evaluate to false, the value
+of the <code>or</code> expression is false.
+</p>
+</li><li> <code>(not ⟨<var>e</var>⟩)</code>
+
+<p>The value of a <code>not</code> expression is true when the expression <code>⟨</code><var>e</var><code>⟩</code>
+evaluates to false, and false otherwise.
+</p>
+</li></ul>
+<p>Notice that <code>and</code> and <code>or</code> are special forms, not procedures, because
+the subexpressions are not necessarily all evaluated.  <code>Not</code> is an
+ordinary procedure.
+</p>
+<p>As an example of how these are used, the condition that a number <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mi>x</mi>
+</math> be in
+the range <math xmlns="http://www.w3.org/1998/Math/MathML">
+  <mn>5</mn>
+  <mo>&lt;</mo>
+  <mi>x</mi>
+  <mo>&lt;</mo>
+  <mn>10</mn>
+</math> may be expressed as
+</p>
+<pre class="lisp">(and (&gt; x 5) (&lt; x 10))</pre>
+<p>As another example, we can define a predicate to test whether one number is
+greater than or equal to another as 
+</p>
+<pre class="lisp">(define (&gt;= x y) 
+  (or (&gt; x y) (= x y)))</pre>
+<p>or alternatively as 
+</p>
+<pre class="lisp">(define (&gt;= x y) 
+  (not (&lt; x y)))</pre>
+<blockquote>
+<p><strong>Exercise 1.1:</strong> Below is a sequence of expressions.
+What is the result printed by the interpreter in response to each expression?
+Assume that the sequence is to be evaluated in the order in which it is
+presented.
+</p>
+<pre class="lisp">10
+(+ 5 3 4)
+(- 9 1)
+(/ 6 2)
+(+ (* 2 4) (- 4 6))
+(define a 3)
+(define b (+ a 1))
+(+ a b (* a b))
+(= a b)
+(if (and (&gt; b a) (&lt; b (* a b)))
+    b
+    a)
+(cond ((= a 4) 6)
+      ((= b 4) (+ 6 7 a))
+      (else 25))
+(+ 2 (if (&gt; b a) b a))
+(* (cond ((&gt; a b) a)
+         ((&lt; a b) b)
+         (else -1))
+   (+ a 1))</pre>
+</blockquote>
+<blockquote>
+<p><strong>Exercise 1.2:</strong> Translate the following expression
+into prefix form:
+
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow class="MJX-TeXAtom-ORD">
+    <mfrac>
+      <mrow>
+        <mn>5</mn>
+        <mo>+</mo>
+        <mn>4</mn>
+        <mo>+</mo>
+        <mo stretchy="false">(</mo>
+        <mn>2</mn>
+        <mo>−</mo>
+        <mo stretchy="false">(</mo>
+        <mn>3</mn>
+        <mo>−</mo>
+        <mo stretchy="false">(</mo>
+        <mn>6</mn>
+        <mo>+</mo>
+        <mfrac>
+          <mn>4</mn>
+          <mn>5</mn>
+        </mfrac>
+        <mo stretchy="false">)</mo>
+        <mo stretchy="false">)</mo>
+        <mo stretchy="false">)</mo>
+      </mrow>
+      <mrow>
+        <mn>3</mn>
+        <mo stretchy="false">(</mo>
+        <mn>6</mn>
+        <mo>−</mo>
+        <mn>2</mn>
+        <mo stretchy="false">)</mo>
+        <mo stretchy="false">(</mo>
+        <mn>2</mn>
+        <mo>−</mo>
+        <mn>7</mn>
+        <mo stretchy="false">)</mo>
+      </mrow>
+    </mfrac>
+    <mo>.</mo>
+  </mrow>
+</math>
+
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.3:</strong> Define a procedure that takes three
+numbers as arguments and returns the sum of the squares of the two larger
+numbers.
+</p></blockquote>
+<blockquote>
+<p><strong>Exercise 1.4:</strong> Observe that our model of
+evaluation allows for combinations whose operators are compound expressions.
+Use this observation to describe the behavior of the following procedure:
+</p>
+<pre class="lisp">(define (a-plus-abs-b a b)
+  ((if (&gt; b 0) + -) a b))</pre>
+</blockquote>
+<blockquote>
+<p><strong><span id="r0007-Exercise-1_002e5"></span>Exercise 1.5:</strong> Ben Bitdiddle has invented a test
+to determine whether the interpreter he is faced with is using
+applicative-order evaluation or normal-order evaluation.  He defines the
+following two procedures:
+</p>
+<pre class="lisp">(define (p) (p))
+
+(define (test x y) 
+  (if (= x 0) 
+      0 
+      y))</pre>
+
+<p>Then he evaluates the expression
+</p>
+<pre class="lisp">(test 0 (p))</pre>
+
+<p>What behavior will Ben observe with an interpreter that uses applicative-order
+evaluation?  What behavior will he observe with an interpreter that uses
+normal-order evaluation?  Explain your answer.  (Assume that the evaluation
+rule for the special form <code>if</code> is the same whether the interpreter is
+using normal or applicative order: The predicate expression is evaluated first,
+and the result determines whether to evaluate the consequent or the alternative
+expression.)
+</p></blockquote>
+<aside class="rnotes" aria-label="Notes"><ol><li id="fn-0007-1"><p>“Interpreted as either true or false” means
+this: In Scheme, there are two distinguished values that are denoted by the
+constants <code>#t</code> and <code>#f</code>.  When the interpreter checks a predicate’s
+value, it interprets <code>#f</code> as false.  Any other value is treated as true.
+(Thus, providing <code>#t</code> is logically unnecessary, but it is convenient.)  In
+this book we will use names <code>true</code> and <code>false</code>, which are associated
+with the values <code>#t</code> and <code>#f</code> respectively. <a class="rback" href="#fr-0007-1" aria-label="Back to text">↩</a></p></li><li id="fn-0007-2"><p><code>Abs</code> also uses the “minus” operator <code>-</code>,
+which, when used with a single operand, as in <code>(- x)</code>, indicates
+negation. <a class="rback" href="#fr-0007-2" aria-label="Back to text">↩</a></p></li><li id="fn-0007-3"><p>A minor difference between <code>if</code> and <code>cond</code> is
+that the <code>⟨</code><var>e</var><code>⟩</code> part of each <code>cond</code> clause may be a sequence of
+expressions.  If the corresponding <code>⟨</code><var>p</var><code>⟩</code> is found to be true, the
+expressions <code>⟨</code><var>e</var><code>⟩</code> are evaluated in sequence and the value of the final
+expression in the sequence is returned as the value of the <code>cond</code>.  In an
+<code>if</code> expression, however, the <code>⟨</code><var>consequent</var><code>⟩</code> and <code>⟨</code><var>alternative</var><code>⟩</code>
+must be single expressions. <a class="rback" href="#fr-0007-3" aria-label="Back to text">↩</a></p></li></ol></aside>

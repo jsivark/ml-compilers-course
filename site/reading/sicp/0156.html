@@ -1,0 +1,187 @@
+<h4 class="rsec"><span class="rnum">4.4.4</span> Implementing the Query System <span class="rpart">part 4 of 6</span></h4>
+<pre class="lisp">(define (extend-if-possible var val frame)
+  (let ((binding (binding-in-frame var frame)))
+    (cond (binding
+           (unify-match
+            (binding-value binding) val frame))
+          ((var? val)                   ; ***
+           (let ((binding 
+                  (binding-in-frame 
+                   val
+                   frame)))
+             (if binding
+                 (unify-match
+                  var 
+                  (binding-value binding) 
+                  frame)
+                 (extend var val frame))))
+          ((depends-on? val var frame)  ; ***
+           'failed)
+          (else (extend var val frame)))))</pre>
+<p><code>Depends-on?</code> is a predicate that tests whether an expression proposed to
+be the value of a pattern variable depends on the variable.  This must be done
+relative to the current frame because the expression may contain occurrences of
+a variable that already has a value that depends on our test variable.  The
+structure of <code>depends-on?</code> is a simple recursive tree walk in which we
+substitute for the values of variables whenever necessary.
+</p>
+<pre class="lisp">(define (depends-on? exp var frame)
+  (define (tree-walk e)
+    (cond ((var? e)
+           (if (equal? var e)
+               true
+               (let
+                 ((b (binding-in-frame 
+                      e 
+                      frame)))
+                  (if b
+                      (tree-walk 
+                       (binding-value b))
+                      false))))
+          ((pair? e)
+           (or (tree-walk (car e))
+               (tree-walk (cdr e))))
+          (else false)))
+  (tree-walk exp))</pre>
+<span id="r0156-g_t4_002e4_002e4_002e5"></span>
+<h5 class="rsub">4.4.4.5 Maintaining the Data Base</h5>
+<p>One important problem in designing logic programming languages is that of
+arranging things so that as few irrelevant data-base entries as possible will
+be examined in checking a given pattern.  In our system, in addition to storing
+all assertions in one big stream, we store all assertions whose <code>car</code>s are
+constant symbols in separate streams, in a table indexed by the symbol.  To
+fetch an assertion that may match a pattern, we first check to see if the
+<code>car</code> of the pattern is a constant symbol.  If so, we return (to be tested
+using the matcher) all the stored assertions that have the same <code>car</code>.  If
+the pattern’s <code>car</code> is not a constant symbol, we return all the stored
+assertions.  Cleverer methods could also take advantage of information in the
+frame, or try also to optimize the case where the <code>car</code> of the pattern is
+not a constant symbol.  We avoid building our criteria for indexing (using the
+<code>car</code>, handling only the case of constant symbols) into the program;
+instead we call on predicates and selectors that embody our criteria.
+</p>
+<pre class="lisp">(define THE-ASSERTIONS the-empty-stream)
+
+(define (fetch-assertions pattern frame)
+  (if (use-index? pattern)
+      (get-indexed-assertions pattern)
+      (get-all-assertions)))
+
+(define (get-all-assertions) THE-ASSERTIONS)
+
+(define (get-indexed-assertions pattern)
+  (get-stream (index-key-of pattern)
+              'assertion-stream))</pre>
+<p><code>Get-stream</code> looks up a stream in the table and returns an empty stream if
+nothing is stored there.
+</p>
+<pre class="lisp">(define (get-stream key1 key2)
+  (let ((s (get key1 key2)))
+    (if s s the-empty-stream)))</pre>
+<p>Rules are stored similarly, using the <code>car</code> of the rule conclusion.  Rule
+conclusions are arbitrary patterns, however, so they differ from assertions in
+that they can contain variables.  A pattern whose <code>car</code> is a constant
+symbol can match rules whose conclusions start with a variable as well as rules
+whose conclusions have the same <code>car</code>.  Thus, when fetching rules that
+might match a pattern whose <code>car</code> is a constant symbol we fetch all rules
+whose conclusions start with a variable as well as those whose conclusions have
+the same <code>car</code> as the pattern.  For this purpose we store all rules whose
+conclusions start with a variable in a separate stream in our table, indexed by
+the symbol <code>?</code>.
+</p>
+<pre class="lisp">(define THE-RULES the-empty-stream)
+
+(define (fetch-rules pattern frame)
+  (if (use-index? pattern)
+      (get-indexed-rules pattern)
+      (get-all-rules)))
+
+(define (get-all-rules) THE-RULES)
+
+(define (get-indexed-rules pattern)
+  (stream-append
+   (get-stream (index-key-of pattern)
+               'rule-stream)
+   (get-stream '? 'rule-stream)))</pre>
+<p><code>Add-rule-or-assertion!</code> is used by <code>query-driver-loop</code> to add
+assertions and rules to the data base.  Each item is stored in the index, if
+appropriate, and in a stream of all assertions or rules in the data base.
+</p>
+<pre class="lisp">(define (add-rule-or-assertion! assertion)
+  (if (rule? assertion)
+      (add-rule! assertion)
+      (add-assertion! assertion)))
+
+(define (add-assertion! assertion)
+  (store-assertion-in-index assertion)
+  (let ((old-assertions THE-ASSERTIONS))
+    (set! THE-ASSERTIONS
+          (cons-stream assertion 
+                       old-assertions))
+    'ok))
+
+(define (add-rule! rule)
+  (store-rule-in-index rule)
+  (let ((old-rules THE-RULES))
+    (set! THE-RULES
+          (cons-stream rule old-rules))
+    'ok))</pre>
+<p>To actually store an assertion or a rule, we check to see if it can be indexed.
+If so, we store it in the appropriate stream.
+</p>
+<pre class="lisp">(define (store-assertion-in-index assertion)
+  (if (indexable? assertion)
+      (let ((key (index-key-of assertion)))
+        (let ((current-assertion-stream
+               (get-stream 
+                key 'assertion-stream)))
+          (put key
+               'assertion-stream
+               (cons-stream 
+                assertion
+                current-assertion-stream))))))
+
+(define (store-rule-in-index rule)
+  (let ((pattern (conclusion rule)))
+    (if (indexable? pattern)
+        (let ((key (index-key-of pattern)))
+          (let ((current-rule-stream
+                 (get-stream 
+                  key 'rule-stream)))
+            (put key
+                 'rule-stream
+                 (cons-stream 
+                  rule
+                  current-rule-stream)))))))</pre>
+<p>The following procedures define how the data-base index is used.  A pattern (an
+assertion or a rule conclusion) will be stored in the table if it starts with a
+variable or a constant symbol.
+</p>
+<pre class="lisp">(define (indexable? pat)
+  (or (constant-symbol? (car pat))
+      (var? (car pat))))</pre>
+<p>The key under which a pattern is stored in the table is either <code>?</code> (if it
+starts with a variable) or the constant symbol with which it starts.
+</p>
+<pre class="lisp">(define (index-key-of pat)
+  (let ((key (car pat)))
+    (if (var? key) '? key)))</pre>
+<p>The index will be used to retrieve items that might match a pattern if the
+pattern starts with a constant symbol.
+</p>
+<pre class="lisp">(define (use-index? pat)
+  (constant-symbol? (car pat)))</pre>
+<blockquote>
+<p><strong>Exercise 4.70:</strong> What is the purpose of the
+<code>let</code> bindings in the procedures <code>add-assertion!</code> and
+<code>add-rule!</code>?  What would be wrong with the following implementation of
+<code>add-assertion!</code>?  Hint: Recall the definition of the infinite stream of
+ones in <a href="https://sarabander.github.io/sicp/html/3_002e5.xhtml#g_t3_002e5_002e2" target="_blank" rel="noopener">3.5.2</a>: <code>(define ones (cons-stream 1 ones))</code>.
+</p>
+<pre class="lisp">(define (add-assertion! assertion)
+  (store-assertion-in-index assertion)
+  (set! THE-ASSERTIONS
+        (cons-stream assertion 
+                     THE-ASSERTIONS))
+  'ok)</pre>
+</blockquote>

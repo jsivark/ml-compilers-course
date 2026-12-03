@@ -1,0 +1,131 @@
+<h4 class="rsec"><span class="rnum">5.5.5</span> An Example of Compiled Code <span class="rpart">part 1 of 3</span></h4>
+<p>Now that we have seen all the elements of the compiler, let us examine an
+example of compiled code to see how things fit together.  We will compile the
+definition of a recursive <code>factorial</code> procedure by calling <code>compile</code>:
+</p>
+<pre class="lisp">(compile
+ '(define (factorial n)
+    (if (= n 1)
+        1
+        (* (factorial (- n 1)) n)))
+ 'val
+ 'next)</pre>
+<p>We have specified that the value of the <code>define</code> expression should be
+placed in the <code>val</code> register.  We don’t care what the compiled code does
+after executing the <code>define</code>, so our choice of <code>next</code> as the linkage
+descriptor is arbitrary.
+</p>
+<p><code>Compile</code> determines that the expression is a definition, so it calls
+<code>compile-definition</code> to compile code to compute the value to be assigned
+(targeted to <code>val</code>), followed by code to install the definition, followed
+by code to put the value of the <code>define</code> (which is the symbol <code>ok</code>)
+into the target register, followed finally by the linkage code.  <code>Env</code> is
+preserved around the computation of the value, because it is needed in order to
+install the definition.  Because the linkage is <code>next</code>, there is no
+linkage code in this case.  The skeleton of the compiled code is thus
+</p>
+<pre class="lisp">⟨save env if modified by code to compute value⟩
+  ⟨compilation of definition value, 
+   target val, linkage next⟩
+  ⟨restore env if saved above⟩
+  (perform (op define-variable!)
+           (const factorial)
+           (reg val)
+           (reg env))
+  (assign val (const ok))</pre>
+<p>The expression that is to be compiled to produce the value for the variable
+<code>factorial</code> is a <code>lambda</code> expression whose value is the procedure
+that computes factorials.  <code>Compile</code> handles this by calling
+<code>compile-lambda</code>, which compiles the procedure body, labels it as a new
+entry point, and generates the instruction that will combine the procedure body
+at the new entry point with the run-time environment and assign the result to
+<code>val</code>.  The sequence then skips around the compiled procedure code, which
+is inserted at this point.  The procedure code itself begins by extending the
+procedure’s definition environment by a frame that binds the formal parameter
+<code>n</code> to the procedure argument.  Then comes the actual procedure body.
+Since this code for the value of the variable doesn’t modify the <code>env</code>
+register, the optional <code>save</code> and <code>restore</code> shown above aren’t
+generated.  (The procedure code at <code>entry2</code> isn’t executed at this point,
+so its use of <code>env</code> is irrelevant.)  Therefore, the skeleton for the
+compiled code becomes
+</p>
+<pre class="lisp">  (assign val (op make-compiled-procedure)
+              (label entry2)
+              (reg env))
+  (goto (label after-lambda1))
+entry2
+  (assign env (op compiled-procedure-env)
+              (reg proc))
+  (assign env (op extend-environment)
+              (const (n))
+              (reg argl)
+              (reg env))
+  ⟨compilation of procedure body⟩
+after-lambda1
+  (perform (op define-variable!)
+           (const factorial)
+           (reg val) (reg env))
+  (assign val (const ok))</pre>
+<p>A procedure body is always compiled (by <code>compile-lambda-body</code>) as a
+sequence with target <code>val</code> and linkage <code>return</code>.  The sequence in
+this case consists of a single <code>if</code> expression:
+</p>
+<pre class="lisp">(if (= n 1)
+    1
+    (* (factorial (- n 1)) n))</pre>
+<p><code>Compile-if</code> generates code that first computes the predicate (targeted to
+<code>val</code>), then checks the result and branches around the true branch if the
+predicate is false.  <code>Env</code> and <code>continue</code> are preserved around the
+predicate code, since they may be needed for the rest of the <code>if</code>
+expression.  Since the <code>if</code> expression is the final expression (and only
+expression) in the sequence making up the procedure body, its target is
+<code>val</code> and its linkage is <code>return</code>, so the true and false branches are
+both compiled with target <code>val</code> and linkage <code>return</code>.  (That is, the
+value of the conditional, which is the value computed by either of its
+branches, is the value of the procedure.)
+</p>
+<pre class="lisp">⟨save continue, env if modified by 
+ predicate and needed by branches⟩
+  ⟨compilation of predicate, 
+   target val, linkage next⟩
+  ⟨restore continue, env if saved above⟩
+  (test (op false?) (reg val))
+  (branch (label false-branch4))
+true-branch5
+  ⟨compilation of true branch, 
+   target val, linkage return⟩
+false-branch4
+  ⟨compilation of false branch, 
+   target val, linkage return⟩
+after-if3</pre>
+<p>The predicate <code>(= n 1)</code> is a procedure call.  This looks up the operator
+(the symbol <code>=</code>) and places this value in <code>proc</code>.  It then assembles
+the arguments <code>1</code> and the value of <code>n</code> into <code>argl</code>.  Then it
+tests whether <code>proc</code> contains a primitive or a compound procedure, and
+dispatches to a primitive branch or a compound branch accordingly.  Both
+branches resume at the <code>after-call</code> label.  The requirements to preserve
+registers around the evaluation of the operator and operands don’t result in
+any saving of registers, because in this case those evaluations don’t modify
+the registers in question.
+</p>
+<pre class="lisp">  (assign proc (op lookup-variable-value)
+               (const =) 
+               (reg env))
+  (assign val (const 1))
+  (assign argl (op list) (reg val))
+  (assign val (op lookup-variable-value)
+              (const n)
+              (reg env))
+  (assign argl (op cons) (reg val) (reg argl))
+  (test (op primitive-procedure?) (reg proc))
+  (branch (label primitive-branch17))
+compiled-branch16
+  (assign continue (label after-call15))
+  (assign val (op compiled-procedure-entry)
+              (reg proc))
+  (goto (reg val))
+primitive-branch17
+  (assign val (op apply-primitive-procedure)
+              (reg proc)
+              (reg argl))
+after-call15</pre>
