@@ -520,3 +520,11 @@ body:not(.rail-side).rail-open .rail{display:block;position:fixed;right:16px;bot
 .pbar span{background:var(--accent)}
 .bcard .build{border-left-color:var(--accent)}
 .map a.cur{box-shadow:inset 2px 0 0 var(--accent)}
+
+/* hover highlight: the row's title line gets a faint warm band and turns oxblood (open or closed) */
+.pstep summary,.tip summary,.xd summary{transition:color .2s,background-color .2s var(--ease),box-shadow .2s var(--ease)}
+.pstep>details>summary:hover,.pstep:has(>.pdone:hover)>details>summary{background:var(--soft);box-shadow:-50px 0 0 var(--soft),12px 0 0 var(--soft)}
+.tip summary:hover,.xd summary:hover{background:var(--soft);box-shadow:-12px 0 0 var(--soft),12px 0 0 var(--soft)}
+.pstep summary:hover .sm,.pstep:has(>.pdone:hover) summary .sm,.tip summary:hover,.xd summary:hover,.sec-h:hover{color:var(--accent)}
+.pstep summary:hover::after,.tip summary:hover::after,.xd summary:hover::after,.sec-h:hover .sec-t::before{border-color:var(--accent)}
+.pdone{z-index:1}
