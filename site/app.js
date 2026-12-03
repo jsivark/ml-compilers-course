@@ -15,7 +15,7 @@
     if (still && !xmas) return;
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var g = c.getContext("2d"); if (!g) return;
-    var INK = "#7a2e2a", PAPER = "#fdfcfa", GOLD = "#ffcf5a";
+    var INK = "#7a2e2a", PAPER = "#f4ecdf", GOLD = "#ffcf5a";
     var lerp = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
     function along(pts, t) { return t < .5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], t * 2 - 1); }
     var L = [[5, 5], [11, 16], [5, 27]], R = [[27, 5], [21, 16], [27, 27]];
