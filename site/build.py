@@ -176,21 +176,18 @@ KILN = {}
 
 def module_page(m, mods):
   i = m["id"]; p = part_of(i)
-  ICON = {"watch": '<path d="M8 5.5v13l10.5-6.5z"/>',
-          "read": '<path d="M4 5.5c2.6-1 5.3-1 8 .8 2.7-1.8 5.4-1.8 8-.8V19c-2.6-1-5.3-1-8 .8-2.7-1.8-5.4-1.8-8-.8zM12 6.3v13.5"/>'}
-  TERM = '<path d="M4.5 7l5 5-5 5M12 17.5h7.5"/>'
   def step(j, s):
     kind = s.get("kind", "")
     k = E(KIND.get(kind, kind).capitalize())
-    ic = ICON.get(kind, TERM)
     ss = [x for x in LEAD_SENT.split(str(s.get("detail") or "")) if x.strip()]
     d = ("" if not ss else f"<p>{E(ss[0])}</p>" if len(ss) < 3 else '<ul class="do">' + "".join(f"<li>{E(x)}</li>" for x in ss) + "</ul>")
     u = s.get("url")
-    src = (f'<p class="src"><a href="{E(u)}" target="_blank" rel="noopener">{ {"watch": "Watch", "read": "Read"}.get(kind, "Open")} <span aria-hidden="true">↗</span></a><span class="host">{E((urllib.parse.urlparse(u).hostname or "").removeprefix("www."))}</span></p>' if u else "")
+    host = E((urllib.parse.urlparse(u).hostname or "").removeprefix("www.")) if u else ""
+    src = (f'<p class="src"><a href="{E(u)}" target="_blank" rel="noopener">{ {"watch": "Watch on", "read": "Read on"}.get(kind, "Open")} {host} <span aria-hidden="true">↗</span></a></p>' if u else "")
     go = f'<a class="go" href="{E(u)}" target="_blank" rel="noopener" aria-label="Open {E(s["title"])} in a new tab">↗</a>' if u else ""
     return (f'<li class="pstep mstep" id="s{j+1}"><button class="pdone" type="button" data-k="{i}:s{j}" aria-pressed="false" aria-label="Mark step {j+1} done">'
             f'<span class="pn-num">{j+1}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'
-            f'<details><summary><span class="kchip k-{E(kind)}"><svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg>{k}</span><span class="sm">{E(s["title"])}</span>{go}</summary>'
+            f'<details><summary><span class="sm">{E(s["title"])}</span><span class="kchip k-{E(kind)}">{k}</span>{go}</summary>'
             f'<div class="pbody">{src}{d}</div></details></li>')
   steps = "".join(step(j, s) for j, s in enumerate(m["steps"]))
   nsteps = len(m["steps"])
@@ -248,7 +245,7 @@ def module_page(m, mods):
     refs = "".join(f"<li>{link(r['title'], r.get('url'))}</li>" for r in pr.get("references", []))
     facts = " · ".join(x for x in [steps_p and f"{len(steps_p)} steps", pr.get("deliverables") and f'{len(pr["deliverables"])} deliverables', rb and "graded solid / exceptional"] if x)
     proj = (f'<section class="proj" id="project"><p class="eyebrow">Portfolio project{" · " + facts if facts else ""}</p><h2>{E(pr.get("title"))}</h2>{tagh}<div class="brief">{paras(pr.get("brief"))}</div>'
-            + (f'<div class="stepper" data-burst="1"><div class="ptools"><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="{len(steps_p)}" aria-valuenow="0"><span></span></div>'
+            + (f'<div class="stepper"><div class="ptools"><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="{len(steps_p)}" aria-valuenow="0"><span></span></div>'
                f'<span class="ptxt" aria-live="polite">0 of {len(steps_p)} done</span><button class="pexp" type="button">Expand all</button></div>'
                f'<ol class="psteps">{ps}</ol><p class="pall" hidden>Every step is done. Check the deliverables and rubric below, then tag the release.</p></div>' if ps else "")
             + (f'<h3>Deliverables</h3><ul class="dgrid">{dl}</ul>' if dl else "")

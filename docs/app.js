@@ -11,7 +11,7 @@
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var g = c.getContext("2d"); if (!g) return;
-    var INK = "#24489c", PAPER = "#f6f3ec", GOLD = "#ffcf5a";
+    var INK = "#7a2e2a", PAPER = "#fdfcfa", GOLD = "#ffcf5a";
     var lerp = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
     function along(pts, t) { return t < .5 ? lerp(pts[0], pts[1], t * 2) : lerp(pts[1], pts[2], t * 2 - 1); }
     var L = [[5, 5], [11, 16], [5, 27]], R = [[27, 5], [21, 16], [27, 27]];
@@ -271,7 +271,6 @@
   (function () {
     var lists = document.querySelectorAll(".stepper"); if (!lists.length) return;
     var pdone = store.get("pdone", {});
-    var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     lists.forEach(function (box) {
       var list = box.querySelector(".psteps");
       var btns = list.querySelectorAll(".pdone"), all = list.querySelectorAll("details");
@@ -290,7 +289,6 @@
         txt.textContent = n + " of " + btns.length + " done";
         var fin = n === btns.length;
         if (note) note.hidden = !fin;
-        if (fin && fromClick && !calm && box.dataset.burst) burst(bar);
       }
       btns.forEach(function (b) {
         b.addEventListener("click", function () {
@@ -313,19 +311,6 @@
     function hash() { var m = /^#([ps]\d+)$/.exec(location.hash); if (m) { var li = document.getElementById(m[1]); if (li && li.classList.contains("pstep")) li.querySelector("details").open = true; } }
     addEventListener("hashchange", hash); hash();
 
-    function burst(el) {
-      var r = el.getBoundingClientRect(), c = document.createElement("canvas"), g = c.getContext("2d");
-      var W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1;
-      c.className = "burst"; c.width = W * dpr; c.height = H * dpr; g.scale(dpr, dpr); document.body.appendChild(c);
-      var col = getComputedStyle(el).getPropertyValue("--pc").trim() || getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
-      var ps = [], x0 = r.left + r.width, y0 = r.top + r.height / 2;
-      for (var i = 0; i < 60; i++) { var a = Math.PI * (1 + i / 60) + (i % 7) * .05, v = 3 + (i * 37 % 11) / 2;
-        ps.push({ x: x0, y: y0, vx: Math.cos(a) * v * .9, vy: Math.sin(a) * v - 2, s: 2 + i % 3, c: i % 3 ? col : "#d4a63a" }); }
-      var t0 = performance.now();
-      (function f(now) { var t = (now - t0) / 1000; g.clearRect(0, 0, W, H);
-        ps.forEach(function (p) { p.vy += .18; p.x += p.vx; p.y += p.vy; g.globalAlpha = Math.max(0, 1 - t / 1.2); g.fillStyle = p.c; g.fillRect(p.x, p.y, p.s, p.s * 1.6); });
-        if (t < 1.2) requestAnimationFrame(f); else c.remove(); })(t0);
-    }
   })();
 
   // ---------- help: filter the stuck tips ----------
@@ -343,15 +328,6 @@
       none.hidden = n > 0;
     });
   })();
-
-  // ---------- gentle reveal of cards as they scroll in ----------
-  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
-    document.querySelectorAll(".pstep,.tips .tip,.dgrid li,.rc,.deeper ul.extra li,details.xd,.ogrid li,.bcard").forEach(function (el, k) {
-      var r = el.getBoundingClientRect(); if (r.top < innerHeight) return; // already on screen: no animation
-      el.classList.add("rv"); el.style.transitionDelay = (k % 6) * 40 + "ms"; io.observe(el);
-    });
-  }
 
   // ---------- light/dark toggle ----------
   document.addEventListener("click", function (e) {
