@@ -3,12 +3,16 @@
 (function () {
   var root = document.documentElement;
   root.classList.add("js");
+  // December 2026 only: a quiet winter edition (art, snow, pine green, advent card, a star on the favicon)
+  var NOW = new Date(), xmas = NOW.getFullYear() === 2026 && NOW.getMonth() === 11;
+  if (xmas) root.classList.add("xmas");
 
   // ---------- animated favicon (Chrome/Safari draw SVG favicons as still frames) ----------
   (function () {
     var link = document.querySelector('link[rel="icon"]');
-    if (!link || /firefox/i.test(navigator.userAgent)) return; // Firefox animates the SVG itself
-    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!link || (!xmas && /firefox/i.test(navigator.userAgent))) return; // Firefox animates the SVG itself
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still && !xmas) return;
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var g = c.getContext("2d"); if (!g) return;
     var INK = "#7a2e2a", PAPER = "#fdfcfa", GOLD = "#ffcf5a";
@@ -26,9 +30,98 @@
       g.stroke();
       g.fillStyle = GOLD; [L, R].forEach(function (k) { var q = along(k, p); g.beginPath(); g.arc(q[0], q[1], 1.6, 0, 7); g.fill(); });
       g.fillStyle = PAPER; [[11, 16], [21, 16]].forEach(function (n) { g.beginPath(); g.arc(n[0], n[1], 1.6, 0, 7); g.fill(); });
+      if (xmas) { // a small gold star above the photon, gently twinkling
+        var r = 3.3 * (0.88 + 0.12 * Math.sin(now / 420)); g.fillStyle = GOLD; g.beginPath();
+        for (var k = 0; k < 10; k++) { var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; g.lineTo(16 + rr * Math.cos(a), 7.5 + rr * Math.sin(a)); }
+        g.closePath(); g.fill();
+      }
       link.href = c.toDataURL("image/png");
     }
+    if (still) { frame(500); return; }
     setInterval(function () { if (!document.hidden) frame(performance.now()); }, 80);
+  })();
+  // ---------- snowfall on every page, and stars in dark mode (December only) ----------
+  // Flakes and stars fade out over the reading column on wide screens, so text stays clear.
+  (function () {
+    if (!xmas || !window.requestAnimationFrame) return;
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var cv = document.createElement("canvas"); cv.className = "snow"; cv.setAttribute("aria-hidden", "true");
+    var g = cv.getContext("2d"); if (!g) return;
+    document.body.appendChild(cv);
+    var W = 0, H = 0, dpr = 1, flakes = [], stars = [], color = "#fff", edge = "", starc = "", dark = false, cl = 0, cr = 0;
+    function size() {
+      dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var cs = getComputedStyle(root);
+      color = cs.getPropertyValue("--snow").trim() || "#fff";
+      edge = cs.getPropertyValue("--snow-edge").trim(); if (edge === "none") edge = "";
+      starc = cs.getPropertyValue("--star").trim(); dark = !!starc && starc !== "none";
+      var col = document.querySelector("main"), r = col && col.getBoundingClientRect();
+      if (r && W >= 760 && r.width < W - 120) { cl = r.left - 8; cr = r.right + 8; } else { cl = cr = 0; }
+      var n = Math.min(110, Math.round(W / 13));
+      while (flakes.length < n) flakes.push(make(true));
+      flakes.length = n;
+      stars = [];                       // dark mode only: a sky of light stars, some with a sparkle
+      if (dark) for (var k = 0, m = Math.min(60, Math.round(W / 26)); k < m; k++)
+        stars.push({ x: Math.random() * W, y: Math.random() * H * 0.75, r: 0.7 + Math.random() * 1.2,
+                     p: Math.random() * 6.28, sp: 0.0008 + Math.random() * 0.0016, big: Math.random() < 0.25 });
+    }
+    function clear(x) { // 1 in the margins, fading to 0 over the reading column
+      if (!cr) return 1;
+      var d = Math.min(x - cl, cr - x); return d <= 0 ? 1 : Math.max(0, 1 - d / 40);
+    }
+    function star(sx, t) {
+      var k = clear(sx.x); if (!k) return;
+      var a = k * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * sx.sp + sx.p)));
+      g.shadowColor = starc; g.shadowBlur = 6;
+      g.globalAlpha = a; g.fillStyle = starc; g.beginPath(); g.arc(sx.x, sx.y, sx.r, 0, 6.29); g.fill();
+      if (sx.big) { // a thin four-point sparkle
+        var L = 4 + 4 * a; g.strokeStyle = starc; g.lineWidth = 0.8; g.globalAlpha = a * 0.85; g.beginPath();
+        g.moveTo(sx.x - L, sx.y); g.lineTo(sx.x + L, sx.y); g.moveTo(sx.x, sx.y - L); g.lineTo(sx.x, sx.y + L); g.stroke();
+      }
+      g.shadowBlur = 0;
+    }
+    function make(any) {
+      return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: 1 + Math.random() * 2,
+               v: 0.2 + Math.random() * 0.45, s: Math.random() * 6.28, w: 0.3 + Math.random() * 0.6 };
+    }
+    var last = 0;
+    function tick(t) {
+      requestAnimationFrame(tick);
+      if (document.hidden || t - last < 30) return; last = t;
+      g.clearRect(0, 0, W, H);
+      stars.forEach(function (sx) { star(sx, t); });
+      g.fillStyle = color;
+      if (edge) { g.shadowColor = edge; g.shadowBlur = 3; g.strokeStyle = edge; g.lineWidth = 0.7; } // light mode: white flakes with a warm rim and soft shadow, so they read on paper
+      flakes.forEach(function (f, i) {
+        f.y += f.v; f.s += 0.012; f.x += Math.sin(f.s) * f.w * 0.3;
+        if (f.y > H + 4) flakes[i] = f = make(false);
+        var k = clear(f.x); if (!k) return;
+        g.globalAlpha = k * (0.7 + f.r / 10); g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.29); g.fill(); if (edge) g.stroke();
+      });
+      g.shadowBlur = 0;
+    }
+    size(); addEventListener("resize", size);
+    if (window.matchMedia) { var mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", size); }
+    new MutationObserver(size).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    requestAnimationFrame(tick);
+  })();
+  // ---------- a tiny Santa cap on the "M" of the site title in the top bar, on every page (December only) ----------
+  (function () {
+    if (!xmas) return;
+    var h = document.querySelector(".top .brand"); if (!h || h.textContent.indexOf("ML Compilers") !== 0) return;
+    var t = h.firstChild; if (!t || t.nodeType !== 3) return;
+    var m = document.createElement("span"); m.className = "cap-m"; m.textContent = t.data.charAt(0);
+    t.data = t.data.slice(1); h.insertBefore(m, t);
+    var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 40 32"); svg.setAttribute("class", "scap"); svg.setAttribute("aria-hidden", "true");
+    [["path", { d: "M7 23 C9 12 16 4 26 5 C31 5.5 34 9 35 13 C31 10.5 28.5 10.5 27.5 12.5 C28.5 16 30.5 20 32 23 Z", class: "scap-r" }],
+     ["path", { d: "M12 14 C16 9 21 7 25 7.5", class: "scap-s" }],
+     ["rect", { x: 4, y: 21, width: 31, height: 7.5, rx: 3.75, class: "scap-w" }],
+     ["circle", { cx: 35.2, cy: 14.2, r: 3.4, class: "scap-w" }]].forEach(function (d) {
+      var e = document.createElementNS(NS, d[0]); for (var k in d[1]) e.setAttribute(k, d[1][k]); svg.appendChild(e);
+    });
+    m.appendChild(svg);
   })();
   var base = document.querySelector('meta[name="base"]').content; // "" or "../"
   var store = {
@@ -374,6 +467,16 @@
     }).catch(function () { box.hidden = true; });
 
     function streak() {
+      if (xmas) { // an advent row: 24 windows, opened by the days you read
+        var w = el("span", "d-streak d-advent"), nread = 0;
+        for (var n = 1; n <= 24; n++) {
+          var ds = "2026-12-" + (n < 10 ? "0" : "") + n, on = st.log.indexOf(ds) >= 0; if (on) nread++;
+          var win = el("i", (on ? "on" : "") + (ds === today ? " now" : "") + (ds > today ? " later" : "")); win.title = "December " + n + (on ? " · read" : "");
+          w.appendChild(win);
+        }
+        w.setAttribute("aria-label", "Advent: read on " + nread + " of 24 days");
+        return w;
+      }
       var w = el("span", "d-streak"); w.setAttribute("aria-label", "Days read this week");
       for (var k = 6; k >= 0; k--) {
         var d = new Date(); d.setDate(d.getDate() - k); var ds = d.toLocaleDateString("en-CA");
@@ -385,7 +488,7 @@
       box.textContent = "";
       box.appendChild(el("span", "d-ribbon")).setAttribute("aria-hidden", "true");
       var h = el("div", "d-h");
-      h.appendChild(el("span", "d-k", "Today's reading"));
+      h.appendChild(el("span", "d-k", xmas ? "Today's reading · Advent" : "Today's reading"));
       h.appendChild(el("span", "d-day", "Day " + (st.i + 1) + " of " + bk.parts.length));
       h.appendChild(streak());
       box.appendChild(h);
@@ -549,6 +652,10 @@
   function api(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function fromCleveland() {
     var pool = Math.random() < 0.35 ? "&highlight=1" : "&type=Painting";
+    if (xmas) { // winter scenes and old Christmas prints
+      var qs = ["snow", "snow", "winter", "winter", "nativity", "christmas"];
+      pool = "&q=" + qs[Math.floor(Math.random() * qs.length)] + (Math.random() < 0.5 ? "&type=Painting" : "&type=Print");
+    }
     var u = "https://openaccess-api.clevelandart.org/api/artworks/?cc0=1&has_image=1" + pool + "&fields=title,creators,creation_date,images,url,share_license_status&limit=1";
     return api(u + "&skip=0").then(function (d) {
       var n = d.info.total; if (!n) throw new Error("none");
@@ -559,15 +666,17 @@
       // skip text pages, fragments and very long or thin images (scrolls, strips) that make poor backgrounds
       var w = +o.images.web.width, h = +o.images.web.height;
       if (/\b(text|folio|fragment|leaf|calligraphy|inscription)\b/i.test(o.title) || (w && h && (w / h > 2.2 || w / h < 0.45))) throw new Error("skip");
+      if (xmas && !/snow|winter|christmas|nativity|magi|shepherds|skat|sleigh|frost|evergreen/i.test(o.title)) throw new Error("not wintry");
       if (!okUrl(o.images.web.url, "clevelandart.org") || !okUrl(o.url, "clevelandart.org")) throw new Error("bad url");
       return { title: o.title, by: (o.creators[0] && o.creators[0].description || "").replace(/\s*\(.*\)$/, ""), date: (o.creation_date || "").replace(/\s*\(.*$/, ""), img: o.images.web.url, link: o.url, src: "Cleveland Museum of Art", lic: "CC0" };
     });
   }
   var retries = 0;
   function fresh() {
-    fromCleveland().catch(fromCleveland).catch(fromCleveland).catch(fromCleveland).catch(fromCleveland).then(function (a) { a.day = today; store.set("art", a); showArt(a); }).catch(function () { if (art) showArt(art); });
+    var tries = fromCleveland(); for (var k = 0; k < (xmas ? 8 : 4); k++) tries = tries.catch(fromCleveland);
+    tries.then(function (a) { a.day = today; a.x = xmas; store.set("art", a); showArt(a); }).catch(function () { if (art) showArt(art); });
   }
-  if (art && art.day === today && art.src.indexOf("Cleveland") === 0) showArt(art);
+  if (art && art.day === today && art.src.indexOf("Cleveland") === 0 && !!art.x === xmas) showArt(art);
   else {
     fresh();
   }

@@ -625,3 +625,33 @@ main ul:not([class])>li::before,main ul.how>li::before{content:"–";position:ab
 .d-fin{margin:0;font-size:18px}
 @media (max-width:620px){.daily{padding:18px 16px 14px;border-radius:8px}.d-ribbon{right:16px}.d-t{font-size:22px}.d-body{font-size:17px}.d-streak{margin-left:0}}
 @media print{.daily{display:none!important}}
+
+/* ---------- December 2026: winter edition (app.js adds .xmas) ---------- */
+:root{--pine:#2f5242;--snow:#bea597;--snow-edge:none;--star:none}
+:root[data-theme=dark]{--pine:#8dbba1;--snow:#f3ece4;--snow-edge:none;--star:#fff8e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pine:#8dbba1;--snow:#f3ece4;--snow-edge:none;--star:#fff8e6}}
+.snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.xmas .pstep.done .pdone,.xmas .callout.ready input:checked{background:var(--pine);border-color:var(--pine)}
+.xmas .mark.on{background:var(--pine);color:var(--bg)}
+.xmas .pbar span{background:var(--pine)}
+.xmas .mods a.done::after,.xmas .map a.done::after{color:var(--pine)}
+.xmas .daily.read .d-done{color:var(--pine);border-color:var(--pine)}
+.xmas .d-fl input{accent-color:var(--pine)}
+.d-advent{gap:3px;flex-wrap:wrap;max-width:100%}
+.d-advent i{width:8px;height:10px;border-radius:2px;border:1px solid color-mix(in srgb,var(--pine) 45%,var(--line))}
+.d-advent i.on{background:var(--pine);border-color:var(--pine)}
+.d-advent i.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.d-advent i.later{opacity:.55}
+@media (max-width:620px){.d-advent{flex-basis:100%}}
+@media print{.snow{display:none!important}}
+.cap-m{position:relative;display:inline-block}
+.scap{position:absolute;left:.02em;top:-.14em;width:1.05em;height:auto;transform:rotate(-12deg);transform-origin:30% 80%;pointer-events:none;transition:transform .6s var(--ease)}
+.brand:hover .scap{transform:rotate(-4deg)}
+.scap-r{fill:#b3302c}
+.scap-s{fill:none;stroke:#d9564f;stroke-width:1.4;stroke-linecap:round;opacity:.7}
+.scap-w{fill:#fbf6ef;stroke:#cdb7aa;stroke-width:1}
+:root[data-theme=dark] .scap-w{stroke:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .scap-w{stroke:none}}
+:root[data-theme=dark] .scap-r{fill:#c53a34}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .scap-r{fill:#c53a34}}
+@media (prefers-reduced-motion:reduce){.scap{transition:none}}
