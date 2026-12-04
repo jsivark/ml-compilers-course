@@ -234,6 +234,7 @@
     done[b.dataset.mod] = !done[b.dataset.mod];
     store.set("done", done); store.set("last", +b.dataset.mod);
     paintProgress();
+    if (done[b.dataset.mod]) document.dispatchEvent(new CustomEvent("course:progress", { detail: b }));
   });
   paintProgress();
 
@@ -411,6 +412,7 @@
         b.addEventListener("click", function () {
           var k = b.dataset.k; if (pdone[k]) delete pdone[k]; else pdone[k] = true;
           store.set("pdone", pdone); store.set("last", +k.split(":")[0]); paint(true);
+          if (pdone[k]) document.dispatchEvent(new CustomEvent("course:progress", { detail: b }));
           // finishing a step closes it and opens the next unfinished one
           var li = b.closest(".pstep");
           if (pdone[k]) { li.querySelector("details").open = false;
@@ -446,25 +448,57 @@
     });
   })();
 
-  // ---------- daily reading card: today's SICP part in full, plus a Feynman chapter link ----------
+  // ---------- daily reading: today's SICP part in full, plus a Feynman chapter link ----------
   // A part is shown until it is marked read; the next one appears from the following day.
+  // The card lives on the front page; every other page gets a "Reading" item in the top bar
+  // that opens the same card in a side panel, and a once-a-day nudge after a tick.
   (function () {
-    var box = document.querySelector("[data-daily]"); if (!box || !window.fetch) return;
+    if (!window.fetch) return;
+    var home = document.querySelector("[data-daily]");
     var today = new Date().toLocaleDateString("en-CA");          // local yyyy-mm-dd
-    var st = store.get("daily", null) || { i: 0, done: null, f: 0, fdone: null, log: [] };
-    if (st.done && st.done < today) { st.i++; st.done = null; }
-    if (st.fdone && st.fdone < today) { st.f++; st.fdone = null; }
+    function load() {
+      var s = store.get("daily", null) || {};
+      return { i: +s.i || 0, done: s.done || null, f: +s.f || 0, fdone: s.fdone || null, log: Array.isArray(s.log) ? s.log : [] };
+    }
+    function advance(s) {   // a part marked read on an earlier day moves on to the next one
+      if (s.done && s.done < today) { s.i++; s.done = null; }
+      if (s.fdone && s.fdone < today) { s.f++; s.fdone = null; }
+      return s;
+    }
+    var st = advance(load());
     store.set("daily", st);
+    // Before any write: re-read the date and the stored state (another tab, or midnight, may have moved on).
+    // If this card no longer shows the current part, redraw it instead of writing to a part it isn't showing.
+    function fresh(box) {
+      today = new Date().toLocaleDateString("en-CA");
+      st = advance(load()); store.set("daily", st);
+      if (box && (box._i !== st.i || box._f !== st.f)) { remount(); return false; }
+      return true;
+    }
+    function remount() {
+      boxes.forEach(function (b) { mount(b, { open: b === panelBox }).catch(function () {}); });
+      paintBtn();
+    }
     var R = base + "reading/";
     function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-    Promise.all([fetch(R + "sicp/index.json").then(function (r) { return r.json(); }),
-                 fetch(R + "feynman.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })])
-    .then(function (res) {
-      var bk = res[0], fy = res[1], parts = bk.parts || [];
-      if (st.i >= parts.length) { box.appendChild(el("p", "d-fin", "You have read all of SICP, one part a day. Wonderful.")); box.hidden = false; return; }
-      var p = parts[st.i];
-      return fetch(R + "sicp/" + p.file).then(function (r) { return r.text(); }).then(function (frag) { render(bk, p, frag, fy); });
-    }).catch(function () { box.hidden = true; });
+    var got = null;
+    function data() {
+      if (!got) got = Promise.all([fetch(R + "sicp/index.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+                                   fetch(R + "feynman.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })])
+        .then(function (res) { return { bk: res[0], fy: res[1] && res[1].chapters ? res[1] : null }; });
+      return got;
+    }
+    function part(d) { return d.bk.parts[st.i] || null; }
+    function feyn(d) { return d.fy && st.f < d.fy.chapters.length ? d.fy.chapters[st.f] : null; }
+    function unread(d) { return !!part(d) && st.done !== today; }
+    function mins(p) { return Math.max(1, Math.round(p.words / 230)); }
+    function changed() { store.set("daily", st); document.dispatchEvent(new CustomEvent("daily:change")); }
+    function toggleRead(box) {
+      if (!fresh(box)) return;
+      if (st.done === today) { st.done = null; st.log = st.log.filter(function (d) { return d !== today; }); }
+      else { st.done = today; if (st.log.indexOf(today) < 0) st.log.push(today); st.log = st.log.slice(-60); }
+      changed();
+    }
 
     function streak() {
       if (xmas) { // an advent row: 24 windows, opened by the days you read
@@ -484,62 +518,175 @@
       }
       return w;
     }
-    function render(bk, p, frag, fy) {
+
+    // render the card into a box; opts.open shows the whole part straight away (the side panel)
+    function mount(box, opts) {
+      return data().then(function (d) {
+        var p = part(d);
+        if (!p) { render(box, d, null, "", opts); return; }
+        return fetch(R + "sicp/" + p.file).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+          .then(function (frag) { render(box, d, p, frag, opts); });
+      });
+    }
+    function render(box, d, p, frag, opts) {
+      var bk = d.bk, c = feyn(d);
+      box._i = st.i; box._f = st.f;   // which part and chapter this card shows
       box.textContent = "";
       box.appendChild(el("span", "d-ribbon")).setAttribute("aria-hidden", "true");
       var h = el("div", "d-h");
       h.appendChild(el("span", "d-k", xmas ? "Today's reading · Advent" : "Today's reading"));
-      h.appendChild(el("span", "d-day", "Day " + (st.i + 1) + " of " + bk.parts.length));
+      if (p) h.appendChild(el("span", "d-day", "Day " + (st.i + 1) + " of " + bk.parts.length));
       h.appendChild(streak());
       box.appendChild(h);
-      var src = el("p", "d-src");
-      src.appendChild(el("span", "d-lam", "λ")).setAttribute("aria-hidden", "true");
-      src.appendChild(document.createTextNode("SICP · " + (p.sec.indexOf(".") < 0 ? "Chapter " : "§") + p.sec + (p.of > 1 ? " · part " + p.part + " of " + p.of : "") + " · about " + Math.max(1, Math.round(p.words / 230)) + " min"));
-      box.appendChild(src);
-      box.appendChild(el("h3", "d-t", p.title));
-      var body = el("div", "d-body"); body.innerHTML = frag; box.appendChild(body);   // our own build output, sanitised at build time
-      var more = el("button", "d-more", "Read today's part"); more.type = "button"; more.setAttribute("aria-expanded", "false");
-      more.addEventListener("click", function () {
-        var open = box.classList.toggle("open"); more.setAttribute("aria-expanded", open);
-        more.textContent = open ? "Fold it away" : "Read today's part";
-        if (!open) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      });
-      var foot = el("div", "d-foot");
-      var done = el("button", "d-done"); done.type = "button";
-      var note = el("span", "d-note");
-      function paintDone() {
-        var on = st.done === today;
-        box.classList.toggle("read", on);
-        done.textContent = on ? "Read ✓" : "Mark as read"; done.setAttribute("aria-pressed", on);
-        note.textContent = on ? "The next part arrives tomorrow." : "";
+      var paintDone = function () {};
+      if (p) {
+        var src = el("p", "d-src");
+        src.appendChild(el("span", "d-lam", "λ")).setAttribute("aria-hidden", "true");
+        src.appendChild(document.createTextNode("SICP · " + (p.sec.indexOf(".") < 0 ? "Chapter " : "§") + p.sec + (p.of > 1 ? " · part " + p.part + " of " + p.of : "") + " · about " + mins(p) + " min"));
+        box.appendChild(src);
+        box.appendChild(el("h3", "d-t", p.title));
+        var body = el("div", "d-body"); body.innerHTML = frag; box.appendChild(body);   // our own build output, sanitised at build time
+        var open = !!(opts && opts.open); box.classList.toggle("open", open);
+        var more = el("button", "d-more", open ? "Fold it away" : "Read today's part"); more.type = "button"; more.setAttribute("aria-expanded", open);
+        more.addEventListener("click", function () {
+          var o = box.classList.toggle("open"); more.setAttribute("aria-expanded", o);
+          more.textContent = o ? "Fold it away" : "Read today's part";
+          if (!o) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        });
+        var foot = el("div", "d-foot");
+        var done = el("button", "d-done"); done.type = "button";
+        var note = el("span", "d-note");
+        paintDone = function () {
+          var on = st.done === today;
+          box.classList.toggle("read", on);
+          done.textContent = on ? "Read ✓" : "Mark as read"; done.setAttribute("aria-pressed", on);
+          note.textContent = on ? "The next part arrives tomorrow." : "";
+        };
+        done.addEventListener("click", function () { toggleRead(box); });
+        foot.appendChild(more); foot.appendChild(done); foot.appendChild(note);
+        box.appendChild(foot);
+      } else {
+        box.classList.add("read");
+        box.appendChild(el("p", "d-fin", c ? "You have read all of SICP, one part a day. Wonderful. Feynman carries on below."
+                                           : "You have read all of SICP and every Feynman lecture. Wonderful."));
       }
-      done.addEventListener("click", function () {
-        if (st.done === today) { st.done = null; st.log = st.log.filter(function (d) { return d !== today; }); }
-        else { st.done = today; if (st.log.indexOf(today) < 0) st.log.push(today); st.log = st.log.slice(-60); }
-        store.set("daily", st); paintDone();
-        var s2 = streak(); box.querySelector(".d-streak").replaceWith(s2);
-      });
-      foot.appendChild(more); foot.appendChild(done); foot.appendChild(note);
-      box.appendChild(foot);
       paintDone();
-      if (fy && fy.chapters && st.f < fy.chapters.length) {
-        var c = fy.chapters[st.f], f = el("div", "d-feyn");
-        f.appendChild(el("span", "d-k", "Also today · Feynman"));
+      // keep this card in step when the other copy (or another tab) changes the state
+      box._sync = function () { paintDone(); var s2 = streak(), s1 = box.querySelector(".d-streak"); if (s1) s1.replaceWith(s2); };
+      if (c) {
+        var f = el("div", "d-feyn");
+        f.appendChild(el("span", "d-k", p ? "Also today · Feynman" : "Today · Feynman"));
         var a = el("a", "d-fa", "Vol. " + c.vol + " · Ch. " + c.ch + " · " + c.title); a.href = c.url; a.target = "_blank"; a.rel = "noopener";
         a.appendChild(el("span", "", " ↗")).setAttribute("aria-hidden", "true");
         f.appendChild(a);
         var lab = el("label", "d-fl"), cb = el("input"); cb.type = "checkbox"; cb.checked = st.fdone === today;
         lab.appendChild(cb); lab.appendChild(el("span", "", "Finished this chapter"));
-        cb.addEventListener("change", function () { st.fdone = cb.checked ? today : null; store.set("daily", st); });
+        cb.addEventListener("change", function () { var on = cb.checked; if (!fresh(box)) return; st.fdone = on ? today : null; changed(); });
         f.appendChild(lab);
-        f.appendChild(el("span", "d-fn", "Chapter " + (st.f + 1) + " of " + fy.chapters.length + " · read it on Caltech's site; the next chapter shows the day after you tick it."));
+        f.appendChild(el("span", "d-fn", "Chapter " + (st.f + 1) + " of " + d.fy.chapters.length + " · read it on Caltech's site; the next chapter shows the day after you tick it."));
         box.appendChild(f);
+        var sync0 = box._sync; box._sync = function () { sync0(); cb.checked = st.fdone === today; };
       }
       var lic = el("p", "d-lic");
       lic.innerHTML = 'SICP by Abelson, Sussman and Sussman, HTML edition by Andres Raba, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, adapted into daily parts · <a href="' + bk.source + '" target="_blank" rel="noopener">full book</a>. The Feynman Lectures © Caltech; linked, not copied.';
       box.appendChild(lic);
       box.hidden = false;
     }
+    var boxes = [], panelBox = null;
+    if (home) { boxes.push(home); mount(home).catch(function () { home.hidden = true; }); }
+
+    // ---- side panel (every page except the front page, which has the card itself) ----
+    var dr = null, closeBtn = null, back = null;
+    function openPanel(ret) {   // ret: where focus goes back to on close
+      if (home) { home.scrollIntoView({ behavior: "smooth", block: "start" }); home.classList.remove("flash"); void home.offsetWidth; home.classList.add("flash"); return; }
+      if (!dr) {
+        dr = el("div", "d-drawer"); dr.hidden = true;
+        var shade = el("div", "d-shade"); shade.addEventListener("click", closePanel);
+        var panel = el("div", "d-panel"); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", "Today's reading");
+        closeBtn = el("button", "d-x", "Close ×"); closeBtn.type = "button"; closeBtn.addEventListener("click", closePanel);
+        panelBox = el("section", "daily");
+        panel.appendChild(closeBtn); panel.appendChild(panelBox); dr.appendChild(shade); dr.appendChild(panel); document.body.appendChild(dr);
+        boxes.push(panelBox);
+        mount(panelBox, { open: true }).catch(function () { panelBox.textContent = "Today's reading could not be loaded. Try again later."; panelBox.hidden = false; });
+      }
+      back = ret && ret.focus ? ret : document.activeElement;
+      dr.hidden = false; document.body.classList.add("drawer-open");
+      requestAnimationFrame(function () { dr.classList.add("on"); });
+      closeBtn.focus();
+    }
+    function closePanel() {
+      if (!dr || dr.hidden) return;
+      dr.classList.remove("on"); document.body.classList.remove("drawer-open");
+      setTimeout(function () { if (!dr.classList.contains("on")) dr.hidden = true; }, 320);
+      var to = back && back.isConnected && back !== document.body ? back : btn;
+      if (to && to.focus) to.focus();
+    }
+    document.addEventListener("keydown", function (e) {
+      if (!dr || dr.hidden) return;
+      if (e.key === "Escape") { closePanel(); return; }
+      if (e.key === "Tab") { // keep focus inside the panel while it is open
+        var f = dr.querySelectorAll("button, a[href], input"), first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    // ---- the "Reading" item in the top bar ----
+    var brand = document.querySelector(".top .brand"), btn = null;
+    if (brand) {
+      btn = el("button", "rd-btn"); btn.type = "button"; btn.hidden = true;
+      btn.appendChild(el("span", "rd-dot")).setAttribute("aria-hidden", "true");
+      var lab = btn.appendChild(el("span", "rd-l", "Daily"));
+      lab.appendChild(el("span", "rd-l2", " read"));   // very narrow phones show just "Daily"
+      var minsEl = btn.appendChild(el("span", "rd-m"));
+      brand.insertAdjacentElement("afterend", btn);
+      btn.addEventListener("click", function () { openPanel(btn); });
+    }
+    function paintBtn() {
+      if (!btn) return;
+      data().then(function (d) {
+        var p = part(d), c = feyn(d);
+        if (!p && !c) { btn.hidden = true; return; }
+        var u = unread(d);
+        btn.classList.toggle("unread", u); btn.classList.toggle("read", !!p && !u);
+        minsEl.textContent = p && u ? "· " + mins(p) + " min" : "";
+        var what = p ? "Today's reading, about " + mins(p) + " minutes" : "Today's Feynman chapter";
+        btn.setAttribute("aria-label", what + (u ? ", not read yet" : p ? ", read" : ""));
+        btn.title = u ? "Today's SICP part, about " + mins(p) + " minutes · opens here without leaving the page" : p ? "Read today ✓ · the next part arrives tomorrow" : "Your Feynman chapter";
+        btn.hidden = false;
+      }).catch(function () { btn.hidden = true; });
+    }
+    paintBtn();
+
+    // ---- a nudge, at most once a day, when you finish a step or a module and have not read yet ----
+    document.addEventListener("course:progress", function (e) {
+      if (home || store.get("nudged", "") === today) return;
+      data().then(function (d) {
+        if (!unread(d) || document.querySelector(".d-nudge")) return;
+        var at = e.detail && e.detail.closest ? e.detail : null; if (!at) return;
+        var stepper = at.closest(".stepper"), pbar = stepper && stepper.querySelector(".pbar");
+        var anchor = pbar ? pbar.parentNode : at.parentNode;
+        var n = el("p", "d-nudge"); n.setAttribute("role", "status");
+        n.appendChild(el("span", "", "Nice. Today's reading is waiting · about " + mins(part(d)) + " min"));
+        var go = el("button", "d-nudge-go", "Read it now →"); go.type = "button"; go.addEventListener("click", function () { openPanel(at); n.remove(); });
+        var x = el("button", "d-nudge-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Dismiss"); x.addEventListener("click", function () { at.focus(); n.remove(); });
+        n.appendChild(go); n.appendChild(x);
+        anchor.insertAdjacentElement("afterend", n);
+        store.set("nudged", today);
+      });
+    });
+
+    function syncAll() {
+      boxes.forEach(function (b) { if (b._sync) b._sync(); });
+      paintBtn();
+      if (st.done === today) document.querySelectorAll(".d-nudge").forEach(function (n) { n.remove(); });
+    }
+    document.addEventListener("daily:change", syncAll);
+    addEventListener("storage", function (e) {   // another tab marked it read
+      if (e.key !== "daily") return;
+      var s = load(), moved = s.i !== st.i || s.f !== st.f; st = s;
+      if (moved) remount(); else syncAll();   // a new part: redraw the cards so they show it
+    });
   })();
 
   // ---------- print: open every step, tip and section, then restore ----------
@@ -608,6 +755,7 @@
   function closeSearch() { if (box) box.classList.remove("open"); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   document.addEventListener("keydown", function (e) {
+    if (document.body.classList.contains("drawer-open")) return; // the reading panel is open: Escape it first
     if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !/input|textarea/i.test(e.target.tagName))) { e.preventDefault(); openSearch(); }
     else if (e.key === "Escape") closeSearch();
   });

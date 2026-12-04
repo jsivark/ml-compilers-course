@@ -663,3 +663,45 @@ body{font-weight:460;-webkit-font-smoothing:auto}
 :root[data-theme=dark] body,:root[data-theme=dark] .pstep summary,:root[data-theme=dark] .tip summary,:root[data-theme=dark] .xd summary{font-weight:430}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) body,:root:not([data-theme=light]) .pstep summary,:root:not([data-theme=light]) .tip summary,:root:not([data-theme=light]) .xd summary{font-weight:430}}
 .mark,.pexp,.d-more,.art-toggle,.copy,.rail-x button,.theme{font-weight:400}
+
+/* ---------- daily reading on every page: top-bar item, side panel, once-a-day nudge ---------- */
+.rd-btn{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:7px;font:inherit;font-family:var(--ui);font-size:13.5px;font-weight:400;line-height:1.4;
+  color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:2px 11px 2px 9px;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background-color .2s}
+.rd-btn[hidden]{display:none}
+.rd-btn:hover{color:var(--fg);border-color:var(--muted)}
+.rd-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rd-dot{position:relative;width:7px;height:7px;border-radius:50%;border:1px solid var(--muted)}
+.rd-btn.unread{color:var(--fg);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.rd-btn.unread .rd-dot{background:var(--accent);border-color:var(--accent)}
+.rd-btn.read .rd-dot{width:9px;height:9px;border:0}
+.rd-btn.read .rd-dot::after{content:"✓";position:absolute;inset:-4px -2px;font-size:11px;line-height:17px;text-align:center;color:var(--pine)}
+.top .rd-btn~.menu-btn{margin-left:0}
+@media (max-width:480px){.rd-m{display:none}.rd-btn{gap:6px;padding:2px 10px 2px 8px}}
+@media (max-width:400px){body.has-map .rd-l2{display:none}body.has-map .rd-btn{gap:5px;padding:2px 8px 2px 7px}}
+
+.d-drawer{position:fixed;inset:0;z-index:40}
+.d-drawer[hidden]{display:none}
+.d-shade{position:absolute;inset:0;background:rgba(20,14,10,.38);opacity:0;transition:opacity .28s var(--ease)}
+.d-panel{position:absolute;top:0;right:0;bottom:0;width:min(640px,100vw);overflow-y:auto;overscroll-behavior:contain;background:var(--bg);
+  border-left:1px solid var(--line);box-shadow:-24px 0 60px -34px rgba(0,0,0,.55);padding:52px 24px 32px;transform:translateX(100%);transition:transform .32s var(--ease)}
+.d-drawer.on .d-shade{opacity:1}
+.d-drawer.on .d-panel{transform:none}
+.d-panel .daily{margin:0}
+.d-x{position:absolute;top:14px;right:18px;font:inherit;font-family:var(--ui);font-size:13.5px;font-weight:400;color:var(--muted);background:none;border:0;padding:4px 6px;cursor:pointer}
+.d-x:hover{color:var(--fg)}
+.d-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.drawer-open{overflow:hidden}
+@media (max-width:620px){.d-panel{padding:48px 12px 24px}}
+.daily.flash{animation:d-flash 1.4s var(--ease)}
+@keyframes d-flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}40%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 22%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+
+.d-nudge{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:12px 0 4px;padding:8px 10px 8px 14px;border-left:2px solid var(--accent);background:var(--soft);
+  font-family:var(--ui);font-size:13.5px;font-weight:400;color:var(--fg);animation:d-in .35s var(--ease)}
+.d-nudge-go{font:inherit;font-weight:500;color:var(--accent);background:none;border:0;padding:0;cursor:pointer}
+.d-nudge-go:hover{text-decoration:underline;text-underline-offset:3px}
+.d-nudge-x{margin-left:auto;font:inherit;font-size:16px;line-height:1;color:var(--muted);background:none;border:0;padding:0 4px;cursor:pointer}
+@keyframes d-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.d-shade,.d-panel{transition:none}.daily.flash,.d-nudge{animation:none}}
+@media print{.rd-btn,.d-drawer,.d-nudge{display:none!important}}
+[data-daily]{scroll-margin-top:76px}
+@media (max-width:380px){.top .bar{column-gap:9px}.top .brand{font-size:14px}.js .map-btn{margin-right:4px}}
